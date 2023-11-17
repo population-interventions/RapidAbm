@@ -28,4 +28,13 @@ impl World {
 			y: self.rng.gen::<f64>() * f64::from(self.height),
 		}
 	}
+
+	pub fn move_in_random_direction(self: &mut Self, loc: &Location, max_distance: &f64) -> Location {
+		let distance = self.rng.gen::<f64>() * max_distance;
+		let angle = self.rng.gen::<f64>() * std::f64::consts::PI;
+		Location {
+			x: (loc.x + distance * angle.cos()) % f64::from(self.width),
+			y: (loc.y + distance * angle.sin()) % f64::from(self.height),
+		}
+	}
 }

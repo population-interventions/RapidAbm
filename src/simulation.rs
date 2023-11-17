@@ -1,5 +1,7 @@
 use world::World;
 use agent::Agent;
+use std::rc::Rc;
+use std::cell::RefCell;
 
 pub struct SimConfig {
 	pub(crate) world_width: u32,
@@ -8,16 +10,16 @@ pub struct SimConfig {
 }
 
 pub struct Simulation {
-	world: World,
+	world: Rc<RefCell<World>>,
 	agents: Vec<Agent>,
 	config: SimConfig,
 }
 
 impl Simulation {
 	pub fn init_simulation(config: SimConfig) -> Simulation {
-		let mut world = World::init_world(&config);
+		let world = Rc::new(RefCell::new(World::init_world(&config)));
 
-		let mut agents: Vec<Agent> = (1..config.agent_count).map(|_| -> Agent {Agent::init_agent(world.sample_location())}).collect();
+		let mut agents: Vec<Agent> = (0..config.agent_count).map(|_| -> Agent {Agent::init_agent(world.clone())}).collect();
 
 		let mut state = Simulation {
 			world: world,
@@ -27,7 +29,12 @@ impl Simulation {
 		state
 	}
 
-	pub fn run_simulation(self: Self) {
+	pub fn run_simulation(mut self: Self) {
+		
+		print!("{:?}", self.agents);
+		for agent in &mut self.agents {
+			agent.do_move();
+		}
 		print!("{:?}", self.agents)
 	}
 }
