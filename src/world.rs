@@ -7,6 +7,7 @@ pub struct World {
 	rng: rand::rngs::ThreadRng,
 }
 
+#[derive(Debug)]
 pub struct Location {
 	x: f64,
 	y: f64,
@@ -21,7 +22,7 @@ impl World {
 		}
 	}
 
-	pub fn sample_location(mut self: Self) -> Location {
+	pub fn sample_location(self: &mut Self) -> Location {
 		Location {
 			x: self.rng.gen::<f64>() * f64::from(self.width),
 			y: self.rng.gen::<f64>() * f64::from(self.height),

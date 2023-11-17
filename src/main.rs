@@ -15,6 +15,6 @@ fn main() {
 		agent_count: 100,
 	};
 
-	let mut state = simulation::Simulation::init_simulation(&test_conf);
-	state.run_simulation(&test_conf);
+	let mut state = simulation::Simulation::init_simulation(test_conf);
+	state.run_simulation();
 }

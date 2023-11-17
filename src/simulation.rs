@@ -1,5 +1,5 @@
-use world;
-use agent;
+use world::World;
+use agent::Agent;
 
 pub struct SimConfig {
 	pub(crate) world_width: u32,
@@ -8,18 +8,26 @@ pub struct SimConfig {
 }
 
 pub struct Simulation {
-	world: world::World,
+	world: World,
+	agents: Vec<Agent>,
+	config: SimConfig,
 }
 
 impl Simulation {
-	pub fn init_simulation(config: &SimConfig) -> Simulation {
-		let mut world = world::World::init_world(config);
+	pub fn init_simulation(config: SimConfig) -> Simulation {
+		let mut world = World::init_world(&config);
+
+		let mut agents: Vec<Agent> = (1..config.agent_count).map(|_| -> Agent {Agent::init_agent(world.sample_location())}).collect();
+
 		let mut state = Simulation {
 			world: world,
+			agents: agents,
+			config: config,
 		};
 		state
 	}
 
-	pub fn run_simulation(self: Self, config: &SimConfig) {
+	pub fn run_simulation(self: Self) {
+		print!("{:?}", self.agents)
 	}
 }
