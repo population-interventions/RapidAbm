@@ -1,8 +1,5 @@
 use world;
-
-pub fn hello_simulation() {
-	println!("Hello, simulation!");
-}
+use agent;
 
 pub struct SimConfig {
 	pub(crate) world_width: u32,
@@ -10,12 +7,19 @@ pub struct SimConfig {
 	pub(crate) agent_count: u32,
 }
 
-struct Simulation {
+pub struct Simulation {
 	world: world::World,
 }
 
-pub fn run_simulation(config: SimConfig) {
-	let mut state = Simulation {
-		world: world::World::init_world(config),
-	};
+impl Simulation {
+	pub fn init_simulation(config: &SimConfig) -> Simulation {
+		let mut world = world::World::init_world(config);
+		let mut state = Simulation {
+			world: world,
+		};
+		state
+	}
+
+	pub fn run_simulation(self: Self, config: &SimConfig) {
+	}
 }
