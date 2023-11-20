@@ -1,18 +1,20 @@
 use std::collections::HashMap;
 
-use simulation::MyError;
-use simulation::SimConfig;
 use agent::Agent;
 use rand::Rng;
-use std::rc::Rc;
+use simulation::MyError;
+use simulation::SimConfig;
 use std::cell::RefCell;
+use std::rc::Rc;
+
+use rand::{rngs::StdRng, SeedableRng};
 
 use std::convert::AsRef;
 
 pub struct World {
 	width: u32,
 	height: u32,
-	rng: rand::rngs::ThreadRng,
+	rng: StdRng,
 	agent_cache: Option<HashMap<IntLocation, Vec<Rc<RefCell<Agent>>>>>,
 }
 
@@ -46,23 +48,27 @@ impl From<&Location> for IntLocation {
 }
 
 impl World {
-	pub fn init_world(config: &SimConfig) -> World {
+	pub fn init_world(config: &SimConfig, rng: StdRng) -> World {
 		World {
 			width: config.world_width,
 			height: config.world_height,
-			rng: rand::thread_rng(),
+			rng: rng,
 			agent_cache: None,
 		}
 	}
 
 	pub fn sample_location(self: &mut Self) -> Location {
 		Location {
-			x: self.rng.gen::<f64>() * f64::from(self.width),
-			y: self.rng.gen::<f64>() * f64::from(self.height),
+			x: self.rng.gen_range(0.0..1.0) * f64::from(self.width),
+			y: self.rng.gen_range(0.0..1.0) * f64::from(self.height),
 		}
 	}
 
-	pub fn move_in_random_direction(self: &mut Self, loc: &Location, max_distance: &f64) -> Location {
+	pub fn move_in_random_direction(
+		self: &mut Self,
+		loc: &Location,
+		max_distance: &f64,
+	) -> Location {
 		let distance = self.rng.gen::<f64>() * max_distance;
 		let angle = self.rng.gen::<f64>() * std::f64::consts::PI;
 		Location {
@@ -71,7 +77,7 @@ impl World {
 		}
 	}
 
-	pub fn cache_agent_positions(self: &mut Self, agents: &Vec<Rc<RefCell<Agent>>>,) {
+	pub fn cache_agent_positions(self: &mut Self, agents: &Vec<Rc<RefCell<Agent>>>) {
 		let mut new_cache = HashMap::new();
 		for agent in agents {
 			let location = IntLocation::from(&agent.borrow().location);
@@ -81,8 +87,11 @@ impl World {
 		self.agent_cache = Some(new_cache);
 	}
 
-	pub fn get_other_agents_at_location(self: &mut Self, location: &Location, agent_id: u32) -> 
-			Result<Vec<Rc<RefCell<Agent>>>, MyError> {
+	pub fn get_other_agents_at_location(
+		self: &mut Self,
+		location: &Location,
+		agent_id: u32,
+	) -> Result<Vec<Rc<RefCell<Agent>>>, MyError> {
 		if let Some(agent_cache) = &self.agent_cache {
 			let location = IntLocation::from(location);
 			let mut ret_vector: Vec<Rc<RefCell<Agent>>> = Vec::new();
@@ -97,8 +106,7 @@ impl World {
 					Ok(ret_vector)
 				}
 			}
-		}
-		else {
+		} else {
 			Err(MyError)
 		}
 	}

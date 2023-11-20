@@ -1,7 +1,7 @@
-use world::World;
-use world::Location;
-use std::rc::Rc;
 use std::cell::RefCell;
+use std::rc::Rc;
+use world::Location;
+use world::World;
 
 pub struct Agent {
 	pub agent_id: u32,
@@ -29,6 +29,9 @@ impl Agent {
 	}
 
 	pub fn do_move(self: &mut Self) {
-		self.location = self.world.borrow_mut().move_in_random_direction(&self.location, &self.speed);
+		self.location = self
+			.world
+			.borrow_mut()
+			.move_in_random_direction(&self.location, &self.speed);
 	}
 }
