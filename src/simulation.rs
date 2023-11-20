@@ -2,6 +2,7 @@ use agent::Agent;
 use std::cell::RefCell;
 use std::rc::Rc;
 use world::World;
+use observer;
 
 use rand::{rngs::StdRng, thread_rng, RngCore, SeedableRng};
 
@@ -12,7 +13,10 @@ pub struct SimConfig {
 	pub(crate) world_width: u32,
 	pub(crate) world_height: u32,
 	pub(crate) agent_count: u32,
+	pub(crate) init_infections: u32,
+	pub(crate) agent_speed: f64,
 	pub(crate) seed: u64,
+	pub(crate) sim_days: u64,
 }
 
 pub struct Simulation {
@@ -34,7 +38,11 @@ impl Simulation {
 
 		let mut agents: Vec<Rc<RefCell<Agent>>> = (0..config.agent_count)
 			.map(|i| -> Rc<RefCell<Agent>> {
-				Rc::new(RefCell::new(Agent::init_agent(&mut world.borrow_mut(), i)))
+				let agent = Rc::new(RefCell::new(Agent::init_agent(&mut world.borrow_mut(), &config, i)));
+				if i < config.init_infections {
+					agent.borrow_mut().set_new_infection();
+				}
+				agent
 			})
 			.collect();
 
@@ -47,12 +55,28 @@ impl Simulation {
 		state
 	}
 
-	pub fn run_simulation(mut self: Self) {
-		//print!("{:?}", self.agents);
+	fn run_iteration(self: &mut Self) {
 		for agent in &mut self.agents {
 			agent.borrow_mut().do_move(&mut self.world.borrow_mut());
 		}
+
+		for agent in &mut self.agents {
+			agent.borrow_mut().progress_infection();
+		}
+
 		self.world.borrow_mut().cache_agent_positions(&self.agents);
+		for agent in &mut self.agents {
+			agent.borrow_mut().recieve_infections(&self.world.borrow(), &mut self.rng);
+		}
+
+		observer::count_agent_states(&self.agents);
+	}
+
+	pub fn run_simulation(mut self: Self) {
+		for i in 0..self.config.sim_days {
+			self.run_iteration();
+		}
+		//print!("{:?}", self.agents);
 		//print!("{:?}", self.agents)
 	}
 }
@@ -71,6 +95,9 @@ mod tests {
 			world_width: 4,
 			world_height: 7,
 			agent_count: 2000,
+			init_infections: 4,
+			agent_speed: 4.0,
+			sim_days: 1,
 			seed: thread_rng().next_u64(),
 		};
 		let mut state = Simulation::init_simulation(test_conf);

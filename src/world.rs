@@ -1,13 +1,12 @@
 use std::collections::HashMap;
 
 use agent::Agent;
-use rand::Rng;
 use simulation::MyError;
 use simulation::SimConfig;
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use rand::{rngs::StdRng, SeedableRng};
+use rand::{Rng, rngs::StdRng, SeedableRng};
 
 use std::convert::AsRef;
 
@@ -88,7 +87,7 @@ impl World {
 	}
 
 	pub fn get_other_agents_at_location(
-		self: &mut Self,
+		self: &Self,
 		location: &Location,
 		agent_id: u32,
 	) -> Result<Vec<Rc<RefCell<Agent>>>, MyError> {
@@ -99,8 +98,12 @@ impl World {
 				None => Ok(ret_vector),
 				Some(v) => {
 					for agent in v.iter() {
-						if agent.borrow().agent_id != agent_id {
-							ret_vector.push(agent.clone());
+						if let Ok(agent_borrowed) = agent.try_borrow() {
+							// An agent asking for the agents in its own 
+							// cell may already be borrowed mutably.
+							if agent_borrowed.agent_id != agent_id {
+								ret_vector.push(agent.clone());
+							}
 						}
 					}
 					Ok(ret_vector)
