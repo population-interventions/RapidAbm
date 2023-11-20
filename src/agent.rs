@@ -56,11 +56,17 @@ impl Agent {
 		if let Some(_) = self.infection {
 			return
 		}
-		let others_here = world.get_other_agents_at_location(&self.location, self.agent_id).unwrap();
+		//let others_here = world.get_other_agents_at_location(&self.location, self.agent_id).unwrap();
+		let others_here = world.get_agents_at_location(&self.location, self.agent_id).unwrap();
 		for other in others_here.iter() {
-			if let Some(infection) = &other.borrow().infection {
-				if rng.gen_range(0.0..1.0) < infection.get_infectivity() * (1.0 - self.immunity) {
-					self.set_new_infection();
+			// This agent is already mutably borrowing itself.
+			if let Ok(agent_borrowed) = other.try_borrow() {
+				if let Some(infection) = &agent_borrowed.infection {
+					if self.agent_id != other.borrow().agent_id {
+						if rng.gen_range(0.0..1.0) < infection.get_infectivity() * (1.0 - self.immunity) {
+							self.set_new_infection();
+						}
+					}
 				}
 			}
 		}

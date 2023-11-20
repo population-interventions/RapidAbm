@@ -86,6 +86,24 @@ impl World {
 		self.agent_cache = Some(new_cache);
 	}
 
+	pub fn get_agents_at_location(
+		self: &Self,
+		location: &Location,
+		agent_id: u32,
+	) -> Result<&Vec<Rc<RefCell<Agent>>>, MyError> {
+		if let Some(agent_cache) = &self.agent_cache {
+			let location = IntLocation::from(location);
+			match agent_cache.get(&location) {
+				None => Err(MyError),
+				Some(v) => {
+					Ok(&v)
+				}
+			}
+		} else {
+			Err(MyError)
+		}
+	}
+
 	pub fn get_other_agents_at_location(
 		self: &Self,
 		location: &Location,
