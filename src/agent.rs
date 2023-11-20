@@ -4,22 +4,24 @@ use std::rc::Rc;
 use std::cell::RefCell;
 
 pub struct Agent {
+	pub agent_id: u32,
 	world: Rc<RefCell<World>>,
-	location: Location,
+	pub location: Location,
 	speed: f64,
 }
 
 impl core::fmt::Debug for Agent {
 	fn fmt(&self, _: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-		print!("{:?}", self.location);
+		print!("{:?}\n", self.location);
 		Ok(())
 	}
 }
 
 impl Agent {
-	pub fn init_agent(world: Rc<RefCell<World>>) -> Agent {
+	pub fn init_agent(world: Rc<RefCell<World>>, agent_id: u32) -> Agent {
 		let loc = world.borrow_mut().sample_location();
 		Agent {
+			agent_id: agent_id,
 			world: world,
 			location: loc,
 			speed: 4.0,
