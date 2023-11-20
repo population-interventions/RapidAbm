@@ -5,7 +5,6 @@ use world::World;
 
 pub struct Agent {
 	pub agent_id: u32,
-	world: Rc<RefCell<World>>,
 	pub location: Location,
 	speed: f64,
 }
@@ -18,20 +17,22 @@ impl core::fmt::Debug for Agent {
 }
 
 impl Agent {
-	pub fn init_agent(world: Rc<RefCell<World>>, agent_id: u32) -> Agent {
-		let loc = world.borrow_mut().sample_location();
+	pub fn init_agent(world: &mut World, agent_id: u32) -> Agent {
+		let loc = world.sample_location();
 		Agent {
 			agent_id: agent_id,
-			world: world,
+			//world: world,
 			location: loc,
 			speed: 4.0,
 		}
 	}
 
-	pub fn do_move(self: &mut Self) {
-		self.location = self
-			.world
-			.borrow_mut()
+	pub fn do_move(self: &mut Self, world: &mut World) {
+		self.location = world
 			.move_in_random_direction(&self.location, &self.speed);
+	}
+
+	pub fn recieve_infections(self: &mut Self) {
+
 	}
 }

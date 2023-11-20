@@ -1,6 +1,5 @@
 use agent::Agent;
 use std::cell::RefCell;
-use std::error::Error;
 use std::rc::Rc;
 use world::World;
 
@@ -35,7 +34,7 @@ impl Simulation {
 
 		let mut agents: Vec<Rc<RefCell<Agent>>> = (0..config.agent_count)
 			.map(|i| -> Rc<RefCell<Agent>> {
-				Rc::new(RefCell::new(Agent::init_agent(world.clone(), i)))
+				Rc::new(RefCell::new(Agent::init_agent(&mut world.borrow_mut(), i)))
 			})
 			.collect();
 
@@ -51,7 +50,7 @@ impl Simulation {
 	pub fn run_simulation(mut self: Self) {
 		//print!("{:?}", self.agents);
 		for agent in &mut self.agents {
-			agent.borrow_mut().do_move();
+			agent.borrow_mut().do_move(&mut self.world.borrow_mut());
 		}
 		self.world.borrow_mut().cache_agent_positions(&self.agents);
 		//print!("{:?}", self.agents)
@@ -71,7 +70,7 @@ mod tests {
 		let test_conf = SimConfig {
 			world_width: 4,
 			world_height: 7,
-			agent_count: 200,
+			agent_count: 2000,
 			seed: thread_rng().next_u64(),
 		};
 		let mut state = Simulation::init_simulation(test_conf);
@@ -79,6 +78,7 @@ mod tests {
 			.world
 			.borrow_mut()
 			.cache_agent_positions(&state.agents);
+		
 		let test_agent = state.agents[0].borrow();
 		let others_here = state
 			.world
