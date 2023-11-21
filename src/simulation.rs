@@ -1,15 +1,18 @@
 use agent::Agent;
+use input;
+use observer;
 use std::cell::RefCell;
 use std::rc::Rc;
 use world::World;
-use observer;
+
+use std::path::Path;
 
 use rand::{rngs::StdRng, thread_rng, RngCore, SeedableRng};
 
 #[derive(Debug, Clone)]
 pub struct MyError;
 
-pub struct SimConfig {
+pub struct SimConfig<'a> {
 	pub(crate) world_width: u32,
 	pub(crate) world_height: u32,
 	pub(crate) agent_count: u32,
@@ -17,18 +20,19 @@ pub struct SimConfig {
 	pub(crate) agent_speed: f64,
 	pub(crate) seed: u64,
 	pub(crate) sim_days: u64,
+	pub(crate) population_file: Box<&'a Path>,
 }
 
-pub struct Simulation {
+pub struct Simulation<'a> {
 	world: Rc<RefCell<World>>,
 	agents: Vec<Rc<RefCell<Agent>>>,
 	rng: StdRng,
-	config: SimConfig,
+	config: SimConfig<'a>,
 }
 
 // TODO - Implement finding agents on the same space, and then implement making them sick and printing the result
 
-impl Simulation {
+impl<'a> Simulation<'a> {
 	pub fn init_simulation(config: SimConfig) -> Simulation {
 		let mut master_rng = StdRng::seed_from_u64(config.seed);
 		let world = Rc::new(RefCell::new(World::init_world(
@@ -36,9 +40,15 @@ impl Simulation {
 			StdRng::seed_from_u64(master_rng.next_u64()),
 		)));
 
+		let population_structure = input::get_population_structure(&config.population_file);
+
 		let mut agents: Vec<Rc<RefCell<Agent>>> = (0..config.agent_count)
 			.map(|i| -> Rc<RefCell<Agent>> {
-				let agent = Rc::new(RefCell::new(Agent::init_agent(&mut world.borrow_mut(), &config, i)));
+				let agent = Rc::new(RefCell::new(Agent::init_agent(
+					&mut world.borrow_mut(),
+					&config,
+					i,
+				)));
 				if i < config.init_infections {
 					agent.borrow_mut().set_new_infection();
 				}
@@ -66,7 +76,9 @@ impl Simulation {
 
 		self.world.borrow_mut().cache_agent_positions(&self.agents);
 		for agent in &mut self.agents {
-			agent.borrow_mut().recieve_infections(&self.world.borrow(), &mut self.rng);
+			agent
+				.borrow_mut()
+				.recieve_infections(&self.world.borrow(), &mut self.rng);
 		}
 
 		observer::count_agent_states(&self.agents);
@@ -99,13 +111,11 @@ mod tests {
 			agent_speed: 4.0,
 			sim_days: 1,
 			seed: thread_rng().next_u64(),
+			population_file: Box::new(Path::new("../data/trial/pop.csv")),
 		};
 		let mut state = Simulation::init_simulation(test_conf);
-		state
-			.world
-			.borrow_mut()
-			.cache_agent_positions(&state.agents);
-		
+		state.world.borrow_mut().cache_agent_positions(&state.agents);
+
 		let test_agent = state.agents[0].borrow();
 		let others_here = state
 			.world
@@ -123,7 +133,8 @@ mod tests {
 			let other_agent_grid = world::IntLocation::from(&agent.borrow().location);
 			if test_agent_grid == other_agent_grid {
 				assert!(
-					agent.borrow().agent_id == test_agent.agent_id || other_agents_set.contains(&agent.borrow().agent_id)
+					agent.borrow().agent_id == test_agent.agent_id
+						|| other_agents_set.contains(&agent.borrow().agent_id)
 				);
 			} else {
 				assert!(!other_agents_set.contains(&agent.borrow().agent_id));

@@ -6,7 +6,7 @@ use simulation::SimConfig;
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use rand::{Rng, rngs::StdRng, SeedableRng};
+use rand::{rngs::StdRng, Rng, SeedableRng};
 
 use std::convert::AsRef;
 
@@ -63,11 +63,7 @@ impl World {
 		}
 	}
 
-	pub fn move_in_random_direction(
-		self: &mut Self,
-		loc: &Location,
-		max_distance: &f64,
-	) -> Location {
+	pub fn move_in_random_direction(self: &mut Self, loc: &Location, max_distance: &f64) -> Location {
 		let distance = self.rng.gen::<f64>() * max_distance;
 		let angle = self.rng.gen::<f64>() * std::f64::consts::PI;
 		Location {
@@ -95,9 +91,7 @@ impl World {
 			let location = IntLocation::from(location);
 			match agent_cache.get(&location) {
 				None => Err(MyError),
-				Some(v) => {
-					Ok(&v)
-				}
+				Some(v) => Ok(&v),
 			}
 		} else {
 			Err(MyError)
@@ -117,7 +111,7 @@ impl World {
 				Some(v) => {
 					for agent in v.iter() {
 						if let Ok(agent_borrowed) = agent.try_borrow() {
-							// An agent asking for the agents in its own 
+							// An agent asking for the agents in its own
 							// cell may already be borrowed mutably.
 							if agent_borrowed.agent_id != agent_id {
 								ret_vector.push(agent.clone());

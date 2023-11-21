@@ -1,9 +1,8 @@
-
+use infection::Infection;
+use rand::{rngs::StdRng, Rng, SeedableRng};
+use simulation::SimConfig;
 use world::Location;
 use world::World;
-use infection::Infection;
-use simulation::SimConfig;
-use rand::{Rng, rngs::StdRng, SeedableRng};
 
 pub struct Agent {
 	pub agent_id: u32,
@@ -48,16 +47,17 @@ impl Agent {
 	}
 
 	pub fn do_move(self: &mut Self, world: &mut World) {
-		self.location = world
-			.move_in_random_direction(&self.location, &self.speed);
+		self.location = world.move_in_random_direction(&self.location, &self.speed);
 	}
 
 	pub fn recieve_infections(self: &mut Self, world: &World, rng: &mut StdRng) {
 		if let Some(_) = self.infection {
-			return
+			return;
 		}
 		//let others_here = world.get_other_agents_at_location(&self.location, self.agent_id).unwrap();
-		let others_here = world.get_agents_at_location(&self.location, self.agent_id).unwrap();
+		let others_here = world
+			.get_agents_at_location(&self.location, self.agent_id)
+			.unwrap();
 		for other in others_here.iter() {
 			// This agent is already mutably borrowing itself.
 			if let Ok(agent_borrowed) = other.try_borrow() {

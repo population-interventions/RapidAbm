@@ -1,5 +1,3 @@
-
-
 pub struct Infection {
 	peak_strength: f64,
 	peak_time: f64,
@@ -8,7 +6,6 @@ pub struct Infection {
 }
 
 impl Infection {
-
 	pub fn init_infection() -> Self {
 		Infection {
 			peak_strength: 0.5,
@@ -24,11 +21,11 @@ impl Infection {
 	}
 
 	pub fn get_infectivity(self: &Self) -> f64 {
-		self.peak_strength * if f64::from(self.days) < self.peak_time {
-			1.0 - f64::from(self.days) / self.peak_time
-		} else {
-			(f64::from(self.days) - self.peak_time) / (self.max_days - self.peak_time)
-		}
+		self.peak_strength
+			* if f64::from(self.days) < self.peak_time {
+				1.0 - f64::from(self.days) / self.peak_time
+			} else {
+				(f64::from(self.days) - self.peak_time) / (self.max_days - self.peak_time)
+			}
 	}
-
 }
