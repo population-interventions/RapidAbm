@@ -6,7 +6,7 @@ use csv;
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Deserialize)]
-pub struct PopStructure {
+pub struct Cohort {
 	#[serde(rename = "totalAgents")]
 	pub agent_prop: f64,
 	#[serde(rename = "age")]
@@ -21,12 +21,12 @@ pub struct PopStructure {
 	pub susceptibility: f64,
 }
 
-pub fn get_population_structure(file: &Path) -> Result<Vec<PopStructure>, Box<dyn Error>> {
+pub fn get_population_structure(file: &Path) -> Result<Vec<Cohort>, Box<dyn Error>> {
 	let mut rdr = csv::Reader::from_path(file);
-	let mut rows: Vec<PopStructure> = Vec::new();
+	let mut rows: Vec<Cohort> = Vec::new();
 	let mut total_agents: f64 = 0.0;
 	for result in rdr?.deserialize() {
-		let mut record: PopStructure = result?;
+		let mut record: Cohort = result?;
 		record.essential_prop /= record.agent_prop;
 		record.worker_prop /= record.agent_prop;
 		record.student_prop /= record.agent_prop;

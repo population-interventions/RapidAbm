@@ -9,7 +9,9 @@ use std::rc::Rc;
 use world::Location;
 use world::World;
 
-use input::PopStructure;
+use rand::seq::SliceRandom;
+
+use input::Cohort;
 use simulation;
 
 pub struct Agent {
@@ -17,24 +19,26 @@ pub struct Agent {
 	pub location: Location,
 	pub speed: f64,
 	pub infection: Option<Infection>,
+	pub home: Option<Location>,
 	pub immunity: f64,
 }
 
 impl core::fmt::Debug for Agent {
 	fn fmt(&self, _: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-		print!("{:?}\n", self.location);
+		print!("{:?}, {:?}", self.agent_id, self.location);
 		Ok(())
 	}
 }
 
 impl Agent {
-	pub fn init_agent(world: &mut World, config: &SimConfig, agent_id: u32) -> Agent {
+	pub fn init_agent(world: &mut World, config: &SimConfig, cohort: &input::Cohort, agent_id: u32) -> Agent {
 		let loc = world.sample_location();
 		Agent {
 			agent_id: agent_id,
 			location: loc,
 			speed: config.agent_speed,
 			infection: None,
+			home: None,
 			immunity: 0.0,
 		}
 	}
@@ -42,6 +46,7 @@ impl Agent {
 	pub fn generate_agents(
 		config: &SimConfig,
 		world: &mut World,
+		rng: &mut StdRng
 	) -> Result<Vec<Rc<RefCell<Agent>>>, Box<dyn Error>> {
 		let mut created_prop: f64 = 0.0;
 		let prop_per_agent = 1.0 / f64::from(config.agent_count);
@@ -51,9 +56,9 @@ impl Agent {
 			source: "population file",
 		})?;
 
-		(0..config.agent_count)
+		let mut agents: Vec<Rc<RefCell<Agent>>> = (0..config.agent_count)
 			.map(|i| -> Result<Rc<RefCell<Agent>>, Box<dyn Error>> {
-				let agent = Rc::new(RefCell::new(Agent::init_agent(world, config, i)));
+				let agent = Rc::new(RefCell::new(Agent::init_agent(world, config, current_cohort, i)));
 				if i < config.init_infections {
 					agent.borrow_mut().set_new_infection();
 				}
@@ -67,7 +72,15 @@ impl Agent {
 				Ok(agent)
 			})
 			.into_iter()
-			.collect()
+			.collect::<Result<Vec<Rc<RefCell<Agent>>>, Box<dyn Error>>>()?;
+		
+		agents.shuffle(rng);
+		for agent in agents.iter() {
+			print!("{:?}\n", agent);
+		}
+		
+		
+		Ok(agents)
 	}
 
 	pub fn set_new_infection(self: &mut Self) {

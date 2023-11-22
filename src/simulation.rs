@@ -38,7 +38,7 @@ impl<'a> Simulation<'a> {
 			StdRng::seed_from_u64(master_rng.next_u64()),
 		)));
 
-		let mut agents = Agent::generate_agents(&config, &mut world.borrow_mut())?;
+		let mut agents = Agent::generate_agents(&config, &mut world.borrow_mut(), &mut master_rng)?;
 
 		let mut state = Simulation {
 			world: world,
