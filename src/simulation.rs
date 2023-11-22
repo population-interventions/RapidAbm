@@ -1,16 +1,14 @@
 use agent::Agent;
-use input;
+use error;
 use observer;
 use std::cell::RefCell;
+use std::error::Error;
 use std::rc::Rc;
 use world::World;
 
 use std::path::Path;
 
 use rand::{rngs::StdRng, thread_rng, RngCore, SeedableRng};
-
-#[derive(Debug, Clone)]
-pub struct MyError;
 
 pub struct SimConfig<'a> {
 	pub(crate) world_width: u32,
@@ -33,28 +31,14 @@ pub struct Simulation<'a> {
 // TODO - Implement finding agents on the same space, and then implement making them sick and printing the result
 
 impl<'a> Simulation<'a> {
-	pub fn init_simulation(config: SimConfig) -> Simulation {
+	pub fn init_simulation(config: SimConfig) -> Result<Simulation, Box<dyn Error>> {
 		let mut master_rng = StdRng::seed_from_u64(config.seed);
 		let world = Rc::new(RefCell::new(World::init_world(
 			&config,
 			StdRng::seed_from_u64(master_rng.next_u64()),
 		)));
 
-		let population_structure = input::get_population_structure(&config.population_file);
-
-		let mut agents: Vec<Rc<RefCell<Agent>>> = (0..config.agent_count)
-			.map(|i| -> Rc<RefCell<Agent>> {
-				let agent = Rc::new(RefCell::new(Agent::init_agent(
-					&mut world.borrow_mut(),
-					&config,
-					i,
-				)));
-				if i < config.init_infections {
-					agent.borrow_mut().set_new_infection();
-				}
-				agent
-			})
-			.collect();
+		let mut agents = Agent::generate_agents(&config, &mut world.borrow_mut())?;
 
 		let mut state = Simulation {
 			world: world,
@@ -62,7 +46,7 @@ impl<'a> Simulation<'a> {
 			config: config,
 			rng: master_rng,
 		};
-		state
+		Ok(state)
 	}
 
 	fn run_iteration(self: &mut Self) {
@@ -113,7 +97,7 @@ mod tests {
 			seed: thread_rng().next_u64(),
 			population_file: Box::new(Path::new("../data/trial/pop.csv")),
 		};
-		let mut state = Simulation::init_simulation(test_conf);
+		let mut state = Simulation::init_simulation(test_conf).unwrap();
 		state.world.borrow_mut().cache_agent_positions(&state.agents);
 
 		let test_agent = state.agents[0].borrow();

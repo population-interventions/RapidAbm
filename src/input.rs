@@ -6,27 +6,27 @@ use csv;
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Deserialize)]
-struct Record {
+pub struct PopStructure {
 	#[serde(rename = "totalAgents")]
-	agent_prop: f64,
+	pub agent_prop: f64,
 	#[serde(rename = "age")]
-	age: u32,
+	pub age: u32,
 	#[serde(rename = "essentialCount")]
-	essential_prop: f64,
+	pub essential_prop: f64,
 	#[serde(rename = "workerCount")]
-	worker_prop: f64,
+	pub worker_prop: f64,
 	#[serde(rename = "studentCount")]
-	student_prop: f64,
+	pub student_prop: f64,
 	#[serde(rename = "succeptMult")]
-	susceptibility: f64,
+	pub susceptibility: f64,
 }
 
-fn example(file: &Path) -> Result<Vec<Record>, Box<dyn Error>> {
+pub fn get_population_structure(file: &Path) -> Result<Vec<PopStructure>, Box<dyn Error>> {
 	let mut rdr = csv::Reader::from_path(file);
-	let mut rows: Vec<Record> = Vec::new();
+	let mut rows: Vec<PopStructure> = Vec::new();
 	let mut total_agents: f64 = 0.0;
 	for result in rdr?.deserialize() {
-		let mut record: Record = result?;
+		let mut record: PopStructure = result?;
 		record.essential_prop /= record.agent_prop;
 		record.worker_prop /= record.agent_prop;
 		record.student_prop /= record.agent_prop;
@@ -37,8 +37,4 @@ fn example(file: &Path) -> Result<Vec<Record>, Box<dyn Error>> {
 		record.agent_prop /= total_agents;
 	}
 	Ok(rows)
-}
-
-pub fn get_population_structure(file: &Box<&Path>) {
-	print!("{:?}", example(file.as_ref()));
 }

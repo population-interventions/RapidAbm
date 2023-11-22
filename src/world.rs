@@ -1,7 +1,7 @@
 use std::collections::HashMap;
 
 use agent::Agent;
-use simulation::MyError;
+use error;
 use simulation::SimConfig;
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -86,15 +86,15 @@ impl World {
 		self: &Self,
 		location: &Location,
 		agent_id: u32,
-	) -> Result<&Vec<Rc<RefCell<Agent>>>, MyError> {
+	) -> Result<&Vec<Rc<RefCell<Agent>>>, error::MyError> {
 		if let Some(agent_cache) = &self.agent_cache {
 			let location = IntLocation::from(location);
 			match agent_cache.get(&location) {
-				None => Err(MyError),
+				None => Err(error::MyError),
 				Some(v) => Ok(&v),
 			}
 		} else {
-			Err(MyError)
+			Err(error::MyError)
 		}
 	}
 
@@ -102,7 +102,7 @@ impl World {
 		self: &Self,
 		location: &Location,
 		agent_id: u32,
-	) -> Result<Vec<Rc<RefCell<Agent>>>, MyError> {
+	) -> Result<Vec<Rc<RefCell<Agent>>>, error::MyError> {
 		if let Some(agent_cache) = &self.agent_cache {
 			let location = IntLocation::from(location);
 			let mut ret_vector: Vec<Rc<RefCell<Agent>>> = Vec::new();
@@ -122,7 +122,7 @@ impl World {
 				}
 			}
 		} else {
-			Err(MyError)
+			Err(error::MyError)
 		}
 	}
 }

@@ -1,8 +1,16 @@
+use error;
 use infection::Infection;
+use input;
 use rand::{rngs::StdRng, Rng, SeedableRng};
 use simulation::SimConfig;
+use std::cell::RefCell;
+use std::error::Error;
+use std::rc::Rc;
 use world::Location;
 use world::World;
+
+use input::PopStructure;
+use simulation;
 
 pub struct Agent {
 	pub agent_id: u32,
@@ -29,6 +37,37 @@ impl Agent {
 			infection: None,
 			immunity: 0.0,
 		}
+	}
+
+	pub fn generate_agents(
+		config: &SimConfig,
+		world: &mut World,
+	) -> Result<Vec<Rc<RefCell<Agent>>>, Box<dyn Error>> {
+		let mut created_prop: f64 = 0.0;
+		let prop_per_agent = 1.0 / f64::from(config.agent_count);
+		let population_structure = input::get_population_structure(&config.population_file)?;
+		let mut cohorts = population_structure.iter();
+		let mut current_cohort = cohorts.next().ok_or(error::ModelSpecError {
+			source: "population file",
+		})?;
+
+		(0..config.agent_count)
+			.map(|i| -> Result<Rc<RefCell<Agent>>, Box<dyn Error>> {
+				let agent = Rc::new(RefCell::new(Agent::init_agent(world, config, i)));
+				if i < config.init_infections {
+					agent.borrow_mut().set_new_infection();
+				}
+				created_prop += prop_per_agent;
+				if created_prop > current_cohort.agent_prop {
+					created_prop -= current_cohort.agent_prop;
+					current_cohort = cohorts.next().ok_or(error::ModelSpecError {
+						source: "population file",
+					})?;
+				}
+				Ok(agent)
+			})
+			.into_iter()
+			.collect()
 	}
 
 	pub fn set_new_infection(self: &mut Self) {
