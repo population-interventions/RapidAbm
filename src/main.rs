@@ -6,14 +6,15 @@ mod input;
 mod observer;
 mod simulation;
 mod world;
+mod policy;
 
 use std::env;
 use std::path::Path;
 extern crate csv;
+extern crate more_asserts;
 extern crate rand;
 extern crate rand_distr;
 extern crate serde;
-extern crate more_asserts;
 
 fn main() {
 	match env::current_exe() {
@@ -22,21 +23,25 @@ fn main() {
 	};
 
 	let test_conf = simulation::SimConfig {
-		world_width: 20,
-		world_height: 20,
-		agent_count: 500,
+		world_width: 1500,
+		world_height: 1500,
+		agent_count: 500000,
 		agent_speed: 1.5,
+		gather_location_count: 500,
 		init_infections: 1,
 		seed: 32,
 		sim_days: 150,
 		house_size_mean: 3.0,
 		house_size_max_deviation: 2.0,
-		population_file: Box::new(Path::new("data/test/pop_stay_home.csv")),
+		population_file: Box::new(Path::new("data/test/pop.csv")),
 	};
 
 	let mut state = simulation::Simulation::init_simulation(test_conf);
 	match state {
 		Err(err) => eprint!("{:?}", err),
-		Ok(state) => {let _ = state.run_simulation(); ()},
+		Ok(state) => {
+			let _ = state.run_simulation();
+			()
+		}
 	}
 }

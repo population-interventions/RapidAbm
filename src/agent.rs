@@ -5,6 +5,7 @@ use std::{cell::RefCell, error::Error, rc::Rc};
 use infection::Infection;
 use simulation::{self, SimConfig};
 use world::{Location, Patch, World};
+use policy::Policy;
 
 use dist;
 use error;
@@ -85,8 +86,7 @@ impl Agent {
 			.into_iter()
 			.collect::<Result<Vec<Rc<RefCell<Agent>>>, Box<dyn Error>>>()?;
 
-		let mut house_patches = HashSet::<Patch>::new();
-		let mut cur_house: Patch = world.sample_independent_patch(&mut house_patches)?;
+		let mut cur_house: Patch = world.sample_and_use_unused_patch()?;
 		let mut remaining_room_in_house =
 			dist::rounded_offset_beta(config.house_size_mean, config.house_size_max_deviation, 2.2, rng)?;
 		agents.shuffle(rng);
@@ -94,7 +94,7 @@ impl Agent {
 			if remaining_room_in_house > 0 {
 				remaining_room_in_house -= 1;
 			} else {
-				cur_house = world.sample_independent_patch(&mut house_patches)?;
+				cur_house = world.sample_and_use_unused_patch()?;
 				remaining_room_in_house = dist::rounded_offset_beta(
 					config.house_size_mean,
 					config.house_size_max_deviation,
@@ -113,7 +113,7 @@ impl Agent {
 	}
 
 	pub fn progress_infection(self: &mut Self) {
-		// There should be a way to make progress_disease return the option
+		// It would be nice to have progress_disease return Option(Infection)
 		// in a nice way, rather than this hack.
 		if let Some(infection) = &mut self.infection {
 			if !infection.progress_diease(1) {
@@ -123,9 +123,19 @@ impl Agent {
 		}
 	}
 
-	pub fn update_move(self: &mut Self, world: &mut World, rng: &mut StdRng) {
+	pub fn update_move(self: &mut Self, world: &mut World, policy: &Policy, rng: &mut StdRng) {
 		if dist::with_probability(self.move_chance, rng) {
-			self.location = world.move_in_random_direction(&self.location, &self.speed);
+			let move_to_gather = {
+				if dist::with_probability(policy.gather_chance(), rng) {
+					world.get_nearby_gather_location(&Patch::from(&self.location), policy.gather_radius())
+				} else {
+					None
+				}
+			};
+			self.location = match move_to_gather {
+				Some(gather_patch) => world.random_spot_on_patch(&gather_patch),
+				None => world.move_in_random_direction(&self.location, &self.speed),
+			}
 		} else {
 			self.location = world.random_spot_on_patch(&self.house);
 		}

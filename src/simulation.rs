@@ -4,12 +4,14 @@ use agent::Agent;
 use error;
 use observer;
 use world::World;
+use policy::Policy;
 
 use rand::{rngs::StdRng, thread_rng, RngCore, SeedableRng};
 
 pub struct SimConfig<'a> {
 	pub(crate) world_width: u32,
 	pub(crate) world_height: u32,
+	pub(crate) gather_location_count: u32,
 	pub(crate) agent_count: u32,
 	pub(crate) init_infections: u32,
 	pub(crate) agent_speed: f64,
@@ -25,6 +27,7 @@ impl<'a> Default for SimConfig<'a> {
 		SimConfig {
 			world_width: 60,
 			world_height: 60,
+			gather_location_count: 0,
 			agent_count: 50,
 			agent_speed: 1.5,
 			init_infections: 1,
@@ -42,6 +45,7 @@ pub struct Simulation<'a> {
 	agents: Vec<Rc<RefCell<Agent>>>,
 	rng: StdRng,
 	config: SimConfig<'a>,
+	policy: Policy,
 }
 
 impl<'a> Simulation<'a> {
@@ -50,7 +54,7 @@ impl<'a> Simulation<'a> {
 		let world = Rc::new(RefCell::new(World::init_world(
 			&config,
 			StdRng::seed_from_u64(master_rng.next_u64()),
-		)));
+		)?));
 
 		let mut agents = Agent::generate_agents(&config, &mut world.borrow_mut(), &mut master_rng)?;
 
@@ -59,6 +63,7 @@ impl<'a> Simulation<'a> {
 			agents: agents,
 			config: config,
 			rng: master_rng,
+			policy: Policy {},
 		};
 		Ok(state)
 	}
@@ -67,7 +72,7 @@ impl<'a> Simulation<'a> {
 		for agent in &mut self.agents {
 			agent
 				.borrow_mut()
-				.update_move(&mut self.world.borrow_mut(), &mut self.rng);
+				.update_move(&mut self.world.borrow_mut(), &self.policy, &mut self.rng);
 		}
 
 		for agent in &mut self.agents {
@@ -87,7 +92,7 @@ impl<'a> Simulation<'a> {
 	}
 
 	pub fn run_simulation(mut self: Self) -> Result<Self, Box<dyn Error>> {
-		for i in 0..self.config.sim_days {
+		for _i in 0..self.config.sim_days {
 			self.run_iteration()?;
 		}
 		Ok(self)
@@ -97,12 +102,12 @@ impl<'a> Simulation<'a> {
 #[cfg(test)]
 mod tests {
 	use super::*;
+	use more_asserts;
 	use std::any::Any;
 	use std::cell::RefCell;
 	use std::collections::HashSet;
 	use std::rc::Rc;
 	use world;
-	use more_asserts;
 
 	#[test]
 	fn other_agents_at_location() {
@@ -211,11 +216,11 @@ mod tests {
 		};
 		let mut state = Simulation::init_simulation(test_conf);
 		let state = state.unwrap().run_simulation().unwrap();
-		
+
 		let agent_states = observer::count_agent_states(&state.agents);
 		more_asserts::assert_gt!(agent_states.0, 480);
 	}
-	
+
 	#[test]
 	fn infect_everyone() {
 		let test_conf = SimConfig {
@@ -228,8 +233,27 @@ mod tests {
 		};
 		let mut state = Simulation::init_simulation(test_conf);
 		let state = state.unwrap().run_simulation().unwrap();
-		
+
 		let agent_states = observer::count_agent_states(&state.agents);
 		more_asserts::assert_gt!(agent_states.2, 480);
+	}
+
+	#[test]
+	fn infect_half_huge_house() {
+		let test_conf = SimConfig {
+			world_width: 20,
+			world_height: 20,
+			agent_count: 500,
+			sim_days: 150,
+			house_size_mean: 250.0,
+			house_size_max_deviation: 2.0,
+			population_file: Box::new(Path::new("data/test/pop_stay_home.csv")),
+			..SimConfig::default()
+		};
+		let mut state = Simulation::init_simulation(test_conf);
+		let state = state.unwrap().run_simulation().unwrap();
+
+		let agent_states = observer::count_agent_states(&state.agents);
+		assert!(agent_states.0 > 240 && agent_states.0 < 260);
 	}
 }
