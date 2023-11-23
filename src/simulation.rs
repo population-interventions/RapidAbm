@@ -32,7 +32,7 @@ impl<'a> Default for SimConfig<'a> {
 			sim_days: 30,
 			house_size_mean: 3.0,
 			house_size_max_deviation: 2.0,
-			population_file: Box::new(Path::new("data/trial/pop.csv")),
+			population_file: Box::new(Path::new("data/test/pop.csv")),
 		}
 	}
 }
@@ -65,7 +65,9 @@ impl<'a> Simulation<'a> {
 
 	fn run_iteration(self: &mut Self) {
 		for agent in &mut self.agents {
-			agent.borrow_mut().do_move(&mut self.world.borrow_mut());
+			agent
+				.borrow_mut()
+				.update_move(&mut self.world.borrow_mut(), &mut self.rng);
 		}
 
 		for agent in &mut self.agents {

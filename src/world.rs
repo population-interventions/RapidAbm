@@ -59,6 +59,13 @@ impl World {
 		}
 	}
 
+	pub fn random_spot_on_patch(self: &mut Self, patch: &Patch) -> Location {
+		Location {
+			x: self.rng.gen_range(0.0..1.0) + f64::from(patch.x),
+			y: self.rng.gen_range(0.0..1.0) + f64::from(patch.y),
+		}
+	}
+
 	pub fn sample_location(self: &mut Self) -> Location {
 		Location {
 			x: self.rng.gen_range(0.0..1.0) * f64::from(self.width),

@@ -18,6 +18,15 @@ fn main() {
 	println!("Main Running");
 
 	let test_conf = simulation::SimConfig {
+		world_width: 60,
+		world_height: 60,
+		agent_count: 50,
+		agent_speed: 1.5,
+		init_infections: 1,
+		seed: 32,
+		sim_days: 30,
+		house_size_mean: 3.0,
+		house_size_max_deviation: 2.0,
 		..simulation::SimConfig::default()
 	};
 	match env::current_exe() {

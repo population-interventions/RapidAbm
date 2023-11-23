@@ -17,6 +17,8 @@ pub struct Cohort {
 	pub student_prop: f64,
 	#[serde(rename = "succeptMult")]
 	pub susceptibility: f64,
+	pub move_mean: f64,
+	pub move_std: f64,
 }
 
 pub fn get_population_structure(file: &Path) -> Result<Vec<Cohort>, Box<dyn Error>> {

@@ -17,6 +17,7 @@ pub struct Agent {
 	pub infection: Option<Infection>,
 	pub house: Patch,
 	pub immunity: f64,
+	pub move_chance: f64,
 }
 
 impl core::fmt::Debug for Agent {
@@ -27,17 +28,24 @@ impl core::fmt::Debug for Agent {
 }
 
 impl Agent {
-	pub fn init_agent(world: &mut World, config: &SimConfig, cohort: &input::Cohort, agent_id: u32) -> Agent {
+	pub fn init_agent(
+		world: &mut World,
+		config: &SimConfig,
+		cohort: &input::Cohort,
+		agent_id: u32,
+		rng: &mut StdRng,
+	) -> Result<Agent, Box<dyn Error>> {
 		let loc = world.sample_location();
-		Agent {
+		Ok(Agent {
 			agent_id: agent_id,
 			location: loc,
 			speed: config.agent_speed,
 			infection: None,
-			// This is pretty horrific, what I really want is a proto-Agent that can be built up declaratively
+			// Patch::default() is pretty horrific, what I really want is a proto-Agent that can be built up declaratively
 			house: Patch::default(),
 			immunity: 0.0,
-		}
+			move_chance: dist::beta(cohort.move_mean, cohort.move_std, rng)?,
+		})
 	}
 
 	pub fn generate_agents(
@@ -61,7 +69,13 @@ impl Agent {
 						source: format!("population file {} {}", created_prop, current_cohort.agent_prop),
 					})?;
 				}
-				let agent = Rc::new(RefCell::new(Agent::init_agent(world, config, current_cohort, i)));
+				let agent = Rc::new(RefCell::new(Agent::init_agent(
+					world,
+					config,
+					current_cohort,
+					i,
+					rng,
+				)?));
 				if i < config.init_infections {
 					agent.borrow_mut().set_new_infection();
 				}
@@ -89,7 +103,6 @@ impl Agent {
 				)?;
 			}
 			agent.borrow_mut().house = cur_house.clone();
-			print!("{:?}", cur_house);
 		}
 
 		Ok(agents)
@@ -110,8 +123,12 @@ impl Agent {
 		}
 	}
 
-	pub fn do_move(self: &mut Self, world: &mut World) {
-		self.location = world.move_in_random_direction(&self.location, &self.speed);
+	pub fn update_move(self: &mut Self, world: &mut World, rng: &mut StdRng) {
+		if dist::with_probability(self.move_chance, rng) {
+			self.location = world.move_in_random_direction(&self.location, &self.speed);
+		} else {
+			self.location = world.random_spot_on_patch(&self.house);
+		}
 	}
 
 	pub fn recieve_infections(self: &mut Self, world: &World, rng: &mut StdRng) {
