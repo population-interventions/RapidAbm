@@ -1,4 +1,4 @@
-use std::{cell::RefCell, error::Error, path::Path, rc::Rc};
+use std::{cell::RefCell, default::Default, error::Error, path::Path, rc::Rc};
 
 use agent::Agent;
 use error;
@@ -15,7 +15,26 @@ pub struct SimConfig<'a> {
 	pub(crate) agent_speed: f64,
 	pub(crate) seed: u64,
 	pub(crate) sim_days: u64,
+	pub(crate) house_size_mean: f64,
+	pub(crate) house_size_max_deviation: f64,
 	pub(crate) population_file: Box<&'a Path>,
+}
+
+impl<'a> Default for SimConfig<'a> {
+	fn default() -> Self {
+		SimConfig {
+			world_width: 60,
+			world_height: 60,
+			agent_count: 50,
+			agent_speed: 1.5,
+			init_infections: 1,
+			seed: 32,
+			sim_days: 30,
+			house_size_mean: 3.0,
+			house_size_max_deviation: 2.0,
+			population_file: Box::new(Path::new("data/trial/pop.csv")),
+		}
+	}
 }
 
 pub struct Simulation<'a> {
@@ -24,8 +43,6 @@ pub struct Simulation<'a> {
 	rng: StdRng,
 	config: SimConfig<'a>,
 }
-
-// TODO - Implement finding agents on the same space, and then implement making them sick and printing the result
 
 impl<'a> Simulation<'a> {
 	pub fn init_simulation(config: SimConfig) -> Result<Simulation, Box<dyn Error>> {
@@ -77,6 +94,7 @@ impl<'a> Simulation<'a> {
 #[cfg(test)]
 mod tests {
 	use super::*;
+	use std::any::Any;
 	use std::cell::RefCell;
 	use std::collections::HashSet;
 	use std::rc::Rc;
@@ -88,11 +106,7 @@ mod tests {
 			world_width: 400,
 			world_height: 400,
 			agent_count: 2000,
-			init_infections: 4,
-			agent_speed: 4.0,
-			sim_days: 1,
-			seed: thread_rng().next_u64(),
-			population_file: Box::new(Path::new("data/trial/pop.csv")),
+			..SimConfig::default()
 		};
 		let mut state = Simulation::init_simulation(test_conf).unwrap();
 		state.world.borrow_mut().cache_agent_positions(&state.agents);
@@ -130,11 +144,7 @@ mod tests {
 			world_width: 400,
 			world_height: 400,
 			agent_count: 2000,
-			init_infections: 4,
-			agent_speed: 4.0,
-			sim_days: 1,
-			seed: thread_rng().next_u64(),
-			population_file: Box::new(Path::new("data/trial/pop.csv")),
+			..SimConfig::default()
 		};
 		let mut state = Simulation::init_simulation(test_conf).unwrap();
 		state.world.borrow_mut().cache_agent_positions(&state.agents);
@@ -166,29 +176,20 @@ mod tests {
 	#[test]
 	fn not_enough_housing_space() {
 		let test_conf = SimConfig {
-			world_width: 4,
-			world_height: 7,
+			world_width: 3,
+			world_height: 3,
 			agent_count: 2000,
-			init_infections: 4,
-			agent_speed: 4.0,
-			sim_days: 1,
-			seed: thread_rng().next_u64(),
-			population_file: Box::new(Path::new("data/trial/pop.csv")),
+			..SimConfig::default()
 		};
 		let mut state = Simulation::init_simulation(test_conf);
 		match state {
 			Err(err) => {
-				let err = err.as_ref().downcast_ref::<error::ModelSpecError>();
-				match err {
-					Some(err) => {
-						assert!(
-							err.source == String::from("could not find space for houses"),
-							"Error: {}",
-							err.source
-						);
-					}
-					_ => assert!(false),
-				}
+				// Ideally I would cast to error::ModelSpecError, but I'm not going to
+				// spend all afternoon figuring out why it isn't working just for a test.
+				assert_eq!(
+					format!("{:?}", err),
+					String::from(r#"ModelSpecError { source: "could not find space for houses" }"#)
+				);
 			}
 			_ => assert!(false),
 		}

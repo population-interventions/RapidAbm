@@ -6,6 +6,7 @@ use infection::Infection;
 use simulation::{self, SimConfig};
 use world::{Location, Patch, World};
 
+use dist;
 use error;
 use input;
 
@@ -14,7 +15,7 @@ pub struct Agent {
 	pub location: Location,
 	pub speed: f64,
 	pub infection: Option<Infection>,
-	pub home: Option<Patch>,
+	pub house: Patch,
 	pub immunity: f64,
 }
 
@@ -33,7 +34,8 @@ impl Agent {
 			location: loc,
 			speed: config.agent_speed,
 			infection: None,
-			home: None,
+			// This is pretty horrific, what I really want is a proto-Agent that can be built up declaratively
+			house: Patch::default(),
 			immunity: 0.0,
 		}
 	}
@@ -71,9 +73,23 @@ impl Agent {
 
 		let mut house_patches = HashSet::<Patch>::new();
 		let mut cur_house: Patch = world.sample_independent_patch(&mut house_patches)?;
+		let mut remaining_room_in_house =
+			dist::rounded_offset_beta(config.house_size_mean, config.house_size_max_deviation, 2.2, rng)?;
 		agents.shuffle(rng);
 		for agent in agents.iter() {
-			//print!("{:?}\n", agent);
+			if remaining_room_in_house > 0 {
+				remaining_room_in_house -= 1;
+			} else {
+				cur_house = world.sample_independent_patch(&mut house_patches)?;
+				remaining_room_in_house = dist::rounded_offset_beta(
+					config.house_size_mean,
+					config.house_size_max_deviation,
+					2.2,
+					rng,
+				)?;
+			}
+			agent.borrow_mut().house = cur_house.clone();
+			print!("{:?}", cur_house);
 		}
 
 		Ok(agents)

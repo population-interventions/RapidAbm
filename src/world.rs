@@ -25,6 +25,12 @@ pub struct Patch {
 	y: u32,
 }
 
+impl Default for Patch {
+	fn default() -> Self {
+		Patch { x: 0, y: 0 }
+	}
+}
+
 impl From<Location> for Patch {
 	fn from(loc: Location) -> Self {
 		Patch {
@@ -75,7 +81,7 @@ impl World {
 			}
 		}
 		Err(Box::new(error::ModelSpecError {
-			source: String::from("could not find space for sufficient houses"),
+			source: String::from("could not find space for houses"),
 		}))
 	}
 
