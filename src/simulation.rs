@@ -63,7 +63,7 @@ impl<'a> Simulation<'a> {
 		Ok(state)
 	}
 
-	fn run_iteration(self: &mut Self) {
+	fn run_iteration(self: &mut Self) -> Result<(), Box<dyn Error>> {
 		for agent in &mut self.agents {
 			agent
 				.borrow_mut()
@@ -81,15 +81,16 @@ impl<'a> Simulation<'a> {
 				.recieve_infections(&self.world.borrow(), &mut self.rng);
 		}
 
-		observer::count_agent_states(&self.agents);
+		let agent_states = observer::count_agent_states(&self.agents);
+		print!("{}, {}, {}\n", agent_states.0, agent_states.1, agent_states.2);
+		Ok(())
 	}
 
-	pub fn run_simulation(mut self: Self) {
+	pub fn run_simulation(mut self: Self) -> Result<Self, Box<dyn Error>> {
 		for i in 0..self.config.sim_days {
-			self.run_iteration();
+			self.run_iteration()?;
 		}
-		//print!("{:?}", self.agents);
-		//print!("{:?}", self.agents)
+		Ok(self)
 	}
 }
 
@@ -101,6 +102,7 @@ mod tests {
 	use std::collections::HashSet;
 	use std::rc::Rc;
 	use world;
+	use more_asserts;
 
 	#[test]
 	fn other_agents_at_location() {
@@ -195,5 +197,39 @@ mod tests {
 			}
 			_ => assert!(false),
 		}
+	}
+
+	#[test]
+	fn everyone_stays_home() {
+		let test_conf = SimConfig {
+			world_width: 20,
+			world_height: 20,
+			agent_count: 500,
+			sim_days: 150,
+			population_file: Box::new(Path::new("data/test/pop_stay_home.csv")),
+			..SimConfig::default()
+		};
+		let mut state = Simulation::init_simulation(test_conf);
+		let state = state.unwrap().run_simulation().unwrap();
+		
+		let agent_states = observer::count_agent_states(&state.agents);
+		more_asserts::assert_gt!(agent_states.0, 480);
+	}
+	
+	#[test]
+	fn infect_everyone() {
+		let test_conf = SimConfig {
+			world_width: 20,
+			world_height: 20,
+			agent_count: 500,
+			sim_days: 150,
+			population_file: Box::new(Path::new("data/test/pop.csv")),
+			..SimConfig::default()
+		};
+		let mut state = Simulation::init_simulation(test_conf);
+		let state = state.unwrap().run_simulation().unwrap();
+		
+		let agent_states = observer::count_agent_states(&state.agents);
+		more_asserts::assert_gt!(agent_states.2, 480);
 	}
 }
