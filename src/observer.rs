@@ -1,6 +1,6 @@
+use std::{cell::RefCell, rc::Rc};
+
 use agent::Agent;
-use std::cell::RefCell;
-use std::rc::Rc;
 
 pub fn count_agent_states(agents: &Vec<Rc<RefCell<Agent>>>) {
 	let mut healthy: u32 = 0;

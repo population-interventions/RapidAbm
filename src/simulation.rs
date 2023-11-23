@@ -1,12 +1,9 @@
+use std::{cell::RefCell, error::Error, path::Path, rc::Rc};
+
 use agent::Agent;
 use error;
 use observer;
-use std::cell::RefCell;
-use std::error::Error;
-use std::rc::Rc;
 use world::World;
-
-use std::path::Path;
 
 use rand::{rngs::StdRng, thread_rng, RngCore, SeedableRng};
 
@@ -88,14 +85,14 @@ mod tests {
 	#[test]
 	fn other_agents_at_location() {
 		let test_conf = SimConfig {
-			world_width: 4,
-			world_height: 7,
+			world_width: 400,
+			world_height: 400,
 			agent_count: 2000,
 			init_infections: 4,
 			agent_speed: 4.0,
 			sim_days: 1,
 			seed: thread_rng().next_u64(),
-			population_file: Box::new(Path::new("../data/trial/pop.csv")),
+			population_file: Box::new(Path::new("data/trial/pop.csv")),
 		};
 		let mut state = Simulation::init_simulation(test_conf).unwrap();
 		state.world.borrow_mut().cache_agent_positions(&state.agents);
@@ -109,12 +106,13 @@ mod tests {
 
 		let mut other_agents_set: HashSet<u32> = HashSet::new();
 		for other in others_here.iter() {
+			assert!(other.borrow().agent_id != test_agent.agent_id);
 			other_agents_set.insert(other.borrow().agent_id);
 		}
 
-		let test_agent_grid = world::IntLocation::from(&test_agent.location);
+		let test_agent_grid = world::Patch::from(&test_agent.location);
 		for agent in state.agents.iter() {
-			let other_agent_grid = world::IntLocation::from(&agent.borrow().location);
+			let other_agent_grid = world::Patch::from(&agent.borrow().location);
 			if test_agent_grid == other_agent_grid {
 				assert!(
 					agent.borrow().agent_id == test_agent.agent_id
@@ -123,6 +121,76 @@ mod tests {
 			} else {
 				assert!(!other_agents_set.contains(&agent.borrow().agent_id));
 			}
+		}
+	}
+
+	#[test]
+	fn all_agents_at_location() {
+		let test_conf = SimConfig {
+			world_width: 400,
+			world_height: 400,
+			agent_count: 2000,
+			init_infections: 4,
+			agent_speed: 4.0,
+			sim_days: 1,
+			seed: thread_rng().next_u64(),
+			population_file: Box::new(Path::new("data/trial/pop.csv")),
+		};
+		let mut state = Simulation::init_simulation(test_conf).unwrap();
+		state.world.borrow_mut().cache_agent_positions(&state.agents);
+
+		let test_agent = state.agents[0].borrow();
+		let others_here = state
+			.world
+			.borrow_mut()
+			.get_agents_at_location(&test_agent.location, test_agent.agent_id)
+			.unwrap()
+			.to_owned();
+
+		let mut other_agents_set: HashSet<u32> = HashSet::new();
+		for other in others_here.iter() {
+			other_agents_set.insert(other.borrow().agent_id);
+		}
+
+		let test_agent_grid = world::Patch::from(&test_agent.location);
+		for agent in state.agents.iter() {
+			let other_agent_grid = world::Patch::from(&agent.borrow().location);
+			if test_agent_grid == other_agent_grid {
+				assert!(other_agents_set.contains(&agent.borrow().agent_id));
+			} else {
+				assert!(!other_agents_set.contains(&agent.borrow().agent_id));
+			}
+		}
+	}
+
+	#[test]
+	fn not_enough_housing_space() {
+		let test_conf = SimConfig {
+			world_width: 4,
+			world_height: 7,
+			agent_count: 2000,
+			init_infections: 4,
+			agent_speed: 4.0,
+			sim_days: 1,
+			seed: thread_rng().next_u64(),
+			population_file: Box::new(Path::new("data/trial/pop.csv")),
+		};
+		let mut state = Simulation::init_simulation(test_conf);
+		match state {
+			Err(err) => {
+				let err = err.as_ref().downcast_ref::<error::ModelSpecError>();
+				match err {
+					Some(err) => {
+						assert!(
+							err.source == String::from("could not find space for houses"),
+							"Error: {}",
+							err.source
+						);
+					}
+					_ => assert!(false),
+				}
+			}
+			_ => assert!(false),
 		}
 	}
 }

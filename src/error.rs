@@ -5,8 +5,8 @@ use std::fmt;
 pub struct MyError;
 
 #[derive(Debug, Clone)]
-pub struct ModelSpecError<'a> {
-	pub source: &'a str,
+pub struct ModelSpecError {
+	pub source: String,
 }
 
 impl fmt::Display for MyError {
@@ -15,10 +15,10 @@ impl fmt::Display for MyError {
 	}
 }
 
-impl<'a> fmt::Display for ModelSpecError<'a> {
+impl fmt::Display for ModelSpecError {
 	fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
 		write!(f, "model spec error: {:?}", self.source)
 	}
 }
 
-impl<'a> std::error::Error for ModelSpecError<'a> {}
+impl std::error::Error for ModelSpecError {}

@@ -1,20 +1,17 @@
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
+use std::{cell::RefCell, convert::AsRef, rc::Rc};
 
 use agent::Agent;
 use error;
 use simulation::SimConfig;
-use std::cell::RefCell;
-use std::rc::Rc;
 
 use rand::{rngs::StdRng, Rng, SeedableRng};
-
-use std::convert::AsRef;
 
 pub struct World {
 	width: u32,
 	height: u32,
 	rng: StdRng,
-	agent_cache: Option<HashMap<IntLocation, Vec<Rc<RefCell<Agent>>>>>,
+	agent_cache: Option<HashMap<Patch, Vec<Rc<RefCell<Agent>>>>>,
 }
 
 #[derive(Debug)]
@@ -23,25 +20,25 @@ pub struct Location {
 	y: f64,
 }
 #[derive(Debug, PartialEq, std::cmp::Eq, Hash, Clone)]
-pub struct IntLocation {
-	x: i64,
-	y: i64,
+pub struct Patch {
+	x: u32,
+	y: u32,
 }
 
-impl From<Location> for IntLocation {
+impl From<Location> for Patch {
 	fn from(loc: Location) -> Self {
-		IntLocation {
-			x: loc.x.floor() as i64,
-			y: loc.y.floor() as i64,
+		Patch {
+			x: loc.x.floor() as u32,
+			y: loc.y.floor() as u32,
 		}
 	}
 }
 
-impl From<&Location> for IntLocation {
+impl From<&Location> for Patch {
 	fn from(loc: &Location) -> Self {
-		IntLocation {
-			x: loc.x.floor() as i64,
-			y: loc.y.floor() as i64,
+		Patch {
+			x: loc.x.floor() as u32,
+			y: loc.y.floor() as u32,
 		}
 	}
 }
@@ -63,6 +60,25 @@ impl World {
 		}
 	}
 
+	pub fn sample_independent_patch(
+		self: &mut Self,
+		previous_patches: &mut HashSet<Patch>,
+	) -> Result<Patch, Box<error::ModelSpecError>> {
+		for i in 0..80 {
+			let new_patch = Patch {
+				x: self.rng.gen_range(0..self.width),
+				y: self.rng.gen_range(0..self.height),
+			};
+			if !previous_patches.contains(&new_patch) {
+				previous_patches.insert(new_patch.clone());
+				return Ok(new_patch);
+			}
+		}
+		Err(Box::new(error::ModelSpecError {
+			source: String::from("could not find space for sufficient houses"),
+		}))
+	}
+
 	pub fn move_in_random_direction(self: &mut Self, loc: &Location, max_distance: &f64) -> Location {
 		let distance = self.rng.gen::<f64>() * max_distance;
 		let angle = self.rng.gen::<f64>() * std::f64::consts::PI;
@@ -75,7 +91,7 @@ impl World {
 	pub fn cache_agent_positions(self: &mut Self, agents: &Vec<Rc<RefCell<Agent>>>) {
 		let mut new_cache = HashMap::new();
 		for agent in agents {
-			let location = IntLocation::from(&agent.borrow().location);
+			let location = Patch::from(&agent.borrow().location);
 			let agents_at_loc = new_cache.entry(location.clone()).or_insert(Vec::new());
 			agents_at_loc.push(agent.clone());
 		}
@@ -88,7 +104,7 @@ impl World {
 		agent_id: u32,
 	) -> Result<&Vec<Rc<RefCell<Agent>>>, error::MyError> {
 		if let Some(agent_cache) = &self.agent_cache {
-			let location = IntLocation::from(location);
+			let location = Patch::from(location);
 			match agent_cache.get(&location) {
 				None => Err(error::MyError),
 				Some(v) => Ok(&v),
@@ -104,7 +120,7 @@ impl World {
 		agent_id: u32,
 	) -> Result<Vec<Rc<RefCell<Agent>>>, error::MyError> {
 		if let Some(agent_cache) = &self.agent_cache {
-			let location = IntLocation::from(location);
+			let location = Patch::from(location);
 			let mut ret_vector: Vec<Rc<RefCell<Agent>>> = Vec::new();
 			match agent_cache.get(&location) {
 				None => Ok(ret_vector),

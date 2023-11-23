@@ -1,25 +1,20 @@
-use error;
+use rand::{rngs::StdRng, seq::SliceRandom, Rng, SeedableRng};
+use std::collections::HashSet;
+use std::{cell::RefCell, error::Error, rc::Rc};
+
 use infection::Infection;
+use simulation::{self, SimConfig};
+use world::{Location, Patch, World};
+
+use error;
 use input;
-use rand::{rngs::StdRng, Rng, SeedableRng};
-use simulation::SimConfig;
-use std::cell::RefCell;
-use std::error::Error;
-use std::rc::Rc;
-use world::Location;
-use world::World;
-
-use rand::seq::SliceRandom;
-
-use input::Cohort;
-use simulation;
 
 pub struct Agent {
 	pub agent_id: u32,
 	pub location: Location,
 	pub speed: f64,
 	pub infection: Option<Infection>,
-	pub home: Option<Location>,
+	pub home: Option<Patch>,
 	pub immunity: f64,
 }
 
@@ -46,40 +41,41 @@ impl Agent {
 	pub fn generate_agents(
 		config: &SimConfig,
 		world: &mut World,
-		rng: &mut StdRng
+		rng: &mut StdRng,
 	) -> Result<Vec<Rc<RefCell<Agent>>>, Box<dyn Error>> {
 		let mut created_prop: f64 = 0.0;
 		let prop_per_agent = 1.0 / f64::from(config.agent_count);
 		let population_structure = input::get_population_structure(&config.population_file)?;
 		let mut cohorts = population_structure.iter();
 		let mut current_cohort = cohorts.next().ok_or(error::ModelSpecError {
-			source: "population file",
+			source: String::from("population file"),
 		})?;
 
 		let mut agents: Vec<Rc<RefCell<Agent>>> = (0..config.agent_count)
 			.map(|i| -> Result<Rc<RefCell<Agent>>, Box<dyn Error>> {
+				if created_prop > current_cohort.agent_prop {
+					created_prop -= current_cohort.agent_prop;
+					current_cohort = cohorts.next().ok_or(error::ModelSpecError {
+						source: format!("population file {} {}", created_prop, current_cohort.agent_prop),
+					})?;
+				}
 				let agent = Rc::new(RefCell::new(Agent::init_agent(world, config, current_cohort, i)));
 				if i < config.init_infections {
 					agent.borrow_mut().set_new_infection();
 				}
 				created_prop += prop_per_agent;
-				if created_prop > current_cohort.agent_prop {
-					created_prop -= current_cohort.agent_prop;
-					current_cohort = cohorts.next().ok_or(error::ModelSpecError {
-						source: "population file",
-					})?;
-				}
 				Ok(agent)
 			})
 			.into_iter()
 			.collect::<Result<Vec<Rc<RefCell<Agent>>>, Box<dyn Error>>>()?;
-		
+
+		let mut house_patches = HashSet::<Patch>::new();
+		let mut cur_house: Patch = world.sample_independent_patch(&mut house_patches)?;
 		agents.shuffle(rng);
 		for agent in agents.iter() {
-			print!("{:?}\n", agent);
+			//print!("{:?}\n", agent);
 		}
-		
-		
+
 		Ok(agents)
 	}
 
