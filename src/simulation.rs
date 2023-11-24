@@ -2,6 +2,7 @@ use std::{cell::RefCell, default::Default, error::Error, path::Path, rc::Rc};
 
 use agent::Agent;
 use error;
+use fancy_output::Gif;
 use observer;
 use policy::Policy;
 use world::World;
@@ -20,6 +21,7 @@ pub struct SimConfig<'a> {
 	pub(crate) house_size_mean: f64,
 	pub(crate) house_size_max_deviation: f64,
 	pub(crate) population_file: Box<&'a Path>,
+	pub(crate) output_gif: bool,
 }
 
 impl<'a> Default for SimConfig<'a> {
@@ -36,6 +38,7 @@ impl<'a> Default for SimConfig<'a> {
 			house_size_mean: 3.0,
 			house_size_max_deviation: 2.0,
 			population_file: Box::new(Path::new("data/test/pop.csv")),
+			output_gif: false,
 		}
 	}
 }
@@ -46,6 +49,7 @@ pub struct Simulation<'a> {
 	rng: StdRng,
 	config: SimConfig<'a>,
 	policy: Policy,
+	out_gif: Option<Gif>,
 }
 
 impl<'a> Simulation<'a> {
@@ -60,17 +64,30 @@ impl<'a> Simulation<'a> {
 			Agent::generate_agents(&config, &mut world.borrow_mut(), &mut master_rng)?;
 		world.borrow_mut().set_agents_ordered(agents_ordered);
 
+		let opt_out_gif = if config.output_gif {
+			let mut out_gif = Gif::new(
+				String::from("output/output.gif"),
+				world.borrow().width as u16,
+				world.borrow().height as u16,
+			);
+			out_gif.add_frame(&agents);
+			Some(out_gif)
+		} else {
+			None
+		};
+
 		let mut state = Simulation {
 			world: world,
 			agents: agents,
 			config: config,
 			rng: master_rng,
 			policy: Policy {},
+			out_gif: opt_out_gif,
 		};
 		Ok(state)
 	}
 
-	fn run_iteration(self: &mut Self, day :u32) -> Result<(), Box<dyn Error>> {
+	fn run_iteration(self: &mut Self, day: u32) -> Result<(), Box<dyn Error>> {
 		let mut world = self.world.borrow_mut();
 		for agent in &mut self.agents {
 			agent
@@ -83,9 +100,14 @@ impl<'a> Simulation<'a> {
 		}
 
 		for agent in &mut self.agents {
-			agent.borrow_mut().recieve_infections(&mut world, day, &mut self.rng);
+			agent
+				.borrow_mut()
+				.recieve_infections(&mut world, day, &mut self.rng);
 		}
 
+		if let Some(gif) = &mut self.out_gif {
+			gif.add_frame(&self.agents);
+		}
 		let agent_states = observer::count_agent_states(&self.agents);
 		print!("{}, {}, {}\n", agent_states.0, agent_states.1, agent_states.2);
 		Ok(())

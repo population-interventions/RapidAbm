@@ -1,17 +1,19 @@
 mod agent;
 mod dist;
 mod error;
+mod fancy_output;
 mod infection;
 mod input;
 mod observer;
 mod policy;
+mod protection;
 mod simulation;
 mod world;
-mod protection;
 
 use std::env;
 use std::path::Path;
 extern crate csv;
+extern crate gif;
 extern crate more_asserts;
 extern crate rand;
 extern crate rand_distr;
@@ -31,10 +33,11 @@ fn main() {
 		gather_location_count: 500,
 		init_infections: 1,
 		seed: 32,
-		sim_days: 150,
+		sim_days: 200,
 		house_size_mean: 3.0,
 		house_size_max_deviation: 2.0,
 		population_file: Box::new(Path::new("data/test/pop.csv")),
+		output_gif: true,
 	};
 
 	let mut state = simulation::Simulation::init_simulation(test_conf);

@@ -125,7 +125,12 @@ impl Agent {
 		Ok((agents, agents_ordered))
 	}
 
-	pub fn set_new_infection(self: &mut Self, world: &mut World, source: Option<Rc<RefCell<Agent>>>, day: u32) {
+	pub fn set_new_infection(
+		self: &mut Self,
+		world: &mut World,
+		source: Option<Rc<RefCell<Agent>>>,
+		day: u32,
+	) {
 		self.infection = Some(Infection::new(source, day));
 		world.update_location_infection_cache(self);
 	}
@@ -165,7 +170,12 @@ impl Agent {
 		world.update_agent_location(self, new_location);
 	}
 
-	fn do_i_get_infected(self: &mut Self, world: &mut World, day: u32, rng: &mut StdRng) -> Vec<Rc<RefCell<Agent>>> {
+	fn do_i_get_infected(
+		self: &mut Self,
+		world: &mut World,
+		day: u32,
+		rng: &mut StdRng,
+	) -> Vec<Rc<RefCell<Agent>>> {
 		let others_here = world.get_infected_agent_ids_at_location(&self.location);
 		let mut infectors: Vec<Rc<RefCell<Agent>>> = Vec::new();
 		if let Some(others_iter) = others_here {

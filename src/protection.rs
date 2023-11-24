@@ -1,4 +1,3 @@
-
 use dist;
 
 pub struct Protection {

@@ -9,8 +9,8 @@ use rand::{rngs::StdRng, seq::SliceRandom, Rng, SeedableRng};
 
 #[derive(Debug, PartialEq, Clone)]
 pub struct Location {
-	x: f64,
-	y: f64,
+	pub x: f64,
+	pub y: f64,
 }
 #[derive(Debug, PartialEq, std::cmp::Eq, Hash, Clone)]
 pub struct Patch {
@@ -43,8 +43,8 @@ impl From<&Location> for Patch {
 }
 
 pub struct World {
-	width: u32,
-	height: u32,
+	pub width: u32,
+	pub height: u32,
 	rng: StdRng,
 	infected_cache: HashMap<Patch, HashSet<u32>>,
 	pub agents_ordered: Vec<Rc<RefCell<Agent>>>,
