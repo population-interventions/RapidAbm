@@ -7,6 +7,7 @@ mod observer;
 mod policy;
 mod simulation;
 mod world;
+mod protection;
 
 use std::env;
 use std::path::Path;

@@ -17,8 +17,8 @@ pub struct Agent {
 	pub location: Location,
 	pub speed: f64,
 	pub infection: Option<Infection>,
+	pub previous_infection: Option<Infection>,
 	pub house: Patch,
-	pub immunity: f64,
 	pub move_chance: f64,
 }
 
@@ -57,9 +57,9 @@ impl Agent {
 			location: loc,
 			speed: config.agent_speed,
 			infection: None,
+			previous_infection: None,
 			// Patch::default() is pretty horrific, what I really want is a proto-Agent that can be built up declaratively
 			house: Patch::default(),
-			immunity: 0.0,
 			move_chance: dist::beta(cohort.move_mean, cohort.move_std, rng)?,
 		})
 	}
@@ -93,7 +93,7 @@ impl Agent {
 					rng,
 				)?));
 				if i < config.init_infections {
-					agent.borrow_mut().set_new_infection(world);
+					agent.borrow_mut().set_new_infection(world, None, 0);
 				}
 				created_prop += prop_per_agent;
 				Ok(agent)
@@ -125,20 +125,24 @@ impl Agent {
 		Ok((agents, agents_ordered))
 	}
 
-	pub fn set_new_infection(self: &mut Self, world: &mut World) {
-		self.infection = Some(Infection::init_infection());
+	pub fn set_new_infection(self: &mut Self, world: &mut World, source: Option<Rc<RefCell<Agent>>>, day: u32) {
+		self.infection = Some(Infection::new(source, day));
 		world.update_location_infection_cache(self);
 	}
 
 	pub fn progress_infection(self: &mut Self, world: &mut World) {
 		// It would be nice to have progress_disease return Option(Infection)
 		// in a nice way, rather than this hack.
-		if let Some(infection) = &mut self.infection {
-			if !infection.progress_diease(1) {
-				self.infection = None;
-				self.immunity = 0.85;
-				world.update_location_infection_cache(self);
-			}
+		let end_infection = if let Some(infection) = &mut self.infection {
+			!infection.progress_diease(1)
+		} else {
+			false
+		};
+
+		if end_infection {
+			self.previous_infection = None;
+			std::mem::swap(&mut self.infection, &mut self.previous_infection);
+			world.update_location_infection_cache(self);
 		}
 	}
 
@@ -161,29 +165,32 @@ impl Agent {
 		world.update_agent_location(self, new_location);
 	}
 
-	fn do_i_get_infected(self: &mut Self, world: &mut World, rng: &mut StdRng) -> bool {
+	fn do_i_get_infected(self: &mut Self, world: &mut World, day: u32, rng: &mut StdRng) -> Vec<Rc<RefCell<Agent>>> {
 		let others_here = world.get_infected_agent_ids_at_location(&self.location);
+		let mut infectors: Vec<Rc<RefCell<Agent>>> = Vec::new();
 		if let Some(others_iter) = others_here {
 			for other_id in others_iter {
 				if let Some(other) = world.agents_ordered.get(*other_id as usize) {
 					if let Some(infection) = &other.borrow().infection {
-						if dist::with_probability(infection.get_infectivity() * (1.0 - self.immunity), rng) {
-							return true;
+						if dist::with_probability(infection.get_infectivity(&self, day), rng) {
+							infectors.push(other.clone());
 						}
 					}
 				}
 			}
 		}
-		false
+		infectors
 	}
 
-	pub fn recieve_infections(self: &mut Self, world: &mut World, rng: &mut StdRng) {
-		if let Some(_) = self.infection {
+	pub fn recieve_infections(self: &mut Self, world: &mut World, day: u32, rng: &mut StdRng) {
+		if self.infection.is_some() {
 			return;
 		}
 		//let others_here = world.get_other_agents_at_location(&self.location, self.agent_id).unwrap();
-		if self.do_i_get_infected(world, rng) {
-			self.set_new_infection(world);
+		let infectors = self.do_i_get_infected(world, day, rng);
+		if !infectors.is_empty() {
+			let infector = infectors.choose(rng);
+			self.set_new_infection(world, infector.cloned(), day);
 		}
 	}
 }

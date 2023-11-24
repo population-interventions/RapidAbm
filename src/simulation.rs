@@ -16,7 +16,7 @@ pub struct SimConfig<'a> {
 	pub(crate) init_infections: u32,
 	pub(crate) agent_speed: f64,
 	pub(crate) seed: u64,
-	pub(crate) sim_days: u64,
+	pub(crate) sim_days: u32,
 	pub(crate) house_size_mean: f64,
 	pub(crate) house_size_max_deviation: f64,
 	pub(crate) population_file: Box<&'a Path>,
@@ -70,7 +70,7 @@ impl<'a> Simulation<'a> {
 		Ok(state)
 	}
 
-	fn run_iteration(self: &mut Self) -> Result<(), Box<dyn Error>> {
+	fn run_iteration(self: &mut Self, day :u32) -> Result<(), Box<dyn Error>> {
 		let mut world = self.world.borrow_mut();
 		for agent in &mut self.agents {
 			agent
@@ -83,7 +83,7 @@ impl<'a> Simulation<'a> {
 		}
 
 		for agent in &mut self.agents {
-			agent.borrow_mut().recieve_infections(&mut world, &mut self.rng);
+			agent.borrow_mut().recieve_infections(&mut world, day, &mut self.rng);
 		}
 
 		let agent_states = observer::count_agent_states(&self.agents);
@@ -92,8 +92,8 @@ impl<'a> Simulation<'a> {
 	}
 
 	pub fn run_simulation(mut self: Self) -> Result<Self, Box<dyn Error>> {
-		for _i in 0..self.config.sim_days {
-			self.run_iteration()?;
+		for day in 0..self.config.sim_days {
+			self.run_iteration(day)?;
 		}
 		Ok(self)
 	}
@@ -162,7 +162,8 @@ mod tests {
 		let state = state.unwrap().run_simulation().unwrap();
 
 		let agent_states = observer::count_agent_states(&state.agents);
-		more_asserts::assert_gt!(agent_states.2, 480);
+		more_asserts::assert_lt!(agent_states.0, 20);
+		more_asserts::assert_gt!(agent_states.2, 350);
 	}
 
 	#[test]

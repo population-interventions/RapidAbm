@@ -38,3 +38,11 @@ pub fn beta(mean: f64, std: f64, rng: &mut StdRng) -> Result<f64, Box<dyn Error>
 pub fn with_probability(prob: f64, rng: &mut StdRng) -> bool {
 	rng.gen_range(0.0..1.0) < prob
 }
+
+pub fn pr_to_ln_odds(value: f64) -> f64 {
+	f64::ln(value / (1.0 - value))
+}
+
+pub fn ln_odds_to_pr(value: f64) -> f64 {
+	f64::exp(value) / (1.0 + f64::exp(value))
+}

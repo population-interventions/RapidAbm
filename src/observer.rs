@@ -10,7 +10,7 @@ pub fn count_agent_states(agents: &Vec<Rc<RefCell<Agent>>>) -> (u32, u32, u32) {
 	for agent in agents.iter() {
 		if let Some(_) = agent.borrow().infection {
 			infected += 1;
-		} else if agent.borrow().immunity > 0.0 {
+		} else if let Some(_) = agent.borrow().previous_infection {
 			recovered += 1;
 		} else {
 			healthy += 1;
