@@ -30,7 +30,7 @@ fn main() {
 		world_height: 80,
 		agent_count: 5000,
 		agent_speed: 1.5,
-		gather_location_count: 500,
+		gather_location_count: 150,
 		init_infections: 1,
 		seed: 32,
 		sim_days: 200,
