@@ -3,8 +3,8 @@ use std::{cell::RefCell, default::Default, error::Error, path::Path, rc::Rc};
 use agent::Agent;
 use error;
 use observer;
-use world::World;
 use policy::Policy;
+use world::World;
 
 use rand::{rngs::StdRng, thread_rng, RngCore, SeedableRng};
 
@@ -56,7 +56,9 @@ impl<'a> Simulation<'a> {
 			StdRng::seed_from_u64(master_rng.next_u64()),
 		)?));
 
-		let mut agents = Agent::generate_agents(&config, &mut world.borrow_mut(), &mut master_rng)?;
+		let (mut agents, agents_ordered) =
+			Agent::generate_agents(&config, &mut world.borrow_mut(), &mut master_rng)?;
+		world.borrow_mut().set_agents_ordered(agents_ordered);
 
 		let mut state = Simulation {
 			world: world,
@@ -69,21 +71,19 @@ impl<'a> Simulation<'a> {
 	}
 
 	fn run_iteration(self: &mut Self) -> Result<(), Box<dyn Error>> {
+		let mut world = self.world.borrow_mut();
 		for agent in &mut self.agents {
 			agent
 				.borrow_mut()
-				.update_move(&mut self.world.borrow_mut(), &self.policy, &mut self.rng);
+				.update_move(&mut world, &self.policy, &mut self.rng);
 		}
 
 		for agent in &mut self.agents {
-			agent.borrow_mut().progress_infection();
+			agent.borrow_mut().progress_infection(&mut world);
 		}
 
-		self.world.borrow_mut().cache_agent_positions(&self.agents);
 		for agent in &mut self.agents {
-			agent
-				.borrow_mut()
-				.recieve_infections(&self.world.borrow(), &mut self.rng);
+			agent.borrow_mut().recieve_infections(&mut world, &mut self.rng);
 		}
 
 		let agent_states = observer::count_agent_states(&self.agents);
@@ -108,79 +108,6 @@ mod tests {
 	use std::collections::HashSet;
 	use std::rc::Rc;
 	use world;
-
-	#[test]
-	fn other_agents_at_location() {
-		let test_conf = SimConfig {
-			world_width: 400,
-			world_height: 400,
-			agent_count: 2000,
-			..SimConfig::default()
-		};
-		let mut state = Simulation::init_simulation(test_conf).unwrap();
-		state.world.borrow_mut().cache_agent_positions(&state.agents);
-
-		let test_agent = state.agents[0].borrow();
-		let others_here = state
-			.world
-			.borrow_mut()
-			.get_other_agents_at_location(&test_agent.location, test_agent.agent_id)
-			.unwrap();
-
-		let mut other_agents_set: HashSet<u32> = HashSet::new();
-		for other in others_here.iter() {
-			assert!(other.borrow().agent_id != test_agent.agent_id);
-			other_agents_set.insert(other.borrow().agent_id);
-		}
-
-		let test_agent_grid = world::Patch::from(&test_agent.location);
-		for agent in state.agents.iter() {
-			let other_agent_grid = world::Patch::from(&agent.borrow().location);
-			if test_agent_grid == other_agent_grid {
-				assert!(
-					agent.borrow().agent_id == test_agent.agent_id
-						|| other_agents_set.contains(&agent.borrow().agent_id)
-				);
-			} else {
-				assert!(!other_agents_set.contains(&agent.borrow().agent_id));
-			}
-		}
-	}
-
-	#[test]
-	fn all_agents_at_location() {
-		let test_conf = SimConfig {
-			world_width: 400,
-			world_height: 400,
-			agent_count: 2000,
-			..SimConfig::default()
-		};
-		let mut state = Simulation::init_simulation(test_conf).unwrap();
-		state.world.borrow_mut().cache_agent_positions(&state.agents);
-
-		let test_agent = state.agents[0].borrow();
-		let others_here = state
-			.world
-			.borrow_mut()
-			.get_agents_at_location(&test_agent.location, test_agent.agent_id)
-			.unwrap()
-			.to_owned();
-
-		let mut other_agents_set: HashSet<u32> = HashSet::new();
-		for other in others_here.iter() {
-			other_agents_set.insert(other.borrow().agent_id);
-		}
-
-		let test_agent_grid = world::Patch::from(&test_agent.location);
-		for agent in state.agents.iter() {
-			let other_agent_grid = world::Patch::from(&agent.borrow().location);
-			if test_agent_grid == other_agent_grid {
-				assert!(other_agents_set.contains(&agent.borrow().agent_id));
-			} else {
-				assert!(!other_agents_set.contains(&agent.borrow().agent_id));
-			}
-		}
-	}
 
 	#[test]
 	fn not_enough_housing_space() {

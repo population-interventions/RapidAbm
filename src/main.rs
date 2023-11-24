@@ -4,9 +4,9 @@ mod error;
 mod infection;
 mod input;
 mod observer;
+mod policy;
 mod simulation;
 mod world;
-mod policy;
 
 use std::env;
 use std::path::Path;
@@ -23,9 +23,9 @@ fn main() {
 	};
 
 	let test_conf = simulation::SimConfig {
-		world_width: 1500,
-		world_height: 1500,
-		agent_count: 500000,
+		world_width: 80,
+		world_height: 80,
+		agent_count: 5000,
 		agent_speed: 1.5,
 		gather_location_count: 500,
 		init_infections: 1,

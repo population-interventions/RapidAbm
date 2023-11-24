@@ -3,9 +3,10 @@ use std::collections::HashSet;
 use std::{cell::RefCell, error::Error, rc::Rc};
 
 use infection::Infection;
-use simulation::{self, SimConfig};
-use world::{Location, Patch, World};
 use policy::Policy;
+use simulation::{self, SimConfig};
+use std::hash::{Hash, Hasher};
+use world::{Location, Patch, World};
 
 use dist;
 use error;
@@ -19,6 +20,20 @@ pub struct Agent {
 	pub house: Patch,
 	pub immunity: f64,
 	pub move_chance: f64,
+}
+
+impl PartialEq for Agent {
+	fn eq(&self, other: &Self) -> bool {
+		self.agent_id == other.agent_id
+	}
+}
+
+impl Eq for Agent {}
+
+impl Hash for Agent {
+	fn hash<H: Hasher>(&self, state: &mut H) {
+		self.agent_id.hash(state);
+	}
 }
 
 impl core::fmt::Debug for Agent {
@@ -53,7 +68,7 @@ impl Agent {
 		config: &SimConfig,
 		world: &mut World,
 		rng: &mut StdRng,
-	) -> Result<Vec<Rc<RefCell<Agent>>>, Box<dyn Error>> {
+	) -> Result<(Vec<Rc<RefCell<Agent>>>, Vec<Rc<RefCell<Agent>>>), Box<dyn Error>> {
 		let mut created_prop: f64 = 0.0;
 		let prop_per_agent = 1.0 / f64::from(config.agent_count);
 		let population_structure = input::get_population_structure(&config.population_file)?;
@@ -78,13 +93,15 @@ impl Agent {
 					rng,
 				)?));
 				if i < config.init_infections {
-					agent.borrow_mut().set_new_infection();
+					agent.borrow_mut().set_new_infection(world);
 				}
 				created_prop += prop_per_agent;
 				Ok(agent)
 			})
 			.into_iter()
 			.collect::<Result<Vec<Rc<RefCell<Agent>>>, Box<dyn Error>>>()?;
+
+		let agents_ordered: Vec<Rc<RefCell<Agent>>> = agents.clone();
 
 		let mut cur_house: Patch = world.sample_and_use_unused_patch()?;
 		let mut remaining_room_in_house =
@@ -105,26 +122,28 @@ impl Agent {
 			agent.borrow_mut().house = cur_house.clone();
 		}
 
-		Ok(agents)
+		Ok((agents, agents_ordered))
 	}
 
-	pub fn set_new_infection(self: &mut Self) {
+	pub fn set_new_infection(self: &mut Self, world: &mut World) {
 		self.infection = Some(Infection::init_infection());
+		world.update_location_infection_cache(self);
 	}
 
-	pub fn progress_infection(self: &mut Self) {
+	pub fn progress_infection(self: &mut Self, world: &mut World) {
 		// It would be nice to have progress_disease return Option(Infection)
 		// in a nice way, rather than this hack.
 		if let Some(infection) = &mut self.infection {
 			if !infection.progress_diease(1) {
 				self.infection = None;
 				self.immunity = 0.85;
+				world.update_location_infection_cache(self);
 			}
 		}
 	}
 
 	pub fn update_move(self: &mut Self, world: &mut World, policy: &Policy, rng: &mut StdRng) {
-		if dist::with_probability(self.move_chance, rng) {
+		let new_location = if dist::with_probability(self.move_chance, rng) {
 			let move_to_gather = {
 				if dist::with_probability(policy.gather_chance(), rng) {
 					world.get_nearby_gather_location(&Patch::from(&self.location), policy.gather_radius())
@@ -132,34 +151,39 @@ impl Agent {
 					None
 				}
 			};
-			self.location = match move_to_gather {
+			match move_to_gather {
 				Some(gather_patch) => world.random_spot_on_patch(&gather_patch),
 				None => world.move_in_random_direction(&self.location, &self.speed),
 			}
 		} else {
-			self.location = world.random_spot_on_patch(&self.house);
-		}
+			world.random_spot_on_patch(&self.house)
+		};
+		world.update_agent_location(self, new_location);
 	}
 
-	pub fn recieve_infections(self: &mut Self, world: &World, rng: &mut StdRng) {
-		if let Some(_) = self.infection {
-			return;
-		}
-		//let others_here = world.get_other_agents_at_location(&self.location, self.agent_id).unwrap();
-		let others_here = world
-			.get_agents_at_location(&self.location, self.agent_id)
-			.unwrap();
-		for other in others_here.iter() {
-			// This agent is already mutably borrowing itself.
-			if let Ok(agent_borrowed) = other.try_borrow() {
-				if let Some(infection) = &agent_borrowed.infection {
-					if self.agent_id != other.borrow().agent_id {
-						if rng.gen_range(0.0..1.0) < infection.get_infectivity() * (1.0 - self.immunity) {
-							self.set_new_infection();
+	fn do_i_get_infected(self: &mut Self, world: &mut World, rng: &mut StdRng) -> bool {
+		let others_here = world.get_infected_agent_ids_at_location(&self.location);
+		if let Some(others_iter) = others_here {
+			for other_id in others_iter {
+				if let Some(other) = world.agents_ordered.get(*other_id as usize) {
+					if let Some(infection) = &other.borrow().infection {
+						if dist::with_probability(infection.get_infectivity() * (1.0 - self.immunity), rng) {
+							return true;
 						}
 					}
 				}
 			}
+		}
+		false
+	}
+
+	pub fn recieve_infections(self: &mut Self, world: &mut World, rng: &mut StdRng) {
+		if let Some(_) = self.infection {
+			return;
+		}
+		//let others_here = world.get_other_agents_at_location(&self.location, self.agent_id).unwrap();
+		if self.do_i_get_infected(world, rng) {
+			self.set_new_infection(world);
 		}
 	}
 }

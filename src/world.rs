@@ -1,11 +1,11 @@
 use std::collections::{HashMap, HashSet};
-use std::{cell::RefCell, convert::AsRef, error::Error, rc::Rc};
+use std::{cell::Ref, cell::RefCell, convert::AsRef, error::Error, rc::Rc, slice::Iter};
 
 use agent::Agent;
 use error;
 use simulation::SimConfig;
 
-use rand::{rngs::StdRng, Rng, SeedableRng, seq::SliceRandom};
+use rand::{rngs::StdRng, seq::SliceRandom, Rng, SeedableRng};
 
 #[derive(Debug, PartialEq, Clone)]
 pub struct Location {
@@ -46,7 +46,8 @@ pub struct World {
 	width: u32,
 	height: u32,
 	rng: StdRng,
-	agent_cache: Option<HashMap<Patch, Vec<Rc<RefCell<Agent>>>>>,
+	infected_cache: HashMap<Patch, HashSet<u32>>,
+	pub agents_ordered: Vec<Rc<RefCell<Agent>>>,
 	gather_locations: HashSet<Patch>,
 	previously_used_patches: HashSet<Patch>,
 }
@@ -57,7 +58,8 @@ impl World {
 			width: config.world_width,
 			height: config.world_height,
 			rng: rng,
-			agent_cache: None,
+			infected_cache: HashMap::new(),
+			agents_ordered: Vec::new(),
 			gather_locations: HashSet::<Patch>::new(),
 			previously_used_patches: HashSet::<Patch>::new(),
 		};
@@ -66,6 +68,10 @@ impl World {
 			world.gather_locations.insert(gather_patch);
 		}
 		Ok(world)
+	}
+
+	pub fn set_agents_ordered(self: &mut Self, agents_ordered: Vec<Rc<RefCell<Agent>>>) {
+		self.agents_ordered = agents_ordered
 	}
 
 	pub fn random_spot_on_patch(self: &mut Self, patch: &Patch) -> Location {
@@ -107,19 +113,36 @@ impl World {
 		}
 	}
 
-	pub fn cache_agent_positions(self: &mut Self, agents: &Vec<Rc<RefCell<Agent>>>) {
-		let mut new_cache = HashMap::new();
-		for agent in agents {
-			let location = Patch::from(&agent.borrow().location);
-			let agents_at_loc = new_cache.entry(location.clone()).or_insert(Vec::new());
-			agents_at_loc.push(agent.clone());
+	pub fn update_location_infection_cache(self: &mut Self, agent: &Agent) {
+		let patch = Patch::from(&agent.location);
+		let agents_at_loc = self.infected_cache.entry(patch).or_insert(HashSet::new());
+		if agent.infection.is_some() {
+			agents_at_loc.insert(agent.agent_id);
+		} else {
+			agents_at_loc.remove(&agent.agent_id);
 		}
-		self.agent_cache = Some(new_cache);
+	}
+
+	pub fn update_agent_location(self: &mut Self, agent: &mut Agent, location: Location) {
+		if agent.infection.is_none() {
+			agent.location = location;
+			return;
+		}
+		let old_patch = Patch::from(&agent.location);
+		let new_patch = Patch::from(&location);
+		agent.location = location;
+		if old_patch == new_patch {
+			return;
+		}
+		let agents_at_loc = self.infected_cache.entry(old_patch).or_insert(HashSet::new());
+		agents_at_loc.remove(&agent.agent_id);
+		let agents_at_loc = self.infected_cache.entry(new_patch).or_insert(HashSet::new());
+		agents_at_loc.insert(agent.agent_id);
 	}
 
 	pub fn distance(self: &Self, p1: &Patch, p2: &Patch) -> f64 {
-		let mut x = if p1.x > p2.x {p1.x - p2.x} else {p2.x - p1.x};
-		let mut y = if p1.y > p2.y {p1.y - p2.y} else {p2.y - p1.y};
+		let mut x = if p1.x > p2.x { p1.x - p2.x } else { p2.x - p1.x };
+		let mut y = if p1.y > p2.y { p1.y - p2.y } else { p2.y - p1.y };
 		if x > self.width / 2 {
 			x = self.width - x;
 		}
@@ -128,7 +151,7 @@ impl World {
 		}
 		let x = f64::from(x);
 		let y = f64::from(y);
-		(x*x + y*y).sqrt()
+		(x * x + y * y).sqrt()
 	}
 
 	pub fn get_nearby_gather_location(self: &mut Self, origin: &Patch, radius: f64) -> Option<Patch> {
@@ -141,47 +164,29 @@ impl World {
 		nearby.choose(&mut self.rng).to_owned().cloned()
 	}
 
-	pub fn get_agents_at_location(
-		self: &Self,
+	pub fn get_infected_agent_ids_at_location<'a>(
+		self: &'a Self,
 		location: &Location,
-		agent_id: u32,
-	) -> Result<&Vec<Rc<RefCell<Agent>>>, error::MyError> {
-		if let Some(agent_cache) = &self.agent_cache {
-			let location = Patch::from(location);
-			match agent_cache.get(&location) {
-				None => Err(error::MyError),
-				Some(v) => Ok(&v),
-			}
-		} else {
-			Err(error::MyError)
+	) -> Option<impl Iterator<Item = &u32>> {
+		let patch = Patch::from(location);
+		match self.infected_cache.get(&patch) {
+			Some(set) => Some(set.iter()),
+			None => None,
 		}
 	}
 
-	pub fn get_other_agents_at_location(
-		self: &Self,
-		location: &Location,
-		agent_id: u32,
-	) -> Result<Vec<Rc<RefCell<Agent>>>, error::MyError> {
-		if let Some(agent_cache) = &self.agent_cache {
-			let location = Patch::from(location);
-			let mut ret_vector: Vec<Rc<RefCell<Agent>>> = Vec::new();
-			match agent_cache.get(&location) {
-				None => Ok(ret_vector),
-				Some(v) => {
-					for agent in v.iter() {
-						if let Ok(agent_borrowed) = agent.try_borrow() {
-							// An agent asking for the agents in its own
-							// cell may already be borrowed mutably.
-							if agent_borrowed.agent_id != agent_id {
-								ret_vector.push(agent.clone());
-							}
-						}
-					}
-					Ok(ret_vector)
-				}
-			}
-		} else {
-			Err(error::MyError)
-		}
-	}
+	// This function wants a gurantee that self.agents_ordered lives longer than the
+	// closure, but I don't know how to tell it that.
+	//pub fn get_infected_agents_at_location<'a>(
+	//	self: &'a Self,
+	//	location: &Location,
+	//) -> Option<impl Iterator<Item = Ref<'a, Agent>> + 'a> {
+	//	let patch = Patch::from(location);
+	//	match self.infected_cache.get(&patch) {
+	//		Some(set) => Some(set.iter().map(|agent_id| -> Ref<'a, Agent> {
+	//			self.agents_ordered.get(*agent_id as usize).unwrap().borrow()
+	//		})),
+	//		None => None,
+	//	}
+	//}
 }
