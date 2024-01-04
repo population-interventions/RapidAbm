@@ -4,10 +4,7 @@ use std::error::Error;
 use crate::dist::{self, RandomItem};
 use crate::MAX_AGE;
 
-#[derive(PartialEq, Debug, Clone)]
-pub enum Home {
-	Basic,
-}
+use agent;
 
 #[derive(PartialEq, Debug, Clone)]
 pub enum Sex {
@@ -19,11 +16,11 @@ pub enum Sex {
 pub struct Person {
 	age: u32,
 	sex: Sex,
-	home: Home,
+	home: agent::HomeType,
 }
 
 impl Person {
-	pub fn new(sex: Sex, age: u32, home: &Home) -> Person {
+	pub fn new(sex: Sex, age: u32, home: &agent::HomeType) -> Person {
 		Person {
 			age: age,
 			sex: sex,
@@ -47,7 +44,7 @@ impl Person {
 }
 
 pub struct Family {
-	members: Vec<Person>,
+	pub members: Vec<Person>,
 }
 
 macro_rules! pick_via_function {
@@ -79,7 +76,7 @@ impl Family {
 		father_age_std: f64,
 		mother_age_offset: f64,
 		mother_age_std: f64,
-		home: &Home,
+		home: &agent::HomeType,
 		rng: &mut StdRng,
 	) -> Result<Self, Box<dyn Error>> {
 		let child_count: i32 = dist::pick_random_option(child_dist, rng)?;
@@ -127,7 +124,7 @@ impl Family {
 		family_age_upper: i32,
 		male_chance: f64,
 		age_std: f64,
-		home: &Home,
+		home: &agent::HomeType,
 		rng: &mut StdRng,
 	) -> Result<Self, Box<dyn Error>> {
 		let person_count: i32 = dist::pick_random_option(size_dist, rng)?;
@@ -158,7 +155,7 @@ impl Family {
 			RandomItem::new(0.06, 5),
 			RandomItem::new(0.05, 6),
 		];
-		Self::generate_family_with_children(child_dist, 3, -2, 15.0, 0.52, 6.0, 35, true, true, -0.5, 10.0, -2.5, 3.0, &Home::Basic, rng)
+		Self::generate_family_with_children(child_dist, 3, -2, 15.0, 0.52, 6.0, 35, true, true, -0.5, 10.0, -2.5, 3.0, &agent::HomeType::Basic, rng)
 	}
 	
 	fn generate_single_female_parent_family(rng: &mut StdRng) -> Result<Self, Box<dyn Error>> {
@@ -171,7 +168,7 @@ impl Family {
 			RandomItem::new(0.01, 6),
 			RandomItem::new(0.01, 7),
 		];
-		Self::generate_family_with_children(child_dist, 10, -2, 5.0, 0.52, 10.0, 40, false, true, -0.5, 10.0, -2.5, 14.0, &Home::Basic, rng)
+		Self::generate_family_with_children(child_dist, 10, -2, 5.0, 0.52, 10.0, 40, false, true, -0.5, 10.0, -2.5, 14.0, &agent::HomeType::Basic, rng)
 	}
 
 	fn generate_single_male_parent_family(rng: &mut StdRng) -> Result<Self, Box<dyn Error>> {
@@ -184,7 +181,7 @@ impl Family {
 			RandomItem::new(0.01, 6),
 			RandomItem::new(0.01, 7),
 		];
-		Self::generate_family_with_children(child_dist, 10, -2, 5.0, 0.52, 10.0, 40, true, false, 12.5, 6.0, -2.5, 3.0, &Home::Basic, rng)
+		Self::generate_family_with_children(child_dist, 10, -2, 5.0, 0.52, 10.0, 40, true, false, 12.5, 6.0, -2.5, 3.0, &agent::HomeType::Basic, rng)
 	}
 	
 	fn generate_old_single_group(rng: &mut StdRng) -> Result<Self, Box<dyn Error>> {
@@ -195,7 +192,7 @@ impl Family {
 			RandomItem::new(0.05, 5),
 			RandomItem::new(0.02, 6)
 		];
-		Self::generate_group_family(size_dist, 62.0, 14.0, 45, 100, 0.52, 2.0, &Home::Basic, rng)
+		Self::generate_group_family(size_dist, 62.0, 14.0, 45, 100, 0.52, 2.0, &agent::HomeType::Basic, rng)
 	}
 
 	fn generate_young_single_group(rng: &mut StdRng) -> Result<Self, Box<dyn Error>> {
@@ -206,7 +203,7 @@ impl Family {
 			RandomItem::new(0.05, 5),
 			RandomItem::new(0.02, 6)
 		];
-		Self::generate_group_family(size_dist, 30.0, 9.0, 15, 50, 0.52, 2.0, &Home::Basic, rng)
+		Self::generate_group_family(size_dist, 30.0, 9.0, 15, 50, 0.52, 2.0, &agent::HomeType::Basic, rng)
 	}
 
 	fn generate_alone_single_old(rng: &mut StdRng) -> Result<Self, Box<dyn Error>> {
@@ -218,14 +215,14 @@ impl Family {
 				Ok(Person::new(
 					Sex::Male,
 					dist::draw_normal_integer(62.0, 16.0, 35, 100, r)? as u32,
-					&Home::Basic,
+					&agent::HomeType::Basic,
 				))
 			}),
 			(0.67, |r: &mut StdRng| -> Result<Person, Box<dyn Error>> {
 				Ok(Person::new(
 					Sex::Female,
 					dist::draw_normal_integer(65.0, 16.0, 38, 105, r)? as u32,
-					&Home::Basic,
+					&agent::HomeType::Basic,
 				))
 			})
 		));
@@ -241,14 +238,14 @@ impl Family {
 				Ok(Person::new(
 					Sex::Male,
 					dist::draw_normal_integer(25.0, 10.0, 15, 45, r)? as u32,
-					&Home::Basic,
+					&agent::HomeType::Basic,
 				))
 			}),
 			(0.67, |r: &mut StdRng| -> Result<Person, Box<dyn Error>> {
 				Ok(Person::new(
 					Sex::Female,
 					dist::draw_normal_integer(25.0, 10.0, 15, 45, r)? as u32,
-					&Home::Basic,
+					&agent::HomeType::Basic,
 				))
 			})
 		));
@@ -269,14 +266,14 @@ impl Family {
 		))
 	}
 
-	pub fn get_random_family(home: &Home, rng: &mut StdRng) -> Result<Self, Box<dyn Error>> {
+	pub fn get_random_family(home: &agent::HomeType, rng: &mut StdRng) -> Result<Self, Box<dyn Error>> {
 		match home {
-			Home::Basic => Self::generate_basic_family(rng),
+			agent::HomeType::Basic => Self::generate_basic_family(rng),
 		}
 	}
 
 	pub fn get_flat_family(
-		home: &Home,
+		home: &agent::HomeType,
 		rng: &mut StdRng,
 	) -> Result<[f64; Person::cohort_count()], Box<dyn Error>> {
 		let mut people: [f64; Person::cohort_count()] = [0.0; Person::cohort_count()];
@@ -294,7 +291,7 @@ pub fn generate_family_distribution(
 ) -> Result<[u32; Person::cohort_count()], Box<dyn Error>> {
 	let mut people: [u32; Person::cohort_count()] = [0; Person::cohort_count()];
 	for _i in 0..iterations {
-		let home = Home::Basic;
+		let home = agent::HomeType::Basic;
 		let mut family = Family::get_random_family(&home, rng)?;
 		for person in family.members.iter() {
 			people[person.to_index()] += 1;

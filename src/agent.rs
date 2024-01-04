@@ -11,6 +11,14 @@ use world::{Location, Patch, World};
 use dist;
 use error;
 use input;
+use family;
+
+use crate::family::Person;
+
+#[derive(PartialEq, Debug, Clone)]
+pub enum HomeType {
+	Basic,
+}
 
 pub struct Agent {
 	pub agent_id: u32,
@@ -47,6 +55,8 @@ impl Agent {
 	pub fn init_agent(
 		world: &mut World,
 		config: &SimConfig,
+		home_patch: Patch,
+		person_type: &family::Person,
 		cohort: &input::Cohort,
 		agent_id: u32,
 		rng: &mut StdRng,
@@ -58,9 +68,8 @@ impl Agent {
 			speed: config.agent_speed,
 			infection: None,
 			previous_infection: None,
-			// Patch::default() is pretty horrific, what I really want is a proto-Agent that can be built up declaratively
-			house: Patch::default(),
-			move_chance: dist::beta(cohort.move_mean, cohort.move_std, rng)?,
+			house: home_patch,
+			move_chance: 0.6,
 		})
 	}
 
@@ -77,50 +86,30 @@ impl Agent {
 			source: String::from("population file"),
 		})?;
 
-		let mut agents: Vec<Rc<RefCell<Agent>>> = (0..config.agent_count)
-			.map(|i| -> Result<Rc<RefCell<Agent>>, Box<dyn Error>> {
-				if created_prop > current_cohort.agent_prop {
-					created_prop -= current_cohort.agent_prop;
-					current_cohort = cohorts.next().ok_or(error::ModelSpecError {
-						source: format!("population file {} {}", created_prop, current_cohort.agent_prop),
-					})?;
+		let mut agents: Vec<Rc<RefCell<Agent>>> = Vec::with_capacity(config.agent_count as usize);
+		let mut agent_index: u32 = 0;
+		while agent_index < config.agent_count {
+			let family = family::Family::get_random_family(&HomeType::Basic, rng)?;
+			let home_patch: Patch = world.sample_and_use_unused_patch()?;
+			for person in family.members.iter() {
+				if agent_index < config.agent_count {
+					let agent = Rc::new(RefCell::new(Agent::init_agent(
+						world,
+						config,
+						home_patch.clone(),
+						&person,
+						current_cohort,
+						agent_index,
+						rng,
+					)?));
+					agent_index += 1;
 				}
-				let agent = Rc::new(RefCell::new(Agent::init_agent(
-					world,
-					config,
-					current_cohort,
-					i,
-					rng,
-				)?));
-				if i < config.init_infections {
-					agent.borrow_mut().set_new_infection(world, None, 0);
-				}
-				created_prop += prop_per_agent;
-				Ok(agent)
-			})
-			.into_iter()
-			.collect::<Result<Vec<Rc<RefCell<Agent>>>, Box<dyn Error>>>()?;
+			}
+		}
+		print!("{:?}\n", agent_index);
 
 		let agents_ordered: Vec<Rc<RefCell<Agent>>> = agents.clone();
-
-		let mut cur_house: Patch = world.sample_and_use_unused_patch()?;
-		let mut remaining_room_in_house =
-			dist::rounded_offset_beta(config.house_size_mean, config.house_size_max_deviation, 2.2, rng)?;
 		agents.shuffle(rng);
-		for agent in agents.iter() {
-			if remaining_room_in_house > 0 {
-				remaining_room_in_house -= 1;
-			} else {
-				cur_house = world.sample_and_use_unused_patch()?;
-				remaining_room_in_house = dist::rounded_offset_beta(
-					config.house_size_mean,
-					config.house_size_max_deviation,
-					2.2,
-					rng,
-				)?;
-			}
-			agent.borrow_mut().house = cur_house.clone();
-		}
 
 		Ok((agents, agents_ordered))
 	}
