@@ -7,6 +7,7 @@ mod input;
 mod observer;
 mod policy;
 mod protection;
+mod family;
 mod simulation;
 mod world;
 
@@ -18,6 +19,8 @@ extern crate more_asserts;
 extern crate rand;
 extern crate rand_distr;
 extern crate serde;
+
+pub const MAX_AGE: i32 = 110;
 
 fn main() {
 	match env::current_exe() {

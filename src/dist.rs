@@ -1,10 +1,101 @@
 use rand::{rngs::StdRng, Rng, RngCore, SeedableRng};
 use rand_distr::{Beta, Distribution, Normal};
-use std::{cell::RefCell, error::Error, rc::Rc};
+use std::{cell::RefCell, error::Error, rc::Rc, fmt};
 
-pub fn rounded_normal_dist(mean: f64, std: f64, rng: &mut StdRng) -> Result<u32, Box<dyn Error>> {
+use family;
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct UncertaintySpecifiationError {
+	pub details: String,
+}
+
+impl fmt::Display for UncertaintySpecifiationError {
+	fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+		write!(f, "model spec error: {:?}", self.details)
+	}
+}
+
+impl Error for UncertaintySpecifiationError {
+	fn description(&self) -> &str {
+		&self.details
+	}
+}
+
+pub struct RandomItem<T> {
+	pub chance: f64,
+	pub value: T,
+}
+
+impl<T> RandomItem<T> {
+	pub fn new(chance: f64, value: T) -> RandomItem<T> {
+		RandomItem {
+			chance: chance,
+			value: value,
+		}
+	}
+}
+
+pub fn init_rng(seed: u64) -> StdRng {
+	StdRng::seed_from_u64(seed)
+}
+
+pub fn draw_uniform_integer(lower: f64, upper: f64, rng: &mut StdRng) -> u32 {
+	rng.gen_range(lower..upper).floor() as u32
+}
+
+pub fn draw_uniform(lower: f64, upper: f64, rng: &mut StdRng) -> f64 {
+	rng.gen_range(lower..upper)
+}
+
+pub fn with_probability(prob: f64, rng: &mut StdRng) -> bool {
+	draw_uniform(0.0, 1.0, rng) < prob
+}
+
+pub fn draw_sex(male_chance: f64, rng: &mut StdRng) -> family::Sex {
+	if with_probability(male_chance, rng) {
+		family::Sex::Male
+	} else {
+		family::Sex::Female
+	}
+}
+
+pub fn draw_normal_integer(
+	mean: f64,
+	std: f64,
+	lower: i32,
+	upper: i32,
+	rng: &mut StdRng,
+) -> Result<i32, Box<dyn Error>> {
+	let normal = Normal::new(mean + 0.5, std)?;
+	let mut result = normal.sample(rng).floor() as i32;
+	while result < lower || result >= upper {
+		result = normal.sample(rng).floor() as i32;
+	}
+	Ok(result)
+}
+
+pub fn draw_normal(
+	mean: f64,
+	std: f64,
+	lower: f64,
+	upper: f64,
+	rng: &mut StdRng,
+) -> Result<f64, Box<dyn Error>> {
 	let normal = Normal::new(mean, std)?;
-	Ok(f64::max(0.0, normal.sample(rng)).round() as u32)
+	let mut result = normal.sample(rng);
+	while result < lower || result >= upper {
+		result = normal.sample(rng);
+	}
+	Ok(result)
+}
+
+pub fn beta(mean: f64, std: f64, rng: &mut StdRng) -> Result<f64, Box<dyn Error>> {
+	let varn = f64::powf(std, 2.0);
+	let nu = mean * (1.0 - mean) / varn;
+	let alpha = mean * nu;
+	let beta = (1.0 - mean) * nu;
+	let beta_dist = Beta::new(alpha, beta)?;
+	Ok(beta_dist.sample(rng))
 }
 
 pub fn offset_beta(
@@ -26,17 +117,86 @@ pub fn rounded_offset_beta(
 	Ok(f64::max(0.0, offset_beta(mean, max_deviation, alpha_beta, rng)?).round() as u32)
 }
 
-pub fn beta(mean: f64, std: f64, rng: &mut StdRng) -> Result<f64, Box<dyn Error>> {
-	let varn = f64::powf(std, 2.0);
-	let nu = mean * (1.0 - mean) / varn;
-	let alpha = mean * nu;
-	let beta = (1.0 - mean) * nu;
-	let beta_dist = Beta::new(alpha, beta)?;
-	Ok(beta_dist.sample(rng))
+pub fn draw_beta_integer(
+	mean: f64,
+	std: f64,
+	lower: u32,
+	upper: u32,
+	rng: &mut StdRng,
+) -> Result<u32, Box<dyn Error>> {
+	let range = (upper as f64 - lower as f64);
+	let mean = (mean + 0.5 - lower as f64) / range;
+	let std = std / range;
+	let draw = beta(mean, std, rng)?;
+	let result = draw * range + lower as f64;
+	Ok(u32::max(
+		lower,
+		u32::min(upper, f64::max(0.0, result).floor() as u32),
+	))
 }
 
-pub fn with_probability(prob: f64, rng: &mut StdRng) -> bool {
-	rng.gen_range(0.0..1.0) < prob
+pub fn pick_random_option<T: Clone>(
+	item_list: &Vec<RandomItem<T>>,
+	rng: &mut StdRng,
+) -> Result<T, Box<dyn Error>> {
+	let mut total: f64 = 0.0;
+	for item in item_list.iter() {
+		total += item.chance;
+	}
+	if total > 1.0000000000001 || total < 0.999999999 {
+		return Err(Box::new(UncertaintySpecifiationError {
+			details: String::from(format!(
+				"total probability of random options sums to {:?} instead of 1",
+				total
+			)),
+		}));
+	}
+	let mut total: f64 = 0.0;
+	let draw = draw_uniform(0.0, 1.0, rng);
+	for item in item_list.iter() {
+		total += item.chance;
+		if draw < total {
+			return Ok(item.value.clone());
+		}
+	}
+	return Err(Box::new(UncertaintySpecifiationError {
+		details: String::from(format!(
+			"total probability of random options sums to {:?} instead of 1",
+			total
+		)),
+	}));
+}
+
+pub fn pick_random_option_ref<'a, T>(
+	item_list: &'a mut Vec<RandomItem<T>>,
+	rng: &mut StdRng,
+) -> Result<&'a mut T, Box<dyn Error>> {
+	let mut total: f64 = 0.0;
+	for item in item_list.iter() {
+		total += item.chance;
+	}
+	if total != 1.0 {
+		return Err(Box::new(UncertaintySpecifiationError {
+			details: String::from(format!(
+				"total probability of random options sums to {:?} instead of 1",
+				total
+			)),
+		}));
+	}
+	let mut total: f64 = 0.0;
+	let draw = draw_uniform(0.0, 1.0, rng);
+	for item in item_list.iter_mut() {
+		total += item.chance;
+		if draw < total {
+			return Ok(&mut item.value);
+		}
+	}
+	return Err(Box::new(UncertaintySpecifiationError {
+		details: String::from(format!(
+			"total probability of random options sums to {:?} instead of 1",
+			total
+		)),
+	}));
 }
 
 pub fn pr_to_ln_odds(value: f64) -> f64 {
