@@ -102,14 +102,17 @@ impl Agent {
 						agent_index,
 						rng,
 					)?));
+					agents.push(agent);
 					agent_index += 1;
 				}
 			}
 		}
-		print!("{:?}\n", agent_index);
 
 		let agents_ordered: Vec<Rc<RefCell<Agent>>> = agents.clone();
 		agents.shuffle(rng);
+		for agent in agents.iter().take(config.init_infections as usize) {
+			agent.borrow_mut().set_new_infection(world, None, 0);
+		}
 
 		Ok((agents, agents_ordered))
 	}
