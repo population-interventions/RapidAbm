@@ -2,6 +2,7 @@ use std::{cell::RefCell, default::Default, error::Error, path::Path, rc::Rc};
 
 use agent::Agent;
 use error;
+use family::{Family, FamilyGenerator};
 use fancy_output::Gif;
 use observer;
 use policy::Policy;
@@ -13,13 +14,15 @@ pub struct SimConfig<'a> {
 	pub(crate) world_width: u32,
 	pub(crate) world_height: u32,
 	pub(crate) gather_location_count: u32,
+	pub(crate) workplace_count: u32,
+	pub(crate) essential_workplace_count: u32,
+	pub(crate) school_count: u32,
+	pub(crate) family_generator: FamilyGenerator,
 	pub(crate) agent_count: u32,
 	pub(crate) init_infections: u32,
 	pub(crate) agent_speed: f64,
 	pub(crate) seed: u64,
 	pub(crate) sim_days: u32,
-	pub(crate) house_size_mean: f64,
-	pub(crate) house_size_max_deviation: f64,
 	pub(crate) population_file: Box<&'a Path>,
 	pub(crate) output_gif: bool,
 }
@@ -30,13 +33,15 @@ impl<'a> Default for SimConfig<'a> {
 			world_width: 60,
 			world_height: 60,
 			gather_location_count: 0,
+			workplace_count: 0,
+			essential_workplace_count: 0,
+			school_count: 0,
+			family_generator: FamilyGenerator::Normal,
 			agent_count: 50,
 			agent_speed: 1.5,
 			init_infections: 1,
 			seed: 32,
 			sim_days: 30,
-			house_size_mean: 3.0,
-			house_size_max_deviation: 2.0,
 			population_file: Box::new(Path::new("data/test/pop.csv")),
 			output_gif: false,
 		}
@@ -60,8 +65,15 @@ impl<'a> Simulation<'a> {
 			StdRng::seed_from_u64(master_rng.next_u64()),
 		)?));
 
-		let (mut agents, agents_ordered) =
-			Agent::generate_agents(&config, &mut world.borrow_mut(), &mut master_rng)?;
+		let (mut agents, agents_ordered) = Agent::generate_agents(
+			&config,
+			&mut world.borrow_mut(),
+			match config.family_generator {
+				FamilyGenerator::Normal => &Family::get_random_family,
+				FamilyGenerator::Huge => &Family::get_huge_family,
+			},
+			&mut master_rng,
+		)?;
 		world.borrow_mut().set_agents_ordered(agents_ordered);
 
 		let opt_out_gif = if config.output_gif {
@@ -99,6 +111,21 @@ impl<'a> Simulation<'a> {
 			agent.borrow_mut().progress_infection(&mut world);
 		}
 
+		for agent in &mut self.agents {
+			agent
+				.borrow_mut()
+				.recieve_infections(&mut world, day, &mut self.rng);
+		}
+
+		if let Some(gif) = &mut self.out_gif {
+			gif.add_frame(&self.agents);
+		}
+
+		for agent in &mut self.agents {
+			agent
+				.borrow_mut()
+				.move_home(&mut world, &self.policy, &mut self.rng);
+		}
 		for agent in &mut self.agents {
 			agent
 				.borrow_mut()
@@ -185,7 +212,7 @@ mod tests {
 
 		let agent_states = observer::count_agent_states(&state.agents);
 		more_asserts::assert_lt!(agent_states.0, 20);
-		more_asserts::assert_gt!(agent_states.2, 350);
+		more_asserts::assert_gt!(agent_states.2, 300);
 	}
 
 	#[test]
@@ -194,9 +221,8 @@ mod tests {
 			world_width: 20,
 			world_height: 20,
 			agent_count: 500,
+			family_generator: FamilyGenerator::Huge,
 			sim_days: 150,
-			house_size_mean: 250.0,
-			house_size_max_deviation: 2.0,
 			population_file: Box::new(Path::new("data/test/pop_stay_home.csv")),
 			..SimConfig::default()
 		};

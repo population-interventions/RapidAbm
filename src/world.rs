@@ -49,6 +49,9 @@ pub struct World {
 	infected_cache: HashMap<Patch, HashSet<u32>>,
 	pub agents_ordered: Vec<Rc<RefCell<Agent>>>,
 	gather_locations: HashSet<Patch>,
+	workplaces: HashSet<Patch>,
+	essential_workplaces: HashSet<Patch>,
+	schools: HashSet<Patch>,
 	previously_used_patches: HashSet<Patch>,
 }
 
@@ -61,11 +64,26 @@ impl World {
 			infected_cache: HashMap::new(),
 			agents_ordered: Vec::new(),
 			gather_locations: HashSet::<Patch>::new(),
+			workplaces: HashSet::<Patch>::new(),
+			essential_workplaces: HashSet::<Patch>::new(),
+			schools: HashSet::<Patch>::new(),
 			previously_used_patches: HashSet::<Patch>::new(),
 		};
 		for _i in 0..config.gather_location_count {
-			let gather_patch = world.sample_and_use_unused_patch()?;
-			world.gather_locations.insert(gather_patch);
+			let free_patch = world.sample_and_use_unused_patch()?;
+			world.gather_locations.insert(free_patch);
+		}
+		for _i in 0..config.workplace_count {
+			let free_patch = world.sample_and_use_unused_patch()?;
+			world.workplaces.insert(free_patch);
+		}
+		for _i in 0..config.essential_workplace_count {
+			let free_patch = world.sample_and_use_unused_patch()?;
+			world.essential_workplaces.insert(free_patch);
+		}
+		for _i in 0..config.school_count {
+			let free_patch = world.sample_and_use_unused_patch()?;
+			world.schools.insert(free_patch);
 		}
 		Ok(world)
 	}

@@ -1,6 +1,6 @@
 use rand::{rngs::StdRng, Rng, RngCore, SeedableRng};
 use rand_distr::{Beta, Distribution, Normal};
-use std::{cell::RefCell, error::Error, rc::Rc, fmt};
+use std::{cell::RefCell, error::Error, fmt, rc::Rc};
 
 use family;
 

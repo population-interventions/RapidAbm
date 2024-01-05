@@ -1,13 +1,13 @@
 mod agent;
 mod dist;
 mod error;
+mod family;
 mod fancy_output;
 mod infection;
 mod input;
 mod observer;
 mod policy;
 mod protection;
-mod family;
 mod simulation;
 mod world;
 
@@ -31,14 +31,16 @@ fn main() {
 	let test_conf = simulation::SimConfig {
 		world_width: 80,
 		world_height: 80,
+		family_generator: family::FamilyGenerator::Normal,
 		agent_count: 5000,
 		agent_speed: 1.5,
 		gather_location_count: 150,
+		workplace_count: 150,
+		essential_workplace_count: 150,
+		school_count: 150,
 		init_infections: 1,
 		seed: 32,
 		sim_days: 200,
-		house_size_mean: 3.0,
-		house_size_max_deviation: 2.0,
 		population_file: Box::new(Path::new("data/test/pop.csv")),
 		output_gif: true,
 	};

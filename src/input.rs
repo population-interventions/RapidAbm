@@ -5,18 +5,17 @@ use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Deserialize)]
 pub struct Cohort {
-	#[serde(rename = "totalAgents")]
-	pub agent_prop: f64,
 	#[serde(rename = "age")]
 	pub age: u32,
-	#[serde(rename = "essentialCount")]
+	#[serde(rename = "essentialProp")]
 	pub essential_prop: f64,
-	#[serde(rename = "workerCount")]
+	#[serde(rename = "workerProp")]
 	pub worker_prop: f64,
-	#[serde(rename = "studentCount")]
+	#[serde(rename = "studentProp")]
 	pub student_prop: f64,
 	#[serde(rename = "succeptMult")]
 	pub susceptibility: f64,
+	pub speed_mult: f64,
 	pub move_mean: f64,
 	pub move_std: f64,
 }
@@ -24,17 +23,9 @@ pub struct Cohort {
 pub fn get_population_structure(file: &Path) -> Result<Vec<Cohort>, Box<dyn Error>> {
 	let mut rdr = csv::Reader::from_path(file);
 	let mut rows: Vec<Cohort> = Vec::new();
-	let mut total_agents: f64 = 0.0;
 	for result in rdr?.deserialize() {
 		let mut record: Cohort = result?;
-		record.essential_prop /= record.agent_prop;
-		record.worker_prop /= record.agent_prop;
-		record.student_prop /= record.agent_prop;
-		total_agents += record.agent_prop;
 		rows.push(record);
-	}
-	for record in rows.iter_mut() {
-		record.agent_prop /= total_agents;
 	}
 	Ok(rows)
 }

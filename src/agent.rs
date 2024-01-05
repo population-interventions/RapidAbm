@@ -10,8 +10,8 @@ use world::{Location, Patch, World};
 
 use dist;
 use error;
-use input;
 use family;
+use input;
 
 use crate::family::Person;
 
@@ -26,7 +26,8 @@ pub struct Agent {
 	pub speed: f64,
 	pub infection: Option<Infection>,
 	pub previous_infection: Option<Infection>,
-	pub house: Patch,
+	pub home_patch: Patch,
+	pub home_id: u32,
 	pub move_chance: f64,
 }
 
@@ -57,39 +58,36 @@ impl Agent {
 		config: &SimConfig,
 		home_patch: Patch,
 		person_type: &family::Person,
-		cohort: &input::Cohort,
+		age_cohort: &input::Cohort,
 		agent_id: u32,
+		home_id: u32,
 		rng: &mut StdRng,
 	) -> Result<Agent, Box<dyn Error>> {
 		let loc = world.sample_location();
 		Ok(Agent {
 			agent_id: agent_id,
 			location: loc,
-			speed: config.agent_speed,
+			speed: config.agent_speed * age_cohort.speed_mult,
 			infection: None,
 			previous_infection: None,
-			house: home_patch,
-			move_chance: 0.6,
+			home_patch: home_patch,
+			home_id: home_id,
+			move_chance: dist::beta(age_cohort.move_mean, age_cohort.move_std, rng)?,
 		})
 	}
 
 	pub fn generate_agents(
 		config: &SimConfig,
 		world: &mut World,
+		get_random_family: &Fn(&HomeType, &mut StdRng) -> Result<family::Family, Box<dyn Error>>,
 		rng: &mut StdRng,
 	) -> Result<(Vec<Rc<RefCell<Agent>>>, Vec<Rc<RefCell<Agent>>>), Box<dyn Error>> {
-		let mut created_prop: f64 = 0.0;
-		let prop_per_agent = 1.0 / f64::from(config.agent_count);
 		let population_structure = input::get_population_structure(&config.population_file)?;
-		let mut cohorts = population_structure.iter();
-		let mut current_cohort = cohorts.next().ok_or(error::ModelSpecError {
-			source: String::from("population file"),
-		})?;
-
 		let mut agents: Vec<Rc<RefCell<Agent>>> = Vec::with_capacity(config.agent_count as usize);
 		let mut agent_index: u32 = 0;
+		let mut home_index: u32 = 0;
 		while agent_index < config.agent_count {
-			let family = family::Family::get_random_family(&HomeType::Basic, rng)?;
+			let family = get_random_family(&HomeType::Basic, rng)?;
 			let home_patch: Patch = world.sample_and_use_unused_patch()?;
 			for person in family.members.iter() {
 				if agent_index < config.agent_count {
@@ -98,14 +96,16 @@ impl Agent {
 						config,
 						home_patch.clone(),
 						&person,
-						current_cohort,
+						&population_structure[person.age as usize],
 						agent_index,
+						home_index,
 						rng,
 					)?));
 					agents.push(agent);
 					agent_index += 1;
 				}
 			}
+			home_index += 1;
 		}
 
 		let agents_ordered: Vec<Rc<RefCell<Agent>>> = agents.clone();
@@ -157,8 +157,13 @@ impl Agent {
 				None => world.move_in_random_direction(&self.location, &self.speed),
 			}
 		} else {
-			world.random_spot_on_patch(&self.house)
+			world.random_spot_on_patch(&self.home_patch)
 		};
+		world.update_agent_location(self, new_location);
+	}
+
+	pub fn move_home(self: &mut Self, world: &mut World, policy: &Policy, rng: &mut StdRng) {
+		let new_location = world.random_spot_on_patch(&self.home_patch);
 		world.update_agent_location(self, new_location);
 	}
 
