@@ -1,7 +1,7 @@
 use std::collections::{HashMap, HashSet};
 use std::{cell::Ref, cell::RefCell, convert::AsRef, error::Error, rc::Rc, slice::Iter};
 
-use agent::Agent;
+use agent::{Agent, WorkType};
 use error;
 use simulation::SimConfig;
 
@@ -42,12 +42,22 @@ impl From<&Location> for Patch {
 	}
 }
 
+impl From<&Patch> for Location {
+	fn from(patch: &Patch) -> Self {
+		Location {
+			x: patch.x as f64 + 0.5,
+			y: patch.y as f64 + 0.5,
+		}
+	}
+}
+
 pub struct World {
 	pub width: u32,
 	pub height: u32,
 	rng: StdRng,
 	infected_cache: HashMap<Patch, HashSet<u32>>,
 	pub agents_ordered: Vec<Rc<RefCell<Agent>>>,
+	gather_location_vector: Vec<Patch>,
 	gather_locations: HashSet<Patch>,
 	workplaces: HashSet<Patch>,
 	essential_workplaces: HashSet<Patch>,
@@ -64,6 +74,7 @@ impl World {
 			infected_cache: HashMap::new(),
 			agents_ordered: Vec::new(),
 			gather_locations: HashSet::<Patch>::new(),
+			gather_location_vector: Vec::<Patch>::new(),
 			workplaces: HashSet::<Patch>::new(),
 			essential_workplaces: HashSet::<Patch>::new(),
 			schools: HashSet::<Patch>::new(),
@@ -71,7 +82,8 @@ impl World {
 		};
 		for _i in 0..config.gather_location_count {
 			let free_patch = world.sample_and_use_unused_patch()?;
-			world.gather_locations.insert(free_patch);
+			world.gather_locations.insert(free_patch.clone());
+			world.gather_location_vector.push(free_patch);
 		}
 		for _i in 0..config.workplace_count {
 			let free_patch = world.sample_and_use_unused_patch()?;
@@ -175,6 +187,32 @@ impl World {
 	pub fn get_nearby_gather_location(self: &mut Self, origin: &Patch, radius: f64) -> Option<Patch> {
 		let mut nearby: Vec<Patch> = Vec::new();
 		for patch in self.gather_locations.iter() {
+			if self.distance(origin, patch) <= radius {
+				nearby.push(patch.clone())
+			}
+		}
+		nearby.choose(&mut self.rng).to_owned().cloned()
+	}
+
+	pub fn get_any_gather_location(self: &mut Self) -> Option<Patch> {
+		self.gather_location_vector.choose(&mut self.rng).to_owned().cloned()
+	}
+
+	pub fn get_workplace(
+		self: &mut Self,
+		work_type: &WorkType,
+		origin: &Patch,
+		radius: f64,
+	) -> Option<Patch> {
+		let mut nearby: Vec<Patch> = Vec::new();
+		let locations = match work_type {
+			WorkType::Essential => &self.essential_workplaces,
+			WorkType::Gather => &self.gather_locations,
+			WorkType::Student => &self.schools,
+			WorkType::Worker => &self.workplaces,
+			WorkType::None => &self.gather_locations, // Not strictly correct
+		};
+		for patch in locations.iter() {
 			if self.distance(origin, patch) <= radius {
 				nearby.push(patch.clone())
 			}

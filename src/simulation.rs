@@ -21,9 +21,11 @@ pub struct SimConfig<'a> {
 	pub(crate) agent_count: u32,
 	pub(crate) init_infections: u32,
 	pub(crate) agent_speed: f64,
+	pub(crate) work_radius: f64,
 	pub(crate) seed: u64,
 	pub(crate) sim_days: u32,
 	pub(crate) population_file: Box<&'a Path>,
+	pub(crate) workplace_matrix_file: Box<&'a Path>,
 	pub(crate) output_gif: bool,
 }
 
@@ -39,10 +41,12 @@ impl<'a> Default for SimConfig<'a> {
 			family_generator: FamilyGenerator::Normal,
 			agent_count: 50,
 			agent_speed: 1.5,
+			work_radius: 15.0,
 			init_infections: 1,
 			seed: 32,
 			sim_days: 30,
 			population_file: Box::new(Path::new("data/test/pop.csv")),
+			workplace_matrix_file: Box::new(Path::new("data/test/workplace_matrix.csv")),
 			output_gif: false,
 		}
 	}
@@ -200,9 +204,14 @@ mod tests {
 	#[test]
 	fn infect_everyone() {
 		let test_conf = SimConfig {
-			world_width: 20,
-			world_height: 20,
+			world_width: 18,
+			world_height: 18,
 			agent_count: 500,
+			work_radius: 100.0,
+			gather_location_count: 10,
+			workplace_count: 10,
+			essential_workplace_count: 10,
+			school_count: 10,
 			sim_days: 150,
 			population_file: Box::new(Path::new("data/test/pop.csv")),
 			..SimConfig::default()
@@ -212,14 +221,14 @@ mod tests {
 
 		let agent_states = observer::count_agent_states(&state.agents);
 		more_asserts::assert_lt!(agent_states.0, 20);
-		more_asserts::assert_gt!(agent_states.2, 300);
+		more_asserts::assert_gt!(agent_states.1, 300);
 	}
 
 	#[test]
 	fn infect_half_huge_house() {
 		let test_conf = SimConfig {
-			world_width: 20,
-			world_height: 20,
+			world_width: 200,
+			world_height: 200,
 			agent_count: 500,
 			family_generator: FamilyGenerator::Huge,
 			sim_days: 150,

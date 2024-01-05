@@ -34,6 +34,7 @@ fn main() {
 		family_generator: family::FamilyGenerator::Normal,
 		agent_count: 5000,
 		agent_speed: 1.5,
+		work_radius: 15.0,
 		gather_location_count: 150,
 		workplace_count: 150,
 		essential_workplace_count: 150,
@@ -42,6 +43,7 @@ fn main() {
 		seed: 32,
 		sim_days: 200,
 		population_file: Box::new(Path::new("data/test/pop.csv")),
+		workplace_matrix_file: Box::new(Path::new("data/test/workplace_matrix.csv")),
 		output_gif: true,
 	};
 

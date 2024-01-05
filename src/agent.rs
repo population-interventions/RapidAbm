@@ -1,5 +1,6 @@
 use rand::{rngs::StdRng, seq::SliceRandom, Rng, SeedableRng};
-use std::collections::HashSet;
+use serde::{Deserialize, Serialize};
+use std::collections::{HashMap, HashSet};
 use std::{cell::RefCell, error::Error, rc::Rc};
 
 use infection::Infection;
@@ -14,19 +15,32 @@ use family;
 use input;
 
 use crate::family::Person;
+use crate::MAX_AGE;
 
 #[derive(PartialEq, Debug, Clone)]
 pub enum HomeType {
 	Basic,
 }
 
+#[derive(PartialEq, Deserialize, Debug, std::cmp::Eq, Hash, Clone)]
+pub enum WorkType {
+	Essential,
+	Student,
+	Worker,
+	Gather,
+	None,
+}
+
 pub struct Agent {
 	pub agent_id: u32,
+	pub person_type: family::Person,
 	pub location: Location,
 	pub speed: f64,
 	pub infection: Option<Infection>,
 	pub previous_infection: Option<Infection>,
 	pub home_patch: Patch,
+	pub work_type: WorkType,
+	pub work_patch: Patch,
 	pub home_id: u32,
 	pub move_chance: f64,
 }
@@ -59,21 +73,84 @@ impl Agent {
 		home_patch: Patch,
 		person_type: &family::Person,
 		age_cohort: &input::Cohort,
+		worker_type_options: &Vec<dist::RandomItem<WorkType>>,
+		workplace_options: &HashMap<WorkType, Vec<dist::RandomItem<WorkType>>>,
 		agent_id: u32,
 		home_id: u32,
 		rng: &mut StdRng,
 	) -> Result<Agent, Box<dyn Error>> {
 		let loc = world.sample_location();
+		let worker_type = dist::pick_random_option(&worker_type_options, rng)?;
+		let work_patch = match &worker_type {
+			WorkType::None => Ok(Patch::default()),
+			WorkType::Gather => Err(error::ModelSpecError {
+				source: String::from("Worker ended up initialising to type Gather"),
+			}),
+			other => {
+				let workplace_type = dist::pick_random_option(workplace_options.get(other).unwrap(), rng)?;
+				let work_patch = world.get_workplace(&workplace_type, &home_patch, config.work_radius);
+				if let Some(patch) = work_patch {
+					Ok(patch)
+				} else {
+					Ok(Patch::from(world.move_in_random_direction(
+						&Location::from(&home_patch),
+						&config.work_radius,
+					)))
+				}
+			}
+		}?;
+
 		Ok(Agent {
 			agent_id: agent_id,
+			person_type: person_type.clone(),
 			location: loc,
 			speed: config.agent_speed * age_cohort.speed_mult,
 			infection: None,
 			previous_infection: None,
 			home_patch: home_patch,
 			home_id: home_id,
+			work_type: worker_type,
+			work_patch: work_patch, // TODO draw from nearby locations
 			move_chance: dist::beta(age_cohort.move_mean, age_cohort.move_std, rng)?,
 		})
+	}
+
+	fn generate_worker_type_options(
+		population_structure: &Vec<input::Cohort>,
+	) -> Vec<Vec<dist::RandomItem<WorkType>>> {
+		let mut options: Vec<Vec<dist::RandomItem<WorkType>>> = Vec::with_capacity(MAX_AGE as usize);
+		for cohort in population_structure.iter() {
+			//print!(
+			//	"Age: {:?}, sum: {:?}\n",
+			//	cohort.age,
+			//	cohort.essential_prop + cohort.worker_prop + cohort.student_prop + cohort.none_prop,
+			//);
+			options.push(vec![
+				dist::RandomItem::new(cohort.essential_prop, WorkType::Essential),
+				dist::RandomItem::new(cohort.worker_prop, WorkType::Worker),
+				dist::RandomItem::new(cohort.student_prop, WorkType::Student),
+				dist::RandomItem::new(cohort.none_prop, WorkType::None),
+			]);
+		}
+		options
+	}
+
+	fn generate_workerplace_options(
+		workplace_matrix: &HashMap<WorkType, input::WorkerDistribution>,
+	) -> HashMap<WorkType, Vec<dist::RandomItem<WorkType>>> {
+		let mut options: HashMap<WorkType, Vec<dist::RandomItem<WorkType>>> = HashMap::new();
+		for (worker_type, workplace) in workplace_matrix.iter() {
+			options.insert(
+				worker_type.clone(),
+				vec![
+					dist::RandomItem::new(workplace.workplace_essential, WorkType::Essential),
+					dist::RandomItem::new(workplace.workplace_school, WorkType::Worker),
+					dist::RandomItem::new(workplace.workplace_work, WorkType::Student),
+					dist::RandomItem::new(workplace.workplace_gather, WorkType::Gather),
+				],
+			);
+		}
+		options
 	}
 
 	pub fn generate_agents(
@@ -83,6 +160,11 @@ impl Agent {
 		rng: &mut StdRng,
 	) -> Result<(Vec<Rc<RefCell<Agent>>>, Vec<Rc<RefCell<Agent>>>), Box<dyn Error>> {
 		let population_structure = input::get_population_structure(&config.population_file)?;
+		let worker_type_options = Self::generate_worker_type_options(&population_structure);
+
+		let workplace_matrix = input::get_workplace_matrix(&config.workplace_matrix_file)?;
+		let workplace_options = Self::generate_workerplace_options(&workplace_matrix);
+
 		let mut agents: Vec<Rc<RefCell<Agent>>> = Vec::with_capacity(config.agent_count as usize);
 		let mut agent_index: u32 = 0;
 		let mut home_index: u32 = 0;
@@ -97,6 +179,8 @@ impl Agent {
 						home_patch.clone(),
 						&person,
 						&population_structure[person.age as usize],
+						&worker_type_options[person.age as usize],
+						&workplace_options,
 						agent_index,
 						home_index,
 						rng,
@@ -145,15 +229,19 @@ impl Agent {
 
 	pub fn update_move(self: &mut Self, world: &mut World, policy: &Policy, rng: &mut StdRng) {
 		let new_location = if dist::with_probability(self.move_chance, rng) {
-			let move_to_gather = {
-				if dist::with_probability(policy.gather_chance(), rng) {
+			let move_to_patch = {
+				if dist::with_probability(policy.super_spread_chance(), rng) {
+					world.get_any_gather_location()
+				} else if dist::with_probability(policy.gather_chance(), rng) {
 					world.get_nearby_gather_location(&Patch::from(&self.location), policy.gather_radius())
+				} else if dist::with_probability(policy.work_chance(&self.work_type), rng) {
+					Some(self.work_patch.clone())
 				} else {
 					None
 				}
 			};
-			match move_to_gather {
-				Some(gather_patch) => world.random_spot_on_patch(&gather_patch),
+			match move_to_patch {
+				Some(target_patch) => world.random_spot_on_patch(&target_patch),
 				None => world.move_in_random_direction(&self.location, &self.speed),
 			}
 		} else {

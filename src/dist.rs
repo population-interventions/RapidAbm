@@ -167,7 +167,7 @@ pub fn pick_random_option<T: Clone>(
 	}));
 }
 
-pub fn pick_random_option_ref<'a, T>(
+pub fn pick_random_option_mut_ref<'a, T>(
 	item_list: &'a mut Vec<RandomItem<T>>,
 	rng: &mut StdRng,
 ) -> Result<&'a mut T, Box<dyn Error>> {
@@ -189,6 +189,38 @@ pub fn pick_random_option_ref<'a, T>(
 		total += item.chance;
 		if draw < total {
 			return Ok(&mut item.value);
+		}
+	}
+	return Err(Box::new(UncertaintySpecifiationError {
+		details: String::from(format!(
+			"total probability of random options sums to {:?} instead of 1",
+			total
+		)),
+	}));
+}
+
+pub fn pick_random_option_ref<'a, T>(
+	item_list: &'a Vec<RandomItem<T>>,
+	rng: &mut StdRng,
+) -> Result<&'a T, Box<dyn Error>> {
+	let mut total: f64 = 0.0;
+	for item in item_list.iter() {
+		total += item.chance;
+	}
+	if total != 1.0 {
+		return Err(Box::new(UncertaintySpecifiationError {
+			details: String::from(format!(
+				"total probability of random options sums to {:?} instead of 1",
+				total
+			)),
+		}));
+	}
+	let mut total: f64 = 0.0;
+	let draw = draw_uniform(0.0, 1.0, rng);
+	for item in item_list.iter() {
+		total += item.chance;
+		if draw < total {
+			return Ok(&item.value);
 		}
 	}
 	return Err(Box::new(UncertaintySpecifiationError {
