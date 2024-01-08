@@ -29,22 +29,22 @@ fn main() {
 	};
 
 	let test_conf = simulation::SimConfig {
-		world_width: 80,
-		world_height: 80,
+		world_width: 2000,
+		world_height: 2000,
 		family_generator: family::FamilyGenerator::Normal,
-		agent_count: 5000,
+		agent_count: 5_000,
 		agent_speed: 1.5,
 		work_radius: 15.0,
 		gather_location_count: 150,
-		workplace_count: 150,
-		essential_workplace_count: 150,
-		school_count: 150,
+		work_location_count: 150,
+		essential_location_count: 150,
+		school_location_count: 150,
 		init_infections: 1,
 		seed: 32,
-		sim_days: 200,
+		sim_days: 10,
 		population_file: Box::new(Path::new("data/test/pop.csv")),
 		workplace_matrix_file: Box::new(Path::new("data/test/workplace_matrix.csv")),
-		output_gif: true,
+		output_gif: false,
 	};
 
 	let mut state = simulation::Simulation::init_simulation(test_conf);

@@ -56,6 +56,7 @@ pub struct World {
 	pub height: u32,
 	rng: StdRng,
 	infected_cache: HashMap<Patch, HashSet<u32>>,
+	infected_house_cache: HashMap<u32, HashSet<u32>>,
 	pub agents_ordered: Vec<Rc<RefCell<Agent>>>,
 	gather_location_vector: Vec<Patch>,
 	gather_locations: HashSet<Patch>,
@@ -72,6 +73,7 @@ impl World {
 			height: config.world_height,
 			rng: rng,
 			infected_cache: HashMap::new(),
+			infected_house_cache: HashMap::new(),
 			agents_ordered: Vec::new(),
 			gather_locations: HashSet::<Patch>::new(),
 			gather_location_vector: Vec::<Patch>::new(),
@@ -85,15 +87,15 @@ impl World {
 			world.gather_locations.insert(free_patch.clone());
 			world.gather_location_vector.push(free_patch);
 		}
-		for _i in 0..config.workplace_count {
+		for _i in 0..config.work_location_count {
 			let free_patch = world.sample_and_use_unused_patch()?;
 			world.workplaces.insert(free_patch);
 		}
-		for _i in 0..config.essential_workplace_count {
+		for _i in 0..config.essential_location_count {
 			let free_patch = world.sample_and_use_unused_patch()?;
 			world.essential_workplaces.insert(free_patch);
 		}
-		for _i in 0..config.school_count {
+		for _i in 0..config.school_location_count {
 			let free_patch = world.sample_and_use_unused_patch()?;
 			world.schools.insert(free_patch);
 		}
@@ -143,13 +145,19 @@ impl World {
 		}
 	}
 
-	pub fn update_location_infection_cache(self: &mut Self, agent: &Agent) {
+	pub fn update_infection_caches(self: &mut Self, agent: &Agent) {
 		let patch = Patch::from(&agent.location);
 		let agents_at_loc = self.infected_cache.entry(patch).or_insert(HashSet::new());
+		let agents_in_house = self
+			.infected_house_cache
+			.entry(agent.home_id)
+			.or_insert(HashSet::new());
 		if agent.infection.is_some() {
 			agents_at_loc.insert(agent.agent_id);
+			agents_in_house.insert(agent.agent_id);
 		} else {
 			agents_at_loc.remove(&agent.agent_id);
+			agents_in_house.remove(&agent.agent_id);
 		}
 	}
 
@@ -195,7 +203,10 @@ impl World {
 	}
 
 	pub fn get_any_gather_location(self: &mut Self) -> Option<Patch> {
-		self.gather_location_vector.choose(&mut self.rng).to_owned().cloned()
+		self.gather_location_vector
+			.choose(&mut self.rng)
+			.to_owned()
+			.cloned()
 	}
 
 	pub fn get_workplace(
@@ -226,6 +237,16 @@ impl World {
 	) -> Option<impl Iterator<Item = &u32>> {
 		let patch = Patch::from(location);
 		match self.infected_cache.get(&patch) {
+			Some(set) => Some(set.iter()),
+			None => None,
+		}
+	}
+
+	pub fn get_infected_agent_ids_in_house<'a>(
+		self: &'a Self,
+		house_id: u32,
+	) -> Option<impl Iterator<Item = &u32>> {
+		match self.infected_house_cache.get(&house_id) {
 			Some(set) => Some(set.iter()),
 			None => None,
 		}

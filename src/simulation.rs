@@ -14,9 +14,9 @@ pub struct SimConfig<'a> {
 	pub(crate) world_width: u32,
 	pub(crate) world_height: u32,
 	pub(crate) gather_location_count: u32,
-	pub(crate) workplace_count: u32,
-	pub(crate) essential_workplace_count: u32,
-	pub(crate) school_count: u32,
+	pub(crate) work_location_count: u32,
+	pub(crate) essential_location_count: u32,
+	pub(crate) school_location_count: u32,
 	pub(crate) family_generator: FamilyGenerator,
 	pub(crate) agent_count: u32,
 	pub(crate) init_infections: u32,
@@ -35,9 +35,9 @@ impl<'a> Default for SimConfig<'a> {
 			world_width: 60,
 			world_height: 60,
 			gather_location_count: 0,
-			workplace_count: 0,
-			essential_workplace_count: 0,
-			school_count: 0,
+			work_location_count: 0,
+			essential_location_count: 0,
+			school_location_count: 0,
 			family_generator: FamilyGenerator::Normal,
 			agent_count: 50,
 			agent_speed: 1.5,
@@ -125,16 +125,16 @@ impl<'a> Simulation<'a> {
 			gif.add_frame(&self.agents);
 		}
 
-		for agent in &mut self.agents {
-			agent
-				.borrow_mut()
-				.move_home(&mut world, &self.policy, &mut self.rng);
-		}
-		for agent in &mut self.agents {
-			agent
-				.borrow_mut()
-				.recieve_infections(&mut world, day, &mut self.rng);
-		}
+		//for agent in &mut self.agents {
+		//	agent
+		//		.borrow_mut()
+		//		.move_home(&mut world, &self.policy, &mut self.rng);
+		//}
+		//for agent in &mut self.agents {
+		//	agent
+		//		.borrow_mut()
+		//		.recieve_infections(&mut world, day, &mut self.rng);
+		//}
 
 		if let Some(gif) = &mut self.out_gif {
 			gif.add_frame(&self.agents);
@@ -209,9 +209,9 @@ mod tests {
 			agent_count: 500,
 			work_radius: 100.0,
 			gather_location_count: 10,
-			workplace_count: 10,
-			essential_workplace_count: 10,
-			school_count: 10,
+			work_location_count: 10,
+			essential_location_count: 10,
+			school_location_count: 10,
 			sim_days: 150,
 			population_file: Box::new(Path::new("data/test/pop.csv")),
 			..SimConfig::default()

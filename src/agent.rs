@@ -110,7 +110,7 @@ impl Agent {
 			home_patch: home_patch,
 			home_id: home_id,
 			work_type: worker_type,
-			work_patch: work_patch, // TODO draw from nearby locations
+			work_patch: work_patch,
 			move_chance: dist::beta(age_cohort.move_mean, age_cohort.move_std, rng)?,
 		})
 	}
@@ -208,7 +208,7 @@ impl Agent {
 		day: u32,
 	) {
 		self.infection = Some(Infection::new(source, day));
-		world.update_location_infection_cache(self);
+		world.update_infection_caches(self);
 	}
 
 	pub fn progress_infection(self: &mut Self, world: &mut World) {
@@ -223,7 +223,7 @@ impl Agent {
 		if end_infection {
 			self.previous_infection = None;
 			std::mem::swap(&mut self.infection, &mut self.previous_infection);
-			world.update_location_infection_cache(self);
+			world.update_infection_caches(self);
 		}
 	}
 
@@ -233,7 +233,7 @@ impl Agent {
 				if dist::with_probability(policy.super_spread_chance(), rng) {
 					world.get_any_gather_location()
 				} else if dist::with_probability(policy.gather_chance(), rng) {
-					world.get_nearby_gather_location(&Patch::from(&self.location), policy.gather_radius())
+					world.get_nearby_gather_location(&self.home_patch, policy.gather_radius())
 				} else if dist::with_probability(policy.work_chance(&self.work_type), rng) {
 					Some(self.work_patch.clone())
 				} else {
@@ -242,16 +242,11 @@ impl Agent {
 			};
 			match move_to_patch {
 				Some(target_patch) => world.random_spot_on_patch(&target_patch),
-				None => world.move_in_random_direction(&self.location, &self.speed),
+				None => world.move_in_random_direction(&Location::from(&self.home_patch), &self.speed),
 			}
 		} else {
 			world.random_spot_on_patch(&self.home_patch)
 		};
-		world.update_agent_location(self, new_location);
-	}
-
-	pub fn move_home(self: &mut Self, world: &mut World, policy: &Policy, rng: &mut StdRng) {
-		let new_location = world.random_spot_on_patch(&self.home_patch);
 		world.update_agent_location(self, new_location);
 	}
 
@@ -264,6 +259,22 @@ impl Agent {
 		let others_here = world.get_infected_agent_ids_at_location(&self.location);
 		let mut infectors: Vec<Rc<RefCell<Agent>>> = Vec::new();
 		if let Some(others_iter) = others_here {
+			for other_id in others_iter {
+				if let Some(other) = world.agents_ordered.get(*other_id as usize) {
+					let other_borrowed = other.borrow();
+					if let Some(infection) = &other_borrowed.infection {
+						// We could add (self.home_id != other_borrowed.home_id) && here, to avoid
+						// double counting. The current setup gives people of the same household
+						// two chances to infect each other if they spend the day with each other.
+						if dist::with_probability(infection.get_infectivity(&self, day), rng) {
+							infectors.push(other.clone());
+						}
+					}
+				}
+			}
+		}
+		let others_in_house = world.get_infected_agent_ids_in_house(self.home_id);
+		if let Some(others_iter) = others_in_house {
 			for other_id in others_iter {
 				if let Some(other) = world.agents_ordered.get(*other_id as usize) {
 					if let Some(infection) = &other.borrow().infection {

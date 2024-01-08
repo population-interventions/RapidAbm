@@ -1,0 +1,130 @@
+\documentclass[]{article}
+
+\usepackage[margin=3.4cm]{geometry}
+\usepackage{amsmath}
+\usepackage{amsfonts}
+\usepackage{mathtools}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.2cm}
+\renewcommand{\baselinestretch}{1}
+\usepackage[obeyspaces]{url}
+\usepackage{listings}
+
+\usepackage[colorinlistoftodos,prependcaption,textsize=small]{todonotes}
+
+% Default fixed font does not support bold face
+\DeclareFixedFont{\ttb}{T1}{txtt}{bx}{n}{8} % for bold
+\DeclareFixedFont{\ttm}{T1}{txtt}{m}{n}{8}  % for normal
+
+% Tabular stretch
+\def\arraystretch{1.5}
+
+\usepackage{xltabular}
+\usepackage{xcolor}
+\newcommand\textr[1]{\textcolor{red}{#1}}
+
+% Custom colors
+\usepackage{color}
+\definecolor{deepblue}{rgb}{0,0,0.5}
+\definecolor{deepred}{rgb}{0.6,0,0}
+\definecolor{deepgreen}{rgb}{0,0.5,0}
+\usepackage{listings}
+% Python style for highlighting
+\newcommand\pythonstyle{\lstset{
+		language=Python,
+		basicstyle=\ttm,
+		morekeywords={self},              % Add keywords here
+		keywordstyle=\ttb\color{deepblue},
+		emph={MyClass,__init__},          % Custom highlighting
+		emphstyle=\ttb\color{deepred},    % Custom highlighting style
+		stringstyle=\color{deepgreen},
+		frame=tb,                         % Any extra options here
+		showstringspaces=false
+}}
+
+
+% Python environment
+\lstnewenvironment{python}[1][]
+{
+	\pythonstyle
+	\lstset{#1}
+}
+{}
+
+% Python for external files
+\newcommand\pythonexternal[2][]{{
+		\pythonstyle
+		\lstinputlisting[#1]{#2}}}
+
+% Python for inline
+\newcommand\pythoninline[1]{{\pythonstyle\lstinline!#1!}}
+
+% math mode text path-style formating
+\newcommand\mt[1]{\ensuremath{\text{\path{#1}}}}
+
+%opening
+\title{Rapid ABM}
+\author{Tim Wilson}
+
+\begin{document}
+	
+\maketitle
+
+\tableofcontents
+
+\section{Overview}
+This model runs an agent based model to simulate a pandemic.
+
+\section{Configuration}
+The model is configured by \path{text_conf} in \path{main.rs}\todo{Make this read from json}. The parameters are as follows.
+
+\begin{xltabular}{\linewidth}{| l | l | X |} \hline
+	Name & Type & Description \\ \hline 
+	\path{worth_width} & $\textbf{u32}$ & The width of the world in grid cells. \\ \hline
+	\path{worth_height} & $\textbf{u32}$ & The height of the world in grid cells. \\ \hline
+	\path{gather_location_count} & $\textbf{u32}$ & The number of shopping centre-like gathering locations. Everyone has a chance to go to these, and some people work at them. \\ \hline
+	\path{gather_location_count} & $\textbf{u32}$ & The number of shopping centre-like gathering locations. Everyone has a chance to go to these, and some people work at them. \\ \hline
+	\path{work_location_count} & $\textbf{u32}$ & The number of ordinary workplaces. \\ \hline
+	\path{essential_location_count} & $\textbf{u32}$ & The number of workplaces predominantly staffed by essential workers. \\ \hline
+	\path{family_generator} & $\textbf{FamilyGenerator}$ & A testing (only?) parameter use to select the family generation function. See Section \ref{sec:familyGen}. \\ \hline
+	\path{agent_count} & $\textbf{u32}$ & The number of individual agents to run in the model. \\ \hline
+	\path{init_infections} & $\textbf{u32}$ & The number of agents that start infected. \\ \hline
+	\path{agent_speed} & $\textbf{f64}$ & The base move speed of agents, in grid cells. \\ \hline
+	\path{work_radius} & $\textbf{f64}$ & The base radius which agents use to search for work. \\ \hline
+	\path{seed} & $\textbf{u64}$ & The random seed used in the model, for repeatability. \\ \hline
+	\path{sim_days} & $\textbf{u32}$ & The number of days to run the model. \\ \hline
+	\path{population_file} & $\textbf{Path}$ & The path to the population definition file. \\ \hline
+	\path{workplace_matrix_file} & $\textbf{Path}$ & The path to the workplace selection file. \\ \hline
+	\path{output_gif} & $\textbf{bool}$ & Whether to output a day-by-day gif. This makes the model about 5x slower. \\ \hline
+\end{xltabular}
+
+The maximum age is a hardcoded parameter, set to 110.\todo{Do some sort of compile-time `hardcoding' of configuration parameters, and move maximum age to config. This could also allow for things like storing agents in an array rather than a vector as the size would be known at compile time.}
+
+The \path{population_file} has the following format.
+\begin{xltabular}{\linewidth}{| l | l | X |} \hline
+	Column Name & Type & Description \\ \hline 
+	\path{age} & $\textbf{u32}$ & The age index for the rest of the columns. Must have rows 0 to the max age. Remember that intervals are closed on the left and open on the right by default, so this means the last age row is 109. \\ \hline
+	\path{essentialProp} & $\textbf{f64}$ & Proportion of the cohort that are essential workers. \\ \hline
+	\path{workerProp} & $\textbf{f64}$ & Proportion of the cohort that are non-essential workers. \\ \hline
+	\path{studentProp} & $\textbf{f64}$ & Proportion of the cohort that 1work' as students. \\ \hline
+	\path{nonWorkerProp} & $\textbf{f64}$ & Proportion of the cohort that do not have a workplace. \\ \hline
+	\path{succeptMult} & $\textbf{f64}$ & Multiplier for susceptibility to infection. \\ \hline
+	\path{speed_mult} & $\textbf{f64}$ & Multiplier to movement speed. \\ \hline
+	\path{move_mean} & $\textbf{f64}$ & Mean for a beta distribution that is drawn on initialisation to determine how likely an argent is to move each day. \\ \hline
+	\path{move_std} & $\textbf{f64}$ & Standard deviation for the \path{move_mean} distribution. \\ \hline
+\end{xltabular}
+Each row of \path{essentialProp}, \path{workerProp}, \path{studentProp} and \path{nonWorkerProp} must sum to $1$. Yes, \path{nonWorkerProp} is redundant. It is there to catch errors.
+
+The \path{workplace_matrix_file} has the following format.
+\begin{xltabular}{\linewidth}{| l | l | X |} \hline
+	Column Name & Type & Description \\ \hline 
+	\path{work_type} & $\textbf{String}$ & Three rows that index the rest of the file. Their values are \path{Essential}, \path{Student} and \path{Worker}. \\ \hline
+	Workplace type & $\textbf{f64}$ & Proportion of the worker type that works at this type of workplace. \\ \hline
+\end{xltabular}
+The workplace types are \path{workplace_essential}, \path{workplace_school}, \path{workplace_work} and \path{workplace_gather}. Each row must sum to $1$.
+
+\section{Initialisation}
+
+\subsection{Family Generation}\label{sec:familyGen}
+
+\end{document}
