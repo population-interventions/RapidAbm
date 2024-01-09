@@ -9,6 +9,7 @@ mod observer;
 mod policy;
 mod protection;
 mod simulation;
+mod vaccine;
 mod world;
 
 use std::env;
@@ -45,6 +46,7 @@ fn main() {
 		population_file: Box::new(Path::new("data/test/pop.csv")),
 		workplace_matrix_file: Box::new(Path::new("data/test/workplace_matrix.csv")),
 		output_gif: false,
+		vaccine_period: 100.0,
 	};
 
 	let mut state = simulation::Simulation::init_simulation(test_conf);

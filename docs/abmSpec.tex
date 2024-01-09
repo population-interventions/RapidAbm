@@ -96,6 +96,7 @@ The model is configured by \path{text_conf} in \path{main.rs}\todo{Make this rea
 	\path{population_file} & $\textbf{Path}$ & The path to the population definition file. \\ \hline
 	\path{workplace_matrix_file} & $\textbf{Path}$ & The path to the workplace selection file. \\ \hline
 	\path{output_gif} & $\textbf{bool}$ & Whether to output a day-by-day gif. This makes the model about 5x slower. \\ \hline
+	\path{vaccine_period} & $\textbf{f64}$ & How long it takes to vaccinate everyone, for the simple vaccine schedule system. \\ \hline
 \end{xltabular}
 
 The maximum age is a hardcoded parameter, set to 110.\todo{Do some sort of compile-time `hardcoding' of configuration parameters, and move maximum age to config. This could also allow for things like storing agents in an array rather than a vector as the size would be known at compile time.}

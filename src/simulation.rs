@@ -27,6 +27,7 @@ pub struct SimConfig<'a> {
 	pub(crate) population_file: Box<&'a Path>,
 	pub(crate) workplace_matrix_file: Box<&'a Path>,
 	pub(crate) output_gif: bool,
+	pub(crate) vaccine_period: f64, // Temporary, how many days it takes to vaccinate everyone.
 }
 
 impl<'a> Default for SimConfig<'a> {
@@ -48,6 +49,7 @@ impl<'a> Default for SimConfig<'a> {
 			population_file: Box::new(Path::new("data/test/pop.csv")),
 			workplace_matrix_file: Box::new(Path::new("data/test/workplace_matrix.csv")),
 			output_gif: false,
+			vaccine_period: 100.0,
 		}
 	}
 }
@@ -106,9 +108,9 @@ impl<'a> Simulation<'a> {
 	fn run_iteration(self: &mut Self, day: u32) -> Result<(), Box<dyn Error>> {
 		let mut world = self.world.borrow_mut();
 		for agent in &mut self.agents {
-			agent
-				.borrow_mut()
-				.update_move(&mut world, &self.policy, &mut self.rng);
+			let mut agent_mut = agent.borrow_mut();
+			agent_mut.update_move(&mut world, &self.policy, &mut self.rng);
+			agent_mut.update_vaccine(&day);
 		}
 
 		for agent in &mut self.agents {
@@ -212,8 +214,10 @@ mod tests {
 			work_location_count: 10,
 			essential_location_count: 10,
 			school_location_count: 10,
+			init_infections: 10,
 			sim_days: 150,
 			population_file: Box::new(Path::new("data/test/pop.csv")),
+			vaccine_period: 1000000000.0,
 			..SimConfig::default()
 		};
 		let mut state = Simulation::init_simulation(test_conf);
@@ -222,6 +226,31 @@ mod tests {
 		let agent_states = observer::count_agent_states(&state.agents);
 		more_asserts::assert_lt!(agent_states.0, 20);
 		more_asserts::assert_gt!(agent_states.1, 300);
+	}
+
+	#[test]
+	fn vaccinate_everyone() {
+		let test_conf = SimConfig {
+			world_width: 18,
+			world_height: 18,
+			agent_count: 500,
+			work_radius: 100.0,
+			gather_location_count: 10,
+			work_location_count: 10,
+			essential_location_count: 10,
+			school_location_count: 10,
+			init_infections: 10,
+			sim_days: 150,
+			population_file: Box::new(Path::new("data/test/pop.csv")),
+			vaccine_period: 1.0,
+			..SimConfig::default()
+		};
+		let mut state = Simulation::init_simulation(test_conf);
+		let state = state.unwrap().run_simulation().unwrap();
+
+		let agent_states = observer::count_agent_states(&state.agents);
+		more_asserts::assert_lt!(agent_states.0, 20);
+		more_asserts::assert_lt!(agent_states.1, 300);
 	}
 
 	#[test]

@@ -39,6 +39,9 @@ impl Infection {
 		if let Some(prev_infection) = &agent.previous_infection {
 			strength *= 1.0 - prev_infection.post_immunity.get_immunity(day);
 		}
+		if let Some(vaccine) = &agent.vaccination {
+			strength *= 1.0 - vaccine.get_immunity(day);
+		}
 		strength
 	}
 }

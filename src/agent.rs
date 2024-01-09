@@ -5,6 +5,7 @@ use std::{cell::RefCell, error::Error, rc::Rc};
 
 use infection::Infection;
 use policy::Policy;
+use protection::Protection;
 use simulation::{self, SimConfig};
 use std::hash::{Hash, Hasher};
 use world::{Location, Patch, World};
@@ -13,9 +14,10 @@ use dist;
 use error;
 use family;
 use input;
+use vaccine;
 
-use crate::family::Person;
 use crate::MAX_AGE;
+use family::Person;
 
 #[derive(PartialEq, Debug, Clone)]
 pub enum HomeType {
@@ -38,6 +40,8 @@ pub struct Agent {
 	pub speed: f64,
 	pub infection: Option<Infection>,
 	pub previous_infection: Option<Infection>,
+	pub vaccination: Option<Protection>,
+	pub future_vaccines: Vec<Protection>,
 	pub home_patch: Patch,
 	pub work_type: WorkType,
 	pub work_patch: Patch,
@@ -107,6 +111,8 @@ impl Agent {
 			speed: config.agent_speed * age_cohort.speed_mult,
 			infection: None,
 			previous_infection: None,
+			vaccination: None,
+			future_vaccines: vaccine::get_vaccine_schedule(&person_type, &config, rng),
 			home_patch: home_patch,
 			home_id: home_id,
 			work_type: worker_type,
@@ -248,6 +254,17 @@ impl Agent {
 			world.random_spot_on_patch(&self.home_patch)
 		};
 		world.update_agent_location(self, new_location);
+	}
+
+	pub fn update_vaccine(self: &mut Self, day: &u32) {
+		if self.future_vaccines.is_empty() {
+			return;
+		}
+		if day < &self.future_vaccines[0].start_day {
+			return;
+		}
+		//print!("{:?}, {:?}\n", &self, day);
+		self.vaccination = self.future_vaccines.pop();
 	}
 
 	fn do_i_get_infected(
