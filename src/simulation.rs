@@ -1,14 +1,15 @@
+use error;
+use rand::{rngs::StdRng, thread_rng, RngCore, SeedableRng};
 use std::{cell::RefCell, default::Default, error::Error, path::Path, rc::Rc};
 
 use agent::Agent;
-use error;
 use family::{Family, FamilyGenerator};
 use fancy_output::Gif;
-use observer;
 use policy::Policy;
 use world::World;
 
-use rand::{rngs::StdRng, thread_rng, RngCore, SeedableRng};
+use input::{self, SimParameters};
+use observer;
 
 pub struct SimConfig<'a> {
 	pub(crate) world_width: u32,
@@ -24,6 +25,7 @@ pub struct SimConfig<'a> {
 	pub(crate) work_radius: f64,
 	pub(crate) seed: u64,
 	pub(crate) sim_days: u32,
+	pub(crate) parameter_file: Box<&'a Path>,
 	pub(crate) population_file: Box<&'a Path>,
 	pub(crate) workplace_matrix_file: Box<&'a Path>,
 	pub(crate) output_gif: bool,
@@ -46,6 +48,7 @@ impl<'a> Default for SimConfig<'a> {
 			init_infections: 1,
 			seed: 32,
 			sim_days: 30,
+			parameter_file: Box::new(Path::new("data/test/parameters.csv")),
 			population_file: Box::new(Path::new("data/test/pop.csv")),
 			workplace_matrix_file: Box::new(Path::new("data/test/workplace_matrix.csv")),
 			output_gif: false,
@@ -59,6 +62,7 @@ pub struct Simulation<'a> {
 	agents: Vec<Rc<RefCell<Agent>>>,
 	rng: StdRng,
 	config: SimConfig<'a>,
+	parameters: SimParameters,
 	policy: Policy,
 	out_gif: Option<Gif>,
 }
@@ -66,6 +70,9 @@ pub struct Simulation<'a> {
 impl<'a> Simulation<'a> {
 	pub fn init_simulation(config: SimConfig) -> Result<Simulation, Box<dyn Error>> {
 		let mut master_rng = StdRng::seed_from_u64(config.seed);
+		let parameters = input::read_parameters_table(&config, &mut master_rng)?;
+		//print!("{:?}\n", parameters);
+
 		let world = Rc::new(RefCell::new(World::init_world(
 			&config,
 			StdRng::seed_from_u64(master_rng.next_u64()),
@@ -98,6 +105,7 @@ impl<'a> Simulation<'a> {
 			world: world,
 			agents: agents,
 			config: config,
+			parameters: parameters,
 			rng: master_rng,
 			policy: Policy {},
 			out_gif: opt_out_gif,

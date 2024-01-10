@@ -1,5 +1,6 @@
 use rand::{rngs::StdRng, Rng, RngCore, SeedableRng};
 use rand_distr::{Beta, Distribution, Normal};
+use serde::{Deserialize, Serialize};
 use std::{cell::RefCell, error::Error, fmt, rc::Rc};
 
 use family;
@@ -7,6 +8,11 @@ use family;
 #[derive(Debug, Clone, PartialEq)]
 pub struct UncertaintySpecifiationError {
 	pub details: String,
+}
+
+#[derive(PartialEq, Deserialize, Debug, std::cmp::Eq, Hash, Clone)]
+pub enum DistType {
+	LogUniform,
 }
 
 impl fmt::Display for UncertaintySpecifiationError {
@@ -39,12 +45,24 @@ pub fn init_rng(seed: u64) -> StdRng {
 	StdRng::seed_from_u64(seed)
 }
 
+pub fn pr_to_ln_odds(value: f64) -> f64 {
+	f64::ln(value / (1.0 - value))
+}
+
+pub fn ln_odds_to_pr(value: f64) -> f64 {
+	f64::exp(value) / (1.0 + f64::exp(value))
+}
+
 pub fn draw_uniform_integer(lower: f64, upper: f64, rng: &mut StdRng) -> u32 {
 	rng.gen_range(lower..upper).floor() as u32
 }
 
 pub fn draw_uniform(lower: f64, upper: f64, rng: &mut StdRng) -> f64 {
 	rng.gen_range(lower..upper)
+}
+
+pub fn draw_log_uniform(lower: f64, upper: f64, rng: &mut StdRng) -> f64 {
+	f64::exp(rng.gen_range(f64::ln(lower)..f64::ln(upper)))
 }
 
 pub fn with_probability(prob: f64, rng: &mut StdRng) -> bool {
@@ -231,10 +249,15 @@ pub fn pick_random_option_ref<'a, T>(
 	}));
 }
 
-pub fn pr_to_ln_odds(value: f64) -> f64 {
-	f64::ln(value / (1.0 - value))
-}
-
-pub fn ln_odds_to_pr(value: f64) -> f64 {
-	f64::exp(value) / (1.0 + f64::exp(value))
+pub fn draw_generic(
+	dist_type: &DistType,
+	mean: f64,
+	std: f64,
+	lower: f64,
+	upper: f64,
+	rng: &mut StdRng,
+) -> f64 {
+	match dist_type {
+		DistType::LogUniform => draw_log_uniform(lower, upper, rng),
+	}
 }

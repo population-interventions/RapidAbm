@@ -20,6 +20,8 @@ extern crate more_asserts;
 extern crate rand;
 extern crate rand_distr;
 extern crate serde;
+extern crate structmap;
+extern crate structmap_derive;
 
 pub const MAX_AGE: i32 = 110;
 
@@ -43,6 +45,7 @@ fn main() {
 		init_infections: 1,
 		seed: 32,
 		sim_days: 10,
+		parameter_file: Box::new(Path::new("data/test/parameters.csv")),
 		population_file: Box::new(Path::new("data/test/pop.csv")),
 		workplace_matrix_file: Box::new(Path::new("data/test/workplace_matrix.csv")),
 		output_gif: false,

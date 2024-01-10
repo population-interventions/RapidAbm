@@ -1,9 +1,20 @@
+use rand::{rngs::StdRng, seq::SliceRandom, Rng, SeedableRng};
 use std::collections::{HashMap, HashSet};
 use std::{error::Error, path::Path};
 
-use agent;
 use csv;
 use serde::{Deserialize, Serialize};
+use structmap::FromMap;
+use structmap_derive::FromMap;
+
+use agent;
+use dist;
+use simulation::{self, SimConfig};
+
+#[derive(Default, FromMap, Debug)]
+pub struct SimParameters {
+	pub(crate) incubation_period: f64,
+}
 
 #[derive(Debug, Deserialize)]
 pub struct Cohort {
@@ -33,6 +44,16 @@ pub struct WorkerDistribution {
 	pub workplace_gather: f64,
 }
 
+#[derive(Debug, Deserialize)]
+pub struct ParameterRow {
+	parameter: String,
+	mean: f64,
+	std: f64,
+	min: f64,
+	max: f64,
+	distribution: dist::DistType,
+}
+
 pub fn get_population_structure(file: &Path) -> Result<Vec<Cohort>, Box<dyn Error>> {
 	let mut rdr = csv::Reader::from_path(file);
 	let mut rows: Vec<Cohort> = Vec::new();
@@ -54,4 +75,27 @@ pub fn get_workplace_matrix(
 		map.insert(work_type, record);
 	}
 	Ok(map)
+}
+
+pub fn read_parameters_table(
+	config: &simulation::SimConfig,
+	rng: &mut StdRng,
+) -> Result<SimParameters, Box<dyn Error>> {
+	let mut rdr = csv::Reader::from_path(&*config.parameter_file);
+	let mut map = structmap::GenericMap::new();
+	for result in rdr?.deserialize() {
+		let record: ParameterRow = result?;
+		map.insert(
+			record.parameter,
+			structmap::value::Value::new(dist::draw_generic(
+				&record.distribution,
+				record.mean,
+				record.std,
+				record.min,
+				record.max,
+				rng,
+			)),
+		);
+	}
+	Ok(SimParameters::from_genericmap(map))
 }

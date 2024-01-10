@@ -162,7 +162,7 @@ impl Agent {
 	pub fn generate_agents(
 		config: &SimConfig,
 		world: &mut World,
-		get_random_family: &Fn(&HomeType, &mut StdRng) -> Result<family::Family, Box<dyn Error>>,
+		get_random_family: &dyn Fn(&HomeType, &mut StdRng) -> Result<family::Family, Box<dyn Error>>,
 		rng: &mut StdRng,
 	) -> Result<(Vec<Rc<RefCell<Agent>>>, Vec<Rc<RefCell<Agent>>>), Box<dyn Error>> {
 		let population_structure = input::get_population_structure(&config.population_file)?;

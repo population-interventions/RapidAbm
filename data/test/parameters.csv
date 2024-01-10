@@ -1,0 +1,2 @@
+parameter,mean,std,min,max,distribution
+incubation_period,0,0,2,14,LogUniform
