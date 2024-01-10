@@ -12,7 +12,9 @@ pub struct UncertaintySpecifiationError {
 
 #[derive(PartialEq, Deserialize, Debug, std::cmp::Eq, Hash, Clone)]
 pub enum DistType {
+	Uniform,
 	LogUniform,
+	LogOddsUniform,
 }
 
 impl fmt::Display for UncertaintySpecifiationError {
@@ -51,6 +53,14 @@ pub fn pr_to_ln_odds(value: f64) -> f64 {
 
 pub fn ln_odds_to_pr(value: f64) -> f64 {
 	f64::exp(value) / (1.0 + f64::exp(value))
+}
+
+pub fn pr_to_odds(value: f64) -> f64 {
+	value / (1.0 - value)
+}
+
+pub fn odds_to_pr(value: f64) -> f64 {
+	value / (1.0 + value)
 }
 
 pub fn draw_uniform_integer(lower: f64, upper: f64, rng: &mut StdRng) -> u32 {
@@ -153,6 +163,21 @@ pub fn draw_beta_integer(
 	))
 }
 
+pub fn draw_generic(
+	dist_type: &DistType,
+	mean: f64,
+	std: f64,
+	lower: f64,
+	upper: f64,
+	rng: &mut StdRng,
+) -> f64 {
+	match dist_type {
+		DistType::Uniform => draw_uniform(lower, upper, rng),
+		DistType::LogUniform => draw_log_uniform(lower, upper, rng),
+		DistType::LogOddsUniform => odds_to_pr(draw_log_uniform(lower, upper, rng)),
+	}
+}
+
 pub fn pick_random_option<T: Clone>(
 	item_list: &Vec<RandomItem<T>>,
 	rng: &mut StdRng,
@@ -247,17 +272,4 @@ pub fn pick_random_option_ref<'a, T>(
 			total
 		)),
 	}));
-}
-
-pub fn draw_generic(
-	dist_type: &DistType,
-	mean: f64,
-	std: f64,
-	lower: f64,
-	upper: f64,
-	rng: &mut StdRng,
-) -> f64 {
-	match dist_type {
-		DistType::LogUniform => draw_log_uniform(lower, upper, rng),
-	}
 }
