@@ -1,9 +1,9 @@
-use std::{cell::Ref, cell::RefCell, convert::AsRef, error::Error, rc::Rc, slice::Iter};
 use rand::{rngs::StdRng, seq::SliceRandom, Rng, SeedableRng};
+use std::{cell::Ref, cell::RefCell, convert::AsRef, error::Error, rc::Rc, slice::Iter};
 
 use agent::Agent;
-use protection::Protection;
 use input::SimParameters;
+use protection::Protection;
 use simulation::SimConfig;
 
 pub struct Infection {
@@ -21,16 +21,25 @@ pub struct Infection {
 }
 
 pub struct InfectionGenerator {
-	
+	rng: StdRng,
 }
 
 impl InfectionGenerator {
-	pub fn new(config: &SimConfig, parameters: &SimParameters, rng: StdRng) -> Result<InfectionGenerator, Box<dyn Error>> {
-		let mut gen = InfectionGenerator { };
+	pub fn new(
+		config: &SimConfig,
+		parameters: &SimParameters,
+		rng: StdRng,
+	) -> Result<InfectionGenerator, Box<dyn Error>> {
+		let mut gen = InfectionGenerator { rng: rng };
 		Ok(gen)
 	}
 
-	pub fn new_infection(self: &mut Self, source: Option<Rc<RefCell<Agent>>>, reciever: &Agent, day: u32) -> Infection {
+	pub fn new_infection(
+		self: &mut Self,
+		source: Option<Rc<RefCell<Agent>>>,
+		reciever: &Agent,
+		day: u32,
+	) -> Infection {
 		Infection {
 			non_infectious_period: 1.5,
 			peak_strength: 0.5,

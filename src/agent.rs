@@ -202,7 +202,9 @@ impl Agent {
 		let agents_ordered: Vec<Rc<RefCell<Agent>>> = agents.clone();
 		agents.shuffle(rng);
 		for agent in agents.iter().take(config.init_infections as usize) {
-			agent.borrow_mut().set_new_infection(world, infection_generator, None, 0);
+			agent
+				.borrow_mut()
+				.set_new_infection(world, infection_generator, None, 0);
 		}
 
 		Ok((agents, agents_ordered))
@@ -307,7 +309,13 @@ impl Agent {
 		infectors
 	}
 
-	pub fn recieve_infections(self: &mut Self, world: &mut World, infection_generator: &mut InfectionGenerator, day: u32, rng: &mut StdRng) {
+	pub fn recieve_infections(
+		self: &mut Self,
+		world: &mut World,
+		infection_generator: &mut InfectionGenerator,
+		day: u32,
+		rng: &mut StdRng,
+	) {
 		if self.infection.is_some() {
 			return;
 		}

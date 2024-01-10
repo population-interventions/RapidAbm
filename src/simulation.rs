@@ -5,9 +5,9 @@ use std::{cell::RefCell, default::Default, error::Error, path::Path, rc::Rc};
 use agent::Agent;
 use family::{Family, FamilyGenerator};
 use fancy_output::Gif;
+use infection::InfectionGenerator;
 use policy::Policy;
 use world::World;
-use infection::InfectionGenerator;
 
 use input::{self, SimParameters};
 use observer;
@@ -79,7 +79,8 @@ impl<'a> Simulation<'a> {
 			&config,
 			StdRng::seed_from_u64(master_rng.next_u64()),
 		)?));
-		let mut infection_generator = InfectionGenerator::new(&config, &parameters, StdRng::seed_from_u64(master_rng.next_u64()))?;
+		let mut infection_generator =
+			InfectionGenerator::new(&config, &parameters, StdRng::seed_from_u64(master_rng.next_u64()))?;
 
 		let (mut agents, agents_ordered) = Agent::generate_agents(
 			&config,
@@ -131,9 +132,12 @@ impl<'a> Simulation<'a> {
 		}
 
 		for agent in &mut self.agents {
-			agent
-				.borrow_mut()
-				.recieve_infections(&mut world, &mut self.infection_generator, day, &mut self.rng);
+			agent.borrow_mut().recieve_infections(
+				&mut world,
+				&mut self.infection_generator,
+				day,
+				&mut self.rng,
+			);
 		}
 
 		if let Some(gif) = &mut self.out_gif {
