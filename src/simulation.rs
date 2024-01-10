@@ -7,6 +7,7 @@ use family::{Family, FamilyGenerator};
 use fancy_output::Gif;
 use policy::Policy;
 use world::World;
+use infection::InfectionGenerator;
 
 use input::{self, SimParameters};
 use observer;
@@ -63,6 +64,7 @@ pub struct Simulation<'a> {
 	rng: StdRng,
 	config: SimConfig<'a>,
 	parameters: SimParameters,
+	infection_generator: InfectionGenerator,
 	policy: Policy,
 	out_gif: Option<Gif>,
 }
@@ -77,10 +79,12 @@ impl<'a> Simulation<'a> {
 			&config,
 			StdRng::seed_from_u64(master_rng.next_u64()),
 		)?));
+		let mut infection_generator = InfectionGenerator::new(&config, &parameters, StdRng::seed_from_u64(master_rng.next_u64()))?;
 
 		let (mut agents, agents_ordered) = Agent::generate_agents(
 			&config,
 			&mut world.borrow_mut(),
+			&mut infection_generator,
 			match config.family_generator {
 				FamilyGenerator::Normal => &Family::get_random_family,
 				FamilyGenerator::Huge => &Family::get_huge_family,
@@ -106,6 +110,7 @@ impl<'a> Simulation<'a> {
 			agents: agents,
 			config: config,
 			parameters: parameters,
+			infection_generator: infection_generator,
 			rng: master_rng,
 			policy: Policy {},
 			out_gif: opt_out_gif,
@@ -128,7 +133,7 @@ impl<'a> Simulation<'a> {
 		for agent in &mut self.agents {
 			agent
 				.borrow_mut()
-				.recieve_infections(&mut world, day, &mut self.rng);
+				.recieve_infections(&mut world, &mut self.infection_generator, day, &mut self.rng);
 		}
 
 		if let Some(gif) = &mut self.out_gif {

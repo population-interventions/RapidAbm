@@ -13,7 +13,30 @@ use simulation::{self, SimConfig};
 
 #[derive(Default, FromMap, Debug)]
 pub struct SimParameters {
-	pub(crate) incubation_period: f64,
+	pub(crate) incubation_days: f64,
+	pub(crate) incubation_infective_time_prop: f64,
+	pub(crate) infectious_days: f64,
+	pub(crate) asymptomatic_prop: f64,
+	pub(crate) asymptomatic_at_10: f64,
+	pub(crate) asymptomatic_at_90: f64,
+	pub(crate) asymptomatic_infectiousness: f64,
+	pub(crate) fatality_risk_at_10: f64,
+	pub(crate) fatality_risk_at_90: f64,
+	pub(crate) hosp_risk_at_10: f64,
+	pub(crate) hosp_risk_at_90: f64,
+	pub(crate) hosp_days: f64,
+	pub(crate) icu_hosp_risk: f64,
+	pub(crate) icu_days: f64,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct ParameterRow {
+	parameter: String,
+	mean: f64,
+	std: f64,
+	min: f64,
+	max: f64,
+	distribution: dist::DistType,
 }
 
 #[derive(Debug, Deserialize)]
@@ -42,16 +65,6 @@ pub struct WorkerDistribution {
 	pub workplace_school: f64,
 	pub workplace_work: f64,
 	pub workplace_gather: f64,
-}
-
-#[derive(Debug, Deserialize)]
-pub struct ParameterRow {
-	parameter: String,
-	mean: f64,
-	std: f64,
-	min: f64,
-	max: f64,
-	distribution: dist::DistType,
 }
 
 pub fn get_population_structure(file: &Path) -> Result<Vec<Cohort>, Box<dyn Error>> {

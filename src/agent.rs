@@ -3,7 +3,7 @@ use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
 use std::{cell::RefCell, error::Error, rc::Rc};
 
-use infection::Infection;
+use infection::{Infection, InfectionGenerator};
 use policy::Policy;
 use protection::Protection;
 use simulation::{self, SimConfig};
@@ -162,6 +162,7 @@ impl Agent {
 	pub fn generate_agents(
 		config: &SimConfig,
 		world: &mut World,
+		infection_generator: &mut InfectionGenerator,
 		get_random_family: &dyn Fn(&HomeType, &mut StdRng) -> Result<family::Family, Box<dyn Error>>,
 		rng: &mut StdRng,
 	) -> Result<(Vec<Rc<RefCell<Agent>>>, Vec<Rc<RefCell<Agent>>>), Box<dyn Error>> {
@@ -201,7 +202,7 @@ impl Agent {
 		let agents_ordered: Vec<Rc<RefCell<Agent>>> = agents.clone();
 		agents.shuffle(rng);
 		for agent in agents.iter().take(config.init_infections as usize) {
-			agent.borrow_mut().set_new_infection(world, None, 0);
+			agent.borrow_mut().set_new_infection(world, infection_generator, None, 0);
 		}
 
 		Ok((agents, agents_ordered))
@@ -210,10 +211,11 @@ impl Agent {
 	pub fn set_new_infection(
 		self: &mut Self,
 		world: &mut World,
+		infection_generator: &mut InfectionGenerator,
 		source: Option<Rc<RefCell<Agent>>>,
 		day: u32,
 	) {
-		self.infection = Some(Infection::new(source, day));
+		self.infection = Some(infection_generator.new_infection(source, &self, day));
 		world.update_infection_caches(self);
 	}
 
@@ -305,7 +307,7 @@ impl Agent {
 		infectors
 	}
 
-	pub fn recieve_infections(self: &mut Self, world: &mut World, day: u32, rng: &mut StdRng) {
+	pub fn recieve_infections(self: &mut Self, world: &mut World, infection_generator: &mut InfectionGenerator, day: u32, rng: &mut StdRng) {
 		if self.infection.is_some() {
 			return;
 		}
@@ -313,7 +315,7 @@ impl Agent {
 		let infectors = self.do_i_get_infected(world, day, rng);
 		if !infectors.is_empty() {
 			let infector = infectors.choose(rng);
-			self.set_new_infection(world, infector.cloned(), day);
+			self.set_new_infection(world, infection_generator, infector.cloned(), day);
 		}
 	}
 }
