@@ -26,28 +26,31 @@ extern crate structmap_derive;
 pub const MAX_AGE: i32 = 110;
 
 fn main() {
+	//env::set_var("RUST_BACKTRACE", "1");
+
 	match env::current_exe() {
 		Ok(exe_path) => println!("Path of this executable is: {}", exe_path.display()),
 		Err(e) => println!("failed to get current exe path: {e}"),
 	};
 
 	let test_conf = simulation::SimConfig {
-		world_width: 2000,
-		world_height: 2000,
+		world_width: 150,
+		world_height: 150,
 		family_generator: family::FamilyGenerator::Normal,
-		agent_count: 5_000,
-		agent_speed: 1.5,
+		agent_count: 20_000,
+		agent_speed: 10.5,
 		work_radius: 15.0,
-		gather_location_count: 150,
-		work_location_count: 150,
-		essential_location_count: 150,
-		school_location_count: 150,
-		init_infections: 1,
+		gather_location_count: 50,
+		work_location_count: 50,
+		essential_location_count: 50,
+		school_location_count: 50,
+		init_infections: 2_000,
 		seed: 32,
-		sim_days: 10,
+		sim_days: 60,
 		parameter_file: Box::new(Path::new("data/test/parameters.csv")),
 		population_file: Box::new(Path::new("data/test/pop.csv")),
 		workplace_matrix_file: Box::new(Path::new("data/test/workplace_matrix.csv")),
+		output_file: Some(Box::new(Path::new("output/daily_output.csv"))),
 		output_gif: false,
 		vaccine_period: 100.0,
 	};

@@ -4,6 +4,7 @@ use std::collections::{HashMap, HashSet};
 use std::{cell::RefCell, error::Error, rc::Rc};
 
 use infection::{Infection, InfectionGenerator};
+use observer::Observer;
 use policy::Policy;
 use protection::Protection;
 use simulation::{self, SimConfig};
@@ -204,7 +205,7 @@ impl Agent {
 		for agent in agents.iter().take(config.init_infections as usize) {
 			agent
 				.borrow_mut()
-				.set_new_infection(world, infection_generator, None, 0);
+				.set_new_infection(world, infection_generator, None, None, 0);
 		}
 
 		Ok((agents, agents_ordered))
@@ -215,29 +216,32 @@ impl Agent {
 		world: &mut World,
 		infection_generator: &mut InfectionGenerator,
 		source: Option<Rc<RefCell<Agent>>>,
+		opt_obs: Option<&mut Observer>,
 		day: u32,
 	) {
-		self.infection = Some(infection_generator.new_infection(source, &self, day));
+		self.infection = Some(infection_generator.new_infection(source, &self, opt_obs, day));
 		world.update_infection_caches(self);
 	}
 
-	pub fn progress_infection(self: &mut Self, world: &mut World) {
+	pub fn progress_infection(self: &mut Self, world: &mut World, observer: &mut Observer, rng: &mut StdRng) {
 		// It would be nice to have progress_disease return Option(Infection)
 		// in a nice way, rather than this hack.
 		let end_infection = if let Some(infection) = &mut self.infection {
-			!infection.progress_diease(1)
+			infection.progress_diease(self.home_id, world, observer, rng)
 		} else {
 			false
 		};
 
 		if end_infection {
 			self.previous_infection = None;
+			observer.recovery_event();
 			std::mem::swap(&mut self.infection, &mut self.previous_infection);
 			world.update_infection_caches(self);
 		}
 	}
 
 	pub fn update_move(self: &mut Self, world: &mut World, policy: &Policy, rng: &mut StdRng) {
+		// TODO, implement changing behaviour based on infection.status (tracked etc)
 		let new_location = if dist::with_probability(self.move_chance, rng) {
 			let move_to_patch = {
 				if dist::with_probability(policy.super_spread_chance(), rng) {
@@ -313,6 +317,7 @@ impl Agent {
 		self: &mut Self,
 		world: &mut World,
 		infection_generator: &mut InfectionGenerator,
+		opt_obs: Option<&mut Observer>,
 		day: u32,
 		rng: &mut StdRng,
 	) {
@@ -323,7 +328,7 @@ impl Agent {
 		let infectors = self.do_i_get_infected(world, day, rng);
 		if !infectors.is_empty() {
 			let infector = infectors.choose(rng);
-			self.set_new_infection(world, infection_generator, infector.cloned(), day);
+			self.set_new_infection(world, infection_generator, infector.cloned(), opt_obs, day);
 		}
 	}
 }

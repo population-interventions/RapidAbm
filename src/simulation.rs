@@ -6,6 +6,7 @@ use agent::Agent;
 use family::{Family, FamilyGenerator};
 use fancy_output::Gif;
 use infection::InfectionGenerator;
+use observer::Observer;
 use policy::Policy;
 use world::World;
 
@@ -29,6 +30,7 @@ pub struct SimConfig<'a> {
 	pub(crate) parameter_file: Box<&'a Path>,
 	pub(crate) population_file: Box<&'a Path>,
 	pub(crate) workplace_matrix_file: Box<&'a Path>,
+	pub(crate) output_file: Option<Box<&'a Path>>,
 	pub(crate) output_gif: bool,
 	pub(crate) vaccine_period: f64, // Temporary, how many days it takes to vaccinate everyone.
 }
@@ -52,6 +54,7 @@ impl<'a> Default for SimConfig<'a> {
 			parameter_file: Box::new(Path::new("data/test/parameters.csv")),
 			population_file: Box::new(Path::new("data/test/pop.csv")),
 			workplace_matrix_file: Box::new(Path::new("data/test/workplace_matrix.csv")),
+			output_file: None,
 			output_gif: false,
 			vaccine_period: 100.0,
 		}
@@ -60,6 +63,7 @@ impl<'a> Default for SimConfig<'a> {
 
 pub struct Simulation<'a> {
 	world: Rc<RefCell<World>>,
+	observer: Observer,
 	agents: Vec<Rc<RefCell<Agent>>>,
 	rng: StdRng,
 	config: SimConfig<'a>,
@@ -108,6 +112,7 @@ impl<'a> Simulation<'a> {
 
 		let mut state = Simulation {
 			world: world,
+			observer: Observer::new(&agents),
 			agents: agents,
 			config: config,
 			parameters: parameters,
@@ -125,16 +130,14 @@ impl<'a> Simulation<'a> {
 			let mut agent_mut = agent.borrow_mut();
 			agent_mut.update_move(&mut world, &self.policy, &mut self.rng);
 			agent_mut.update_vaccine(&day);
-		}
-
-		for agent in &mut self.agents {
-			agent.borrow_mut().progress_infection(&mut world);
+			agent_mut.progress_infection(&mut world, &mut self.observer, &mut self.rng);
 		}
 
 		for agent in &mut self.agents {
 			agent.borrow_mut().recieve_infections(
 				&mut world,
 				&mut self.infection_generator,
+				Some(&mut self.observer),
 				day,
 				&mut self.rng,
 			);
@@ -158,8 +161,9 @@ impl<'a> Simulation<'a> {
 		if let Some(gif) = &mut self.out_gif {
 			gif.add_frame(&self.agents);
 		}
-		let agent_states = observer::count_agent_states(&self.agents);
-		print!("{}, {}, {}\n", agent_states.0, agent_states.1, agent_states.2);
+		self.observer.update(day, &self.agents);
+		let observer_status = self.observer.get_current_status();
+		print!("{}, {}, {}\n", observer_status.cur_healthy, observer_status.cur_infected, observer_status.cur_recovered);
 		Ok(())
 	}
 
@@ -167,6 +171,7 @@ impl<'a> Simulation<'a> {
 		for day in 0..self.config.sim_days {
 			self.run_iteration(day)?;
 		}
+		self.observer.write_output(&self.config)?;
 		Ok(self)
 	}
 }
@@ -216,8 +221,8 @@ mod tests {
 		let mut state = Simulation::init_simulation(test_conf);
 		let state = state.unwrap().run_simulation().unwrap();
 
-		let agent_states = observer::count_agent_states(&state.agents);
-		more_asserts::assert_gt!(agent_states.0, 480);
+		let agent_states = observer::get_current_agent_states(&state.agents);
+		more_asserts::assert_gt!(agent_states.healthy, 480);
 	}
 
 	#[test]
@@ -240,9 +245,9 @@ mod tests {
 		let mut state = Simulation::init_simulation(test_conf);
 		let state = state.unwrap().run_simulation().unwrap();
 
-		let agent_states = observer::count_agent_states(&state.agents);
-		more_asserts::assert_lt!(agent_states.0, 20);
-		more_asserts::assert_gt!(agent_states.1, 300);
+		let agent_states = observer::get_current_agent_states(&state.agents);
+		more_asserts::assert_lt!(agent_states.healthy, 20);
+		more_asserts::assert_gt!(agent_states.infected, 300);
 	}
 
 	#[test]
@@ -265,9 +270,9 @@ mod tests {
 		let mut state = Simulation::init_simulation(test_conf);
 		let state = state.unwrap().run_simulation().unwrap();
 
-		let agent_states = observer::count_agent_states(&state.agents);
-		more_asserts::assert_lt!(agent_states.0, 20);
-		more_asserts::assert_lt!(agent_states.1, 300);
+		let agent_states = observer::get_current_agent_states(&state.agents);
+		more_asserts::assert_lt!(agent_states.healthy, 20);
+		more_asserts::assert_lt!(agent_states.infected, 300);
 	}
 
 	#[test]
@@ -284,7 +289,7 @@ mod tests {
 		let mut state = Simulation::init_simulation(test_conf);
 		let state = state.unwrap().run_simulation().unwrap();
 
-		let agent_states = observer::count_agent_states(&state.agents);
-		assert!(agent_states.0 > 240 && agent_states.0 < 260);
+		let agent_states = observer::get_current_agent_states(&state.agents);
+		assert!(agent_states.healthy > 240 && agent_states.healthy < 260);
 	}
 }
