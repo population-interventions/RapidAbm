@@ -12,6 +12,7 @@ impl Protection {
 			start_day: day,
 			start_immunity: dist::pr_to_ln_odds(0.9),
 			wane_per_day: 0.02,
+			// TODO, add more effects, such as reduced infectivity and infection duration.
 		}
 	}
 

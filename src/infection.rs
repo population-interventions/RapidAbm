@@ -78,7 +78,8 @@ impl InfectionSelector {
 		let parameters = input::read_disease_files_table(&config, &mut rng)?;
 		let mut disease_list = Vec::new();
 		for (id, parameter) in parameters.iter().enumerate() {
-			disease_list.push(InfectionType::new(parameter, config, id as u32, &mut rng)?)
+			disease_list.push(InfectionType::new(parameter, config, id as u32, &mut rng)?);
+			// TODO, subsquent diseases should be based on the initial one
 		}
 		let infection_selector = InfectionSelector {
 			disease_list: disease_list,
@@ -155,15 +156,15 @@ impl InfectionType {
 			infection_duration: infection_duration,
 			peak_strength: config.infectivity_mult,
 			hosp_admit_day: f64::floor(infection_duration * 0.5) as u32, // TODO, read these from config or parameters
-			fatality_day: f64::floor(infection_duration * 0.8) as u32, // TODO, read these from config or parameters
-			track_attempts: 3,  // TODO, read these from config or parameters
-			track_chance: 0.8,  // TODO, read these from config or parameters
-			asymptomatic_track_mult: 0.5, // TODO, read these from config or parameters
-			notice_chance: 0.2, // TODO, read these from config or parameters
-			asymptomatic_notice_mult: 0.5, // TODO, read these from config or parameters
-			notice_day: 9,      // TODO, read these from config or parameters
-			track_from_notice_chance: 0.5, // TODO, read these from config or parameters
-			hosp_duration: 10,  // TODO, read these from config or parameters
+			fatality_day: f64::floor(infection_duration * 0.8) as u32,   // TODO, read these from config or parameters
+			track_attempts: 3,                                           // TODO, read these from config or parameters
+			track_chance: 0.8,                                           // TODO, read these from config or parameters
+			asymptomatic_track_mult: 0.5,                                // TODO, read these from config or parameters
+			notice_chance: 0.2,                                          // TODO, read these from config or parameters
+			asymptomatic_notice_mult: 0.5,                               // TODO, read these from config or parameters
+			notice_day: 9,                                               // TODO, read these from config or parameters
+			track_from_notice_chance: 0.5,                               // TODO, read these from config or parameters
+			hosp_duration: 10,                                           // TODO, read these from config or parameters
 			asymptomatic_chance: InfectionType::generate_outcome_age_cache(
 				parameters.asymptomatic_prop,
 				parameters.asymptomatic_at_10,
@@ -196,6 +197,7 @@ impl InfectionType {
 		day: u32,
 		rng: &mut StdRng,
 	) -> Infection {
+		// TODO, Take reciever vaccination into account.
 		let is_symptomatic =
 			dist::with_probability(self.asymptomatic_chance[reciever.person_type.age as usize], rng);
 		if let Some(observer) = opt_obs {
@@ -365,6 +367,7 @@ impl Infection {
 		if days <= self.non_infectious_period || days >= self.max_infect_days {
 			return 0.0;
 		}
+		// TODO, infectivity can be multiplied by isolation behaviour as well.
 		if self.status >= InfectStatus::Hospitalised {
 			return 0.0;
 		}
