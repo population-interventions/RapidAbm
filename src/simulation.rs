@@ -6,12 +6,12 @@ use std::{cell::RefCell, default::Default, error::Error, path::PathBuf, rc::Rc};
 use agent::Agent;
 use family::Family;
 use fancy_output::Gif;
-use infection::InfectionGenerator;
+use infection::InfectionSelector;
 use observer::Observer;
 use policy::Policy;
 use world::World;
 
-use input::{self, SimParameters};
+use input;
 use observer;
 
 #[derive(PartialEq, Debug, Clone, Deserialize)]
@@ -35,7 +35,7 @@ pub struct SimConfig {
 	pub(crate) work_radius: f64,
 	pub(crate) seed: u64,
 	pub(crate) sim_days: u32,
-	pub(crate) parameter_file: Box<PathBuf>,
+	pub(crate) disease_files: Vec<Box<PathBuf>>,
 	pub(crate) population_file: Box<PathBuf>,
 	pub(crate) workplace_matrix_file: Box<PathBuf>,
 	pub(crate) output_file: Option<Box<PathBuf>>,
@@ -59,7 +59,7 @@ impl Default for SimConfig {
 			init_infections: 1,
 			seed: 32,
 			sim_days: 30,
-			parameter_file: Box::new(PathBuf::from("data/test/parameters.csv")),
+			disease_files: vec![Box::new(PathBuf::from("data/test/disease_parameters.csv"))],
 			population_file: Box::new(PathBuf::from("data/test/pop.csv")),
 			workplace_matrix_file: Box::new(PathBuf::from("data/test/workplace_matrix.csv")),
 			output_file: None,
@@ -75,8 +75,7 @@ pub struct Simulation {
 	agents: Vec<Rc<RefCell<Agent>>>,
 	rng: StdRng,
 	config: SimConfig,
-	parameters: SimParameters,
-	infection_generator: InfectionGenerator,
+	infection_selector: InfectionSelector,
 	policy: Policy,
 	out_gif: Option<Gif>,
 }
@@ -84,20 +83,20 @@ pub struct Simulation {
 impl Simulation {
 	pub fn init_simulation(config: SimConfig) -> Result<Simulation, Box<dyn Error>> {
 		let mut master_rng = StdRng::seed_from_u64(config.seed);
-		let parameters = input::read_parameters_table(&config, &mut master_rng)?;
 		//print!("{:?}\n", parameters);
 
 		let world = Rc::new(RefCell::new(World::init_world(
 			&config,
 			StdRng::seed_from_u64(master_rng.next_u64()),
 		)?));
-		let mut infection_generator =
-			InfectionGenerator::new(&config, &parameters, StdRng::seed_from_u64(master_rng.next_u64()))?;
+
+		let mut infection_selector =
+		InfectionSelector::new(&config, StdRng::seed_from_u64(master_rng.next_u64()))?;
 
 		let (mut agents, agents_ordered) = Agent::generate_agents(
 			&config,
 			&mut world.borrow_mut(),
-			&mut infection_generator,
+			&mut infection_selector,
 			match config.family_generator {
 				FamilyGenerator::Normal => &Family::get_random_family,
 				FamilyGenerator::Huge => &Family::get_huge_family,
@@ -123,8 +122,7 @@ impl Simulation {
 			observer: Observer::new(&agents),
 			agents: agents,
 			config: config,
-			parameters: parameters,
-			infection_generator: infection_generator,
+			infection_selector: infection_selector,
 			rng: master_rng,
 			policy: Policy {},
 			out_gif: opt_out_gif,
@@ -144,7 +142,7 @@ impl Simulation {
 		for agent in &mut self.agents {
 			agent.borrow_mut().recieve_infections(
 				&mut world,
-				&mut self.infection_generator,
+				&mut self.infection_selector,
 				Some(&mut self.observer),
 				day,
 				&mut self.rng,
@@ -154,17 +152,6 @@ impl Simulation {
 		if let Some(gif) = &mut self.out_gif {
 			gif.add_frame(&self.agents);
 		}
-
-		//for agent in &mut self.agents {
-		//	agent
-		//		.borrow_mut()
-		//		.move_home(&mut world, &self.policy, &mut self.rng);
-		//}
-		//for agent in &mut self.agents {
-		//	agent
-		//		.borrow_mut()
-		//		.recieve_infections(&mut world, day, &mut self.rng);
-		//}
 
 		if let Some(gif) = &mut self.out_gif {
 			gif.add_frame(&self.agents);

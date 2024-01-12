@@ -26,7 +26,7 @@ mod tests {
 	use more_asserts;
 
 	#[test]
-	fn not_enough_housing_space() {
+	fn default_protection_test() {
 		let prot = Protection::new(0);
 		assert_eq!(prot.get_immunity(0), 0.9);
 	}

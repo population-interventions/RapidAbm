@@ -17,12 +17,14 @@ pub struct DayData {
 	pub cur_infected: u32,
 	pub cur_symptomatic: u32,
 	pub cur_recovered: u32,
+	pub cur_noticed: u32,
 	pub cur_tracked: u32,
 	pub cur_hosp: u32,
 	pub cur_icu: u32,
 	pub new_infected: u32,
 	pub new_symptomatic: u32,
 	pub new_recovered: u32,
+	pub new_noticed: u32,
 	pub new_tracked: u32,
 	pub new_hosp: u32,
 	pub new_icu: u32,
@@ -42,6 +44,7 @@ pub struct CurData {
 	pub infected: u32,
 	pub symptomatic: u32,
 	pub recovered: u32,
+	pub noticed: u32,
 	pub tracked: u32,
 	pub hosp: u32,
 	pub icu: u32,
@@ -110,7 +113,7 @@ pub fn get_current_agent_states(agents: &Vec<Rc<RefCell<Agent>>>) -> CurData {
 	for agent in agents.iter() {
 		if let Some(infection) = &agent.borrow().infection {
 			data.infected += 1;
-			if infection.asymptomatic_mult.is_none() {
+			if infection.is_symptomatic {
 				data.symptomatic += 1;
 			}
 			if infection.status >= InfectStatus::Tracked {
@@ -160,20 +163,32 @@ impl Observer {
 	) {
 		// There must be a nicer way to do this...
 		match new_status {
-			InfectStatus::Tracked => self.events_today.new_tracked += 1,
+			InfectStatus::Noticed => self.events_today.new_noticed += 1,
+			InfectStatus::Tracked => {
+				self.events_today.new_tracked += 1;
+				if old_status < &InfectStatus::Noticed {
+					self.events_today.new_noticed += 1;
+				}
+			}
 			InfectStatus::Hospitalised => {
 				self.events_today.new_hosp += 1;
+				if old_status < &InfectStatus::Noticed {
+					self.events_today.new_noticed += 1;
+				}
 				if old_status < &InfectStatus::Tracked {
-					self.events_today.new_tracked += 1
+					self.events_today.new_tracked += 1;
 				}
 			}
 			InfectStatus::Icu => {
 				self.events_today.new_icu += 1;
-				if old_status < &InfectStatus::Hospitalised {
-					self.events_today.new_hosp += 1
+				if old_status < &InfectStatus::Noticed {
+					self.events_today.new_noticed += 1;
 				}
 				if old_status < &InfectStatus::Tracked {
-					self.events_today.new_tracked += 1
+					self.events_today.new_tracked += 1;
+				}
+				if old_status < &InfectStatus::Hospitalised {
+					self.events_today.new_hosp += 1;
 				}
 			}
 			InfectStatus::Unknown => panic!(), // Status cannot be updated to unknown.

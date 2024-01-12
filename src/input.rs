@@ -13,7 +13,7 @@ use dist;
 use simulation::{self, SimConfig};
 
 #[derive(Default, FromMap, Debug, Deserialize)]
-pub struct SimParameters {
+pub struct DiseaseParameters {
 	pub(crate) incubation_days: f64,
 	pub(crate) incubation_infective_time_prop: f64,
 	pub(crate) infectious_days: f64,
@@ -28,6 +28,8 @@ pub struct SimParameters {
 	pub(crate) hosp_days: f64,
 	pub(crate) icu_hosp_risk: f64,
 	pub(crate) icu_days: f64,
+	pub(crate) incursion_day: f64,
+	pub(crate) replacement_chance: f64,
 }
 
 #[derive(Debug, Deserialize)]
@@ -92,6 +94,12 @@ pub fn read_model_spec(model_name: String) -> Result<simulation::SimConfig, Box<
 	let file = std::fs::File::open(path)?;
 	let reader = std::io::BufReader::new(file);
 	let raw_config: serde_json::Value = serde_json::from_reader(reader)?;
+
+	let mut disease_files = Vec::new();
+	for value in serde_json::from_value::<Vec::<String>>(raw_config["disease_parameters"].clone())?.iter() {
+		disease_files.push(Box::new(PathBuf::from(value)));
+	}
+
 	let mut config = simulation::SimConfig {
 		world_width: serde_json::from_value(raw_config["world_width"].clone()).unwrap(),
 		world_height: serde_json::from_value(raw_config["world_height"].clone()).unwrap(),
@@ -107,13 +115,14 @@ pub fn read_model_spec(model_name: String) -> Result<simulation::SimConfig, Box<
 		init_infections: serde_json::from_value(raw_config["init_infections"].clone()).unwrap(),
 		seed: serde_json::from_value(raw_config["seed"].clone()).unwrap(),
 		sim_days: serde_json::from_value(raw_config["sim_days"].clone()).unwrap(),
-		parameter_file: value_to_path(raw_config["parameter_file"].clone())?,
+		disease_files: disease_files,
 		population_file: value_to_path(raw_config["population_file"].clone())?,
 		workplace_matrix_file: value_to_path(raw_config["workplace_matrix_file"].clone())?,
 		output_file: value_to_path_option(raw_config["output_file"].clone()),
 		output_gif: serde_json::from_value(raw_config["output_gif"].clone()).unwrap(),
 		vaccine_period: serde_json::from_value(raw_config["vaccine_period"].clone()).unwrap(),
 	};
+
 	Ok(config)
 }
 
@@ -140,25 +149,29 @@ pub fn get_workplace_matrix(
 	Ok(map)
 }
 
-pub fn read_parameters_table(
+pub fn read_disease_files_table(
 	config: &simulation::SimConfig,
 	rng: &mut StdRng,
-) -> Result<SimParameters, Box<dyn Error>> {
-	let mut rdr = csv::Reader::from_path(&*config.parameter_file);
-	let mut map = structmap::GenericMap::new();
-	for result in rdr?.deserialize() {
-		let record: ParameterRow = result?;
-		map.insert(
-			record.parameter,
-			structmap::value::Value::new(dist::draw_generic(
-				&record.distribution,
-				record.mean,
-				record.std,
-				record.min,
-				record.max,
-				rng,
-			)),
-		);
+) -> Result<Vec<DiseaseParameters>, Box<dyn Error>> {
+	let mut disease_list = Vec::new();
+	for path in config.disease_files.iter() {
+		let mut rdr = csv::Reader::from_path(path.as_path());
+		let mut map = structmap::GenericMap::new();
+		for result in rdr?.deserialize() {
+			let record: ParameterRow = result?;
+			map.insert(
+				record.parameter,
+				structmap::value::Value::new(dist::draw_generic(
+					&record.distribution,
+					record.mean,
+					record.std,
+					record.min,
+					record.max,
+					rng,
+				)),
+			);
+		}
+		disease_list.push(DiseaseParameters::from_genericmap(map));
 	}
-	Ok(SimParameters::from_genericmap(map))
+	Ok(disease_list)
 }

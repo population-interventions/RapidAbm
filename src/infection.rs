@@ -3,7 +3,8 @@ use std::{cell::Ref, cell::RefCell, convert::AsRef, error::Error, ops::RangeBoun
 
 use agent::Agent;
 use dist;
-use input::SimParameters;
+use input;
+use input::DiseaseParameters;
 use observer::Observer;
 use protection::Protection;
 use simulation::SimConfig;
@@ -14,6 +15,7 @@ use crate::MAX_AGE;
 #[derive(PartialEq, Eq, PartialOrd, Ord, Clone)]
 pub enum InfectStatus {
 	Unknown,
+	Noticed,
 	Tracked,
 	Hospitalised,
 	Icu,
@@ -23,41 +25,87 @@ pub struct Infection {
 	pub non_infectious_period: f64,
 	pub peak_strength: f64,
 	pub peak_day: f64,
-	pub max_days: f64,
+	// If someone is hospitalised or dies then they can be "infected" for longer than they are infectious
+	pub max_days: u32,
+	pub max_infect_days: f64,
 	pub days: u32,
 	pub status: InfectStatus,
 	pub track_attempts_remaining: u32,
 	pub track_chance: f64,
-	pub asymptomatic_mult: Option<f64>,
-	pub self_track_day: Option<u32>,
+	pub is_symptomatic: bool,
+	pub notice_day: Option<u32>,
+	pub notice_tracks: bool,
 	pub hosp_day: Option<u32>,
 	pub icu_day: Option<u32>,
 	pub fatality_day: Option<u32>,
 	pub source: Option<Rc<RefCell<Agent>>>,
 	pub post_immunity: Protection,
+	disease_type_id: u32,
 }
 
-pub struct InfectionGenerator {
+pub struct InfectionType {
 	non_infectious_period: f64,
 	peak_day: f64,
 	infection_duration: f64,
 	peak_strength: f64,
 	hosp_admit_day: u32,
+	hosp_duration: u32,
 	fatality_day: u32,
 	track_attempts: u32,
 	track_chance: f64,
 	asymptomatic_track_mult: f64,
-	self_track_chance: f64,
-	self_track_day: u32,
+	notice_chance: f64,
+	asymptomatic_notice_mult: f64,
+	notice_day: u32,
+	track_from_notice_chance: f64,
 	asymptomatic_chance: [f64; MAX_AGE as usize],
 	hosp_chance: [f64; MAX_AGE as usize],
 	fataly_chance: [f64; MAX_AGE as usize],
 	icu_given_hosp_chance: f64,
 	asymptomatic_infectiousness: f64,
+	disease_type_id: u32,
+}
+
+pub struct InfectionSelector {
+	disease_list: Vec<InfectionType>,
 	rng: StdRng,
 }
 
-impl InfectionGenerator {
+impl InfectionSelector {
+	pub fn new(
+		config: &SimConfig,
+		mut rng: StdRng,
+	) -> Result<InfectionSelector, Box<dyn Error>> {
+		let parameters = input::read_disease_files_table(&config, &mut rng)?;
+		let mut disease_list = Vec::new();
+		for (id, parameter) in parameters.iter().enumerate() {
+			disease_list.push(InfectionType::new(parameter, id as u32, &mut rng)?)
+		}
+		let infection_selector = InfectionSelector {
+			disease_list: disease_list,
+			rng: rng,
+		};
+		Ok(infection_selector)
+	}
+
+	pub fn new_infection(
+		self: &mut Self,
+		source: Option<Rc<RefCell<Agent>>>,
+		reciever: &Agent,
+		opt_obs: Option<&mut Observer>,
+		day: u32,
+	) -> Infection {
+		self.disease_list.first().unwrap().new_infection(
+			source,
+			reciever,
+			opt_obs,
+			day,
+			&mut self.rng,
+		)
+	}
+}
+
+impl InfectionType {
 	fn generate_outcome_age_cache(base: f64, at_10: f64, at_90: f64) -> [f64; MAX_AGE as usize] {
 		let at_10_ln_odds = dist::pr_to_ln_odds(base * at_10);
 		let at_90_ln_odds = dist::pr_to_ln_odds(base * at_90);
@@ -74,15 +122,15 @@ impl InfectionGenerator {
 	}
 
 	pub fn new(
-		config: &SimConfig,
-		parameters: &SimParameters,
-		rng: StdRng,
-	) -> Result<InfectionGenerator, Box<dyn Error>> {
+		parameters: &DiseaseParameters,
+		disease_type_id: u32,
+		rng: &mut StdRng
+	) -> Result<InfectionType, Box<dyn Error>> {
 		let infection_duration = parameters.incubation_days + parameters.infectious_days;
 		let peak_day = parameters.incubation_days;
 		let non_infectious_period = parameters.incubation_days * parameters.incubation_infective_time_prop;
 
-		let mut gen = InfectionGenerator {
+		let mut gen = InfectionType {
 			non_infectious_period: non_infectious_period,
 			peak_day: peak_day,
 			infection_duration: infection_duration,
@@ -92,73 +140,74 @@ impl InfectionGenerator {
 			track_attempts: 3,  // TODO, read these from config or parameters
 			track_chance: 0.8,  // TODO, read these from config or parameters
 			asymptomatic_track_mult: 0.5, // TODO, read these from config or parameters
-			self_track_chance: 0.2, // TODO, read these from config or parameters
-			self_track_day: 9,  // TODO, read these from config or parameters
-			asymptomatic_chance: InfectionGenerator::generate_outcome_age_cache(
+			notice_chance: 0.2, // TODO, read these from config or parameters
+			asymptomatic_notice_mult: 0.5, // TODO, read these from config or parameters
+			notice_day: 9,      // TODO, read these from config or parameters
+			track_from_notice_chance: 0.5, // TODO, read these from config or parameters
+			hosp_duration: 10,  // TODO, read these from config or parameters
+			asymptomatic_chance: InfectionType::generate_outcome_age_cache(
 				parameters.asymptomatic_prop,
 				parameters.asymptomatic_at_10,
 				parameters.asymptomatic_at_90,
 			),
-			hosp_chance: InfectionGenerator::generate_outcome_age_cache(
+			hosp_chance: InfectionType::generate_outcome_age_cache(
 				1.0,
 				parameters.hosp_risk_at_10,
 				parameters.hosp_risk_at_90,
 			),
-			fataly_chance: InfectionGenerator::generate_outcome_age_cache(
+			fataly_chance: InfectionType::generate_outcome_age_cache(
 				1.0,
 				parameters.fatality_risk_at_10,
 				parameters.fatality_risk_at_90,
 			),
 			icu_given_hosp_chance: parameters.icu_hosp_risk,
 			asymptomatic_infectiousness: parameters.asymptomatic_infectiousness,
-			rng: rng,
+			disease_type_id: disease_type_id,
 		};
 		Ok(gen)
 	}
-
+	
 	pub fn new_infection(
-		self: &mut Self,
+		self: &Self,
 		source: Option<Rc<RefCell<Agent>>>,
 		reciever: &Agent,
 		opt_obs: Option<&mut Observer>,
 		day: u32,
+		rng: &mut StdRng,
 	) -> Infection {
-		let asymptomatic_mult = if dist::with_probability(
+		let is_symptomatic = dist::with_probability(
 			self.asymptomatic_chance[reciever.person_type.age as usize],
-			&mut self.rng,
-		) {
-			Some(self.asymptomatic_infectiousness)
-		} else {
-			None
-		};
-
+			rng,
+		);
 		if let Some(observer) = opt_obs {
-			observer.infection_event(asymptomatic_mult.is_none());
+			observer.infection_event(is_symptomatic);
 		}
 
 		let mut peak_strength = self.peak_strength;
 		let mut track_chance = self.track_chance;
-		if asymptomatic_mult.is_none() {
+		let mut notice_chance = self.notice_chance;
+		if !is_symptomatic {
 			peak_strength *= self.asymptomatic_infectiousness;
 			track_chance *= self.asymptomatic_track_mult;
+			notice_chance *= self.asymptomatic_notice_mult;
 		}
+		let notice_tracks = dist::with_probability(self.track_from_notice_chance, rng);
 
-		let self_track_day =
-			if asymptomatic_mult.is_none() && dist::with_probability(self.self_track_chance, &mut self.rng) {
-				Some(self.self_track_day)
-			} else {
-				None
-			};
+		let notice_day = if dist::with_probability(notice_chance, rng) {
+			Some(self.notice_day)
+		} else {
+			None
+		};
 
 		let hosp_day =
-			if dist::with_probability(self.hosp_chance[reciever.person_type.age as usize], &mut self.rng) {
+			if dist::with_probability(self.hosp_chance[reciever.person_type.age as usize], rng) {
 				Some(self.hosp_admit_day)
 			} else {
 				None
 			};
 
 		let icu_day =
-			if hosp_day.is_some() && dist::with_probability(self.icu_given_hosp_chance, &mut self.rng) {
+			if hosp_day.is_some() && dist::with_probability(self.icu_given_hosp_chance, rng) {
 				Some(self.hosp_admit_day)
 			} else {
 				None
@@ -166,29 +215,38 @@ impl InfectionGenerator {
 
 		let fatality_day = if dist::with_probability(
 			self.fataly_chance[reciever.person_type.age as usize],
-			&mut self.rng,
+			rng,
 		) {
 			Some(self.fatality_day)
 		} else {
 			None
 		};
 
+		let max_days = if let Some(hosp) = hosp_day {
+			hosp + self.hosp_duration
+		} else {
+			self.infection_duration as u32
+		};
+
 		Infection {
 			non_infectious_period: self.non_infectious_period,
 			peak_strength: peak_strength,
 			peak_day: self.peak_day,
-			max_days: self.infection_duration,
+			max_days: max_days,
+			max_infect_days: self.infection_duration,
 			days: 0,
 			status: InfectStatus::Unknown,
 			track_attempts_remaining: self.track_attempts,
+			is_symptomatic: is_symptomatic,
 			track_chance: track_chance,
-			self_track_day: self_track_day,
-			asymptomatic_mult: asymptomatic_mult,
+			notice_day: notice_day,
+			notice_tracks: notice_tracks,
 			hosp_day: hosp_day,
 			icu_day: icu_day,
 			fatality_day: fatality_day,
 			source: source,
 			post_immunity: Protection::new(day),
+			disease_type_id: self.disease_type_id,
 		}
 	}
 }
@@ -202,7 +260,7 @@ impl Infection {
 		rng: &mut StdRng,
 	) -> bool {
 		self.days += 1;
-		if f64::from(self.days) >= self.max_days {
+		if self.days > self.max_days {
 			return true;
 		}
 		let old_status = self.status.clone();
@@ -223,10 +281,14 @@ impl Infection {
 				}
 			}
 		}
-		if self.status < InfectStatus::Tracked {
-			if let Some(self_track_day) = self.self_track_day {
-				if self_track_day <= self.days {
-					self.status = InfectStatus::Tracked;
+		if self.status < InfectStatus::Noticed {
+			if let Some(notice_day) = self.notice_day {
+				if notice_day <= self.days {
+					if self.notice_tracks {
+						self.status = InfectStatus::Tracked;
+					} else {
+						self.status = InfectStatus::Noticed;
+					}
 				}
 			}
 		}
@@ -285,16 +347,15 @@ impl Infection {
 
 	pub fn get_infectivity(self: &Self, agent: &Agent, day: u32) -> f64 {
 		let days = f64::from(self.days);
-		if days < self.non_infectious_period {
+		if days <= self.non_infectious_period || days >= self.max_infect_days {
 			return 0.0;
 		}
 
 		let mut strength = self.peak_strength
-			* self.asymptomatic_mult.unwrap_or(1.0)
 			* if days < self.peak_day {
 				1.0 - (days - self.non_infectious_period) / (self.peak_day - self.non_infectious_period)
 			} else {
-				(days - self.peak_day) / (self.max_days - self.peak_day)
+				(days - self.peak_day) / (self.max_infect_days - self.peak_day)
 			};
 		if let Some(prev_infection) = &agent.previous_infection {
 			strength *= 1.0 - prev_infection.post_immunity.get_immunity(day);

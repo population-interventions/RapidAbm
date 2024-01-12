@@ -12,7 +12,9 @@
 	"init_infections" : 2000,
 	"seed" : 32,
 	"sim_days" : 60,
-	"parameter_file" : "data/test/parameters.csv",
+	"disease_parameters" : [
+		"data/test/disease_parameters.csv"
+	],
 	"population_file" : "data/test/pop.csv",
 	"workplace_matrix_file" : "data/test/workplace_matrix.csv",
 	"output_file" : "output/daily_output.csv",

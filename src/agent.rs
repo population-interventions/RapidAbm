@@ -3,7 +3,7 @@ use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
 use std::{cell::RefCell, error::Error, rc::Rc};
 
-use infection::{Infection, InfectionGenerator};
+use infection::{Infection, InfectionSelector};
 use observer::Observer;
 use policy::Policy;
 use protection::Protection;
@@ -163,7 +163,7 @@ impl Agent {
 	pub fn generate_agents(
 		config: &SimConfig,
 		world: &mut World,
-		infection_generator: &mut InfectionGenerator,
+		infection_selector: &mut InfectionSelector,
 		get_random_family: &dyn Fn(&HomeType, &mut StdRng) -> Result<family::Family, Box<dyn Error>>,
 		rng: &mut StdRng,
 	) -> Result<(Vec<Rc<RefCell<Agent>>>, Vec<Rc<RefCell<Agent>>>), Box<dyn Error>> {
@@ -205,7 +205,7 @@ impl Agent {
 		for agent in agents.iter().take(config.init_infections as usize) {
 			agent
 				.borrow_mut()
-				.set_new_infection(world, infection_generator, None, None, 0);
+				.set_new_infection(world, infection_selector, None, None, 0);
 		}
 
 		Ok((agents, agents_ordered))
@@ -214,12 +214,12 @@ impl Agent {
 	pub fn set_new_infection(
 		self: &mut Self,
 		world: &mut World,
-		infection_generator: &mut InfectionGenerator,
+		infection_selector: &mut InfectionSelector,
 		source: Option<Rc<RefCell<Agent>>>,
 		opt_obs: Option<&mut Observer>,
 		day: u32,
 	) {
-		self.infection = Some(infection_generator.new_infection(source, &self, opt_obs, day));
+		self.infection = Some(infection_selector.new_infection(source, &self, opt_obs, day));
 		world.update_infection_caches(self);
 	}
 
@@ -316,7 +316,7 @@ impl Agent {
 	pub fn recieve_infections(
 		self: &mut Self,
 		world: &mut World,
-		infection_generator: &mut InfectionGenerator,
+		infection_selector: &mut InfectionSelector,
 		opt_obs: Option<&mut Observer>,
 		day: u32,
 		rng: &mut StdRng,
@@ -328,7 +328,7 @@ impl Agent {
 		let infectors = self.do_i_get_infected(world, day, rng);
 		if !infectors.is_empty() {
 			let infector = infectors.choose(rng);
-			self.set_new_infection(world, infection_generator, infector.cloned(), opt_obs, day);
+			self.set_new_infection(world, infection_selector, infector.cloned(), opt_obs, day);
 		}
 	}
 }

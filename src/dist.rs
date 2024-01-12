@@ -15,6 +15,7 @@ pub enum DistType {
 	Uniform,
 	LogUniform,
 	LogOddsUniform,
+	Fixed,
 }
 
 impl fmt::Display for UncertaintySpecifiationError {
@@ -175,6 +176,7 @@ pub fn draw_generic(
 		DistType::Uniform => draw_uniform(lower, upper, rng),
 		DistType::LogUniform => draw_log_uniform(lower, upper, rng),
 		DistType::LogOddsUniform => odds_to_pr(draw_log_uniform(lower, upper, rng)),
+		DistType::Fixed => mean,
 	}
 }
 
