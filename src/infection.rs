@@ -63,6 +63,8 @@ pub struct InfectionType {
 	fataly_chance: [f64; MAX_AGE as usize],
 	icu_given_hosp_chance: f64,
 	asymptomatic_infectiousness: f64,
+	incursion_day: f64,
+	replacement_chance: f64,
 	disease_type_id: u32,
 }
 
@@ -72,10 +74,7 @@ pub struct InfectionSelector {
 }
 
 impl InfectionSelector {
-	pub fn new(
-		config: &SimConfig,
-		mut rng: StdRng,
-	) -> Result<InfectionSelector, Box<dyn Error>> {
+	pub fn new(config: &SimConfig, mut rng: StdRng) -> Result<InfectionSelector, Box<dyn Error>> {
 		let parameters = input::read_disease_files_table(&config, &mut rng)?;
 		let mut disease_list = Vec::new();
 		for (id, parameter) in parameters.iter().enumerate() {
@@ -95,7 +94,26 @@ impl InfectionSelector {
 		opt_obs: Option<&mut Observer>,
 		day: u32,
 	) -> Infection {
-		self.disease_list.first().unwrap().new_infection(
+		let mut disease_type_id = if let Some(source_agent) = &source {
+			if let Some(source_infection) = &source_agent.borrow().infection {
+				source_infection.disease_type_id
+			} else {
+				0
+			}
+		} else {
+			0
+		};
+		if disease_type_id + 1 < self.disease_list.len() as u32 {
+			if f64::from(day) >= self.disease_list[(disease_type_id + 1) as usize].incursion_day {
+				if dist::with_probability(
+					self.disease_list[(disease_type_id + 1) as usize].replacement_chance,
+					&mut self.rng,
+				) {
+					disease_type_id += 1;
+				}
+			}
+		}
+		self.disease_list[disease_type_id as usize].new_infection(
 			source,
 			reciever,
 			opt_obs,
@@ -124,7 +142,7 @@ impl InfectionType {
 	pub fn new(
 		parameters: &DiseaseParameters,
 		disease_type_id: u32,
-		rng: &mut StdRng
+		rng: &mut StdRng,
 	) -> Result<InfectionType, Box<dyn Error>> {
 		let infection_duration = parameters.incubation_days + parameters.infectious_days;
 		let peak_day = parameters.incubation_days;
@@ -162,11 +180,13 @@ impl InfectionType {
 			),
 			icu_given_hosp_chance: parameters.icu_hosp_risk,
 			asymptomatic_infectiousness: parameters.asymptomatic_infectiousness,
+			incursion_day: parameters.incursion_day,
+			replacement_chance: parameters.replacement_chance,
 			disease_type_id: disease_type_id,
 		};
 		Ok(gen)
 	}
-	
+
 	pub fn new_infection(
 		self: &Self,
 		source: Option<Rc<RefCell<Agent>>>,
@@ -175,10 +195,8 @@ impl InfectionType {
 		day: u32,
 		rng: &mut StdRng,
 	) -> Infection {
-		let is_symptomatic = dist::with_probability(
-			self.asymptomatic_chance[reciever.person_type.age as usize],
-			rng,
-		);
+		let is_symptomatic =
+			dist::with_probability(self.asymptomatic_chance[reciever.person_type.age as usize], rng);
 		if let Some(observer) = opt_obs {
 			observer.infection_event(is_symptomatic);
 		}
@@ -199,28 +217,24 @@ impl InfectionType {
 			None
 		};
 
-		let hosp_day =
-			if dist::with_probability(self.hosp_chance[reciever.person_type.age as usize], rng) {
-				Some(self.hosp_admit_day)
-			} else {
-				None
-			};
-
-		let icu_day =
-			if hosp_day.is_some() && dist::with_probability(self.icu_given_hosp_chance, rng) {
-				Some(self.hosp_admit_day)
-			} else {
-				None
-			};
-
-		let fatality_day = if dist::with_probability(
-			self.fataly_chance[reciever.person_type.age as usize],
-			rng,
-		) {
-			Some(self.fatality_day)
+		let hosp_day = if dist::with_probability(self.hosp_chance[reciever.person_type.age as usize], rng) {
+			Some(self.hosp_admit_day)
 		} else {
 			None
 		};
+
+		let icu_day = if hosp_day.is_some() && dist::with_probability(self.icu_given_hosp_chance, rng) {
+			Some(self.hosp_admit_day)
+		} else {
+			None
+		};
+
+		let fatality_day =
+			if dist::with_probability(self.fataly_chance[reciever.person_type.age as usize], rng) {
+				Some(self.fatality_day)
+			} else {
+				None
+			};
 
 		let max_days = if let Some(hosp) = hosp_day {
 			hosp + self.hosp_duration
@@ -348,6 +362,9 @@ impl Infection {
 	pub fn get_infectivity(self: &Self, agent: &Agent, day: u32) -> f64 {
 		let days = f64::from(self.days);
 		if days <= self.non_infectious_period || days >= self.max_infect_days {
+			return 0.0;
+		}
+		if self.status >= InfectStatus::Hospitalised {
 			return 0.0;
 		}
 

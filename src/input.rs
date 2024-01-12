@@ -96,7 +96,7 @@ pub fn read_model_spec(model_name: String) -> Result<simulation::SimConfig, Box<
 	let raw_config: serde_json::Value = serde_json::from_reader(reader)?;
 
 	let mut disease_files = Vec::new();
-	for value in serde_json::from_value::<Vec::<String>>(raw_config["disease_parameters"].clone())?.iter() {
+	for value in serde_json::from_value::<Vec<String>>(raw_config["disease_parameters"].clone())?.iter() {
 		disease_files.push(Box::new(PathBuf::from(value)));
 	}
 

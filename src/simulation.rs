@@ -91,7 +91,7 @@ impl Simulation {
 		)?));
 
 		let mut infection_selector =
-		InfectionSelector::new(&config, StdRng::seed_from_u64(master_rng.next_u64()))?;
+			InfectionSelector::new(&config, StdRng::seed_from_u64(master_rng.next_u64()))?;
 
 		let (mut agents, agents_ordered) = Agent::generate_agents(
 			&config,

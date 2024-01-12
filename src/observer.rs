@@ -32,6 +32,7 @@ pub struct DayData {
 	pub agg_infected: u32,
 	pub agg_symptomatic: u32,
 	pub agg_recovered: u32,
+	pub agg_noticed: u32,
 	pub agg_tracked: u32,
 	pub agg_hosp: u32,
 	pub agg_icu: u32,
@@ -78,6 +79,7 @@ impl DayData {
 		self.cur_infected = cur.infected;
 		self.cur_symptomatic = cur.symptomatic;
 		self.cur_recovered = cur.recovered;
+		self.cur_noticed = cur.noticed;
 		self.cur_tracked = cur.tracked;
 		self.cur_hosp = cur.hosp;
 		self.cur_icu = cur.icu;
@@ -88,6 +90,7 @@ impl DayData {
 		self.agg_infected = previous.agg_infected + self.new_infected;
 		self.agg_symptomatic = previous.agg_symptomatic + self.new_symptomatic;
 		self.agg_recovered = previous.agg_recovered + self.new_recovered;
+		self.agg_noticed = previous.agg_noticed + self.new_noticed;
 		self.agg_tracked = previous.agg_tracked + self.new_tracked;
 		self.agg_hosp = previous.agg_hosp + self.new_hosp;
 		self.agg_icu = previous.agg_icu + self.new_icu;
@@ -115,6 +118,9 @@ pub fn get_current_agent_states(agents: &Vec<Rc<RefCell<Agent>>>) -> CurData {
 			data.infected += 1;
 			if infection.is_symptomatic {
 				data.symptomatic += 1;
+			}
+			if infection.status >= InfectStatus::Noticed {
+				data.noticed += 1;
 			}
 			if infection.status >= InfectStatus::Tracked {
 				data.tracked += 1;
