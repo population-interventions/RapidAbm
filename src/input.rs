@@ -1,9 +1,10 @@
 use rand::{rngs::StdRng, seq::SliceRandom, Rng, SeedableRng};
 use std::collections::{HashMap, HashSet};
-use std::{error::Error, path::Path};
+use std::{self, error::Error, path::Path, path::PathBuf};
 
 use csv;
 use serde::{Deserialize, Serialize};
+use serde_json;
 use structmap::FromMap;
 use structmap_derive::FromMap;
 
@@ -11,7 +12,7 @@ use agent;
 use dist;
 use simulation::{self, SimConfig};
 
-#[derive(Default, FromMap, Debug)]
+#[derive(Default, FromMap, Debug, Deserialize)]
 pub struct SimParameters {
 	pub(crate) incubation_days: f64,
 	pub(crate) incubation_infective_time_prop: f64,
@@ -65,6 +66,55 @@ pub struct WorkerDistribution {
 	pub workplace_school: f64,
 	pub workplace_work: f64,
 	pub workplace_gather: f64,
+}
+
+fn value_to_path<'a>(value: serde_json::Value) -> Result<Box<PathBuf>, Box<dyn Error>> {
+	let val: String = serde_json::from_value(value)?;
+	Ok(Box::new(PathBuf::from(val)))
+}
+
+fn value_to_path_option<'a>(value: serde_json::Value) -> Option<Box<PathBuf>> {
+	let path = value_to_path(value);
+	if let Ok(path_ok) = path {
+		Some(path_ok)
+	} else {
+		None
+	}
+}
+
+pub fn read_model_spec(model_name: String) -> Result<simulation::SimConfig, Box<dyn Error>> {
+	// This function is extremely silly. I had unsolveable lifetime and ownership problems with
+	// using a strongly typed json reader. Also, reading the config may end up having complicated
+	// optional branches.
+	let full_path_string = format!("model_specs/{:}.json", model_name);
+	print!("Reading file: {:?}\n", &full_path_string);
+	let path = Path::new(&full_path_string);
+	let file = std::fs::File::open(path)?;
+	let reader = std::io::BufReader::new(file);
+	let raw_config: serde_json::Value = serde_json::from_reader(reader)?;
+	let mut config = simulation::SimConfig {
+		world_width: serde_json::from_value(raw_config["world_width"].clone()).unwrap(),
+		world_height: serde_json::from_value(raw_config["world_height"].clone()).unwrap(),
+		family_generator: serde_json::from_value(raw_config["family_generator"].clone()).unwrap(),
+		agent_count: serde_json::from_value(raw_config["agent_count"].clone()).unwrap(),
+		agent_speed: serde_json::from_value(raw_config["agent_speed"].clone()).unwrap(),
+		work_radius: serde_json::from_value(raw_config["work_radius"].clone()).unwrap(),
+		gather_location_count: serde_json::from_value(raw_config["gather_location_count"].clone()).unwrap(),
+		work_location_count: serde_json::from_value(raw_config["work_location_count"].clone()).unwrap(),
+		essential_location_count: serde_json::from_value(raw_config["essential_location_count"].clone())
+			.unwrap(),
+		school_location_count: serde_json::from_value(raw_config["school_location_count"].clone()).unwrap(),
+		init_infections: serde_json::from_value(raw_config["init_infections"].clone()).unwrap(),
+		seed: serde_json::from_value(raw_config["seed"].clone()).unwrap(),
+		sim_days: serde_json::from_value(raw_config["sim_days"].clone()).unwrap(),
+		parameter_file: value_to_path(raw_config["parameter_file"].clone())?,
+		population_file: value_to_path(raw_config["population_file"].clone())?,
+		workplace_matrix_file: value_to_path(raw_config["workplace_matrix_file"].clone())?,
+		output_file: value_to_path_option(raw_config["output_file"].clone()),
+		output_gif: serde_json::from_value(raw_config["output_gif"].clone()).unwrap(),
+		vaccine_period: serde_json::from_value(raw_config["vaccine_period"].clone()).unwrap(),
+	};
+	Ok(config)
 }
 
 pub fn get_population_structure(file: &Path) -> Result<Vec<Cohort>, Box<dyn Error>> {

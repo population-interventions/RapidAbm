@@ -1,0 +1,21 @@
+{
+	"world_width" : 150,
+	"world_height" : 150,
+	"family_generator" : "Normal",
+	"agent_count" : 20000,
+	"agent_speed" : 10.5,
+	"work_radius" : 15.0,
+	"gather_location_count" : 50,
+	"work_location_count" : 50,
+	"essential_location_count" : 50,
+	"school_location_count" : 50,
+	"init_infections" : 2000,
+	"seed" : 32,
+	"sim_days" : 60,
+	"parameter_file" : "data/test/parameters.csv",
+	"population_file" : "data/test/pop.csv",
+	"workplace_matrix_file" : "data/test/workplace_matrix.csv",
+	"output_file" : "output/daily_output.csv",
+	"output_gif" : false,
+	"vaccine_period" : 100.0
+}

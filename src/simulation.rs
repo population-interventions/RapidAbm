@@ -1,9 +1,10 @@
 use error;
 use rand::{rngs::StdRng, thread_rng, RngCore, SeedableRng};
-use std::{cell::RefCell, default::Default, error::Error, path::Path, rc::Rc};
+use serde::{Deserialize, Serialize};
+use std::{cell::RefCell, default::Default, error::Error, path::PathBuf, rc::Rc};
 
 use agent::Agent;
-use family::{Family, FamilyGenerator};
+use family::Family;
 use fancy_output::Gif;
 use infection::InfectionGenerator;
 use observer::Observer;
@@ -13,7 +14,14 @@ use world::World;
 use input::{self, SimParameters};
 use observer;
 
-pub struct SimConfig<'a> {
+#[derive(PartialEq, Debug, Clone, Deserialize)]
+pub enum FamilyGenerator {
+	Normal,
+	Huge,
+}
+
+#[derive(Debug)]
+pub struct SimConfig {
 	pub(crate) world_width: u32,
 	pub(crate) world_height: u32,
 	pub(crate) gather_location_count: u32,
@@ -27,15 +35,15 @@ pub struct SimConfig<'a> {
 	pub(crate) work_radius: f64,
 	pub(crate) seed: u64,
 	pub(crate) sim_days: u32,
-	pub(crate) parameter_file: Box<&'a Path>,
-	pub(crate) population_file: Box<&'a Path>,
-	pub(crate) workplace_matrix_file: Box<&'a Path>,
-	pub(crate) output_file: Option<Box<&'a Path>>,
+	pub(crate) parameter_file: Box<PathBuf>,
+	pub(crate) population_file: Box<PathBuf>,
+	pub(crate) workplace_matrix_file: Box<PathBuf>,
+	pub(crate) output_file: Option<Box<PathBuf>>,
 	pub(crate) output_gif: bool,
 	pub(crate) vaccine_period: f64, // Temporary, how many days it takes to vaccinate everyone.
 }
 
-impl<'a> Default for SimConfig<'a> {
+impl Default for SimConfig {
 	fn default() -> Self {
 		SimConfig {
 			world_width: 60,
@@ -51,9 +59,9 @@ impl<'a> Default for SimConfig<'a> {
 			init_infections: 1,
 			seed: 32,
 			sim_days: 30,
-			parameter_file: Box::new(Path::new("data/test/parameters.csv")),
-			population_file: Box::new(Path::new("data/test/pop.csv")),
-			workplace_matrix_file: Box::new(Path::new("data/test/workplace_matrix.csv")),
+			parameter_file: Box::new(PathBuf::from("data/test/parameters.csv")),
+			population_file: Box::new(PathBuf::from("data/test/pop.csv")),
+			workplace_matrix_file: Box::new(PathBuf::from("data/test/workplace_matrix.csv")),
 			output_file: None,
 			output_gif: false,
 			vaccine_period: 100.0,
@@ -61,19 +69,19 @@ impl<'a> Default for SimConfig<'a> {
 	}
 }
 
-pub struct Simulation<'a> {
+pub struct Simulation {
 	world: Rc<RefCell<World>>,
 	observer: Observer,
 	agents: Vec<Rc<RefCell<Agent>>>,
 	rng: StdRng,
-	config: SimConfig<'a>,
+	config: SimConfig,
 	parameters: SimParameters,
 	infection_generator: InfectionGenerator,
 	policy: Policy,
 	out_gif: Option<Gif>,
 }
 
-impl<'a> Simulation<'a> {
+impl Simulation {
 	pub fn init_simulation(config: SimConfig) -> Result<Simulation, Box<dyn Error>> {
 		let mut master_rng = StdRng::seed_from_u64(config.seed);
 		let parameters = input::read_parameters_table(&config, &mut master_rng)?;
@@ -163,7 +171,10 @@ impl<'a> Simulation<'a> {
 		}
 		self.observer.update(day, &self.agents);
 		let observer_status = self.observer.get_current_status();
-		print!("{}, {}, {}\n", observer_status.cur_healthy, observer_status.cur_infected, observer_status.cur_recovered);
+		print!(
+			"{}, {}, {}\n",
+			observer_status.cur_healthy, observer_status.cur_infected, observer_status.cur_recovered
+		);
 		Ok(())
 	}
 
@@ -215,7 +226,7 @@ mod tests {
 			world_height: 20,
 			agent_count: 500,
 			sim_days: 150,
-			population_file: Box::new(Path::new("data/test/pop_stay_home.csv")),
+			population_file: Box::new(PathBuf::from("data/test/pop_stay_home.csv")),
 			..SimConfig::default()
 		};
 		let mut state = Simulation::init_simulation(test_conf);
@@ -238,7 +249,7 @@ mod tests {
 			school_location_count: 10,
 			init_infections: 10,
 			sim_days: 150,
-			population_file: Box::new(Path::new("data/test/pop.csv")),
+			population_file: Box::new(PathBuf::from("data/test/pop.csv")),
 			vaccine_period: 1000000000.0,
 			..SimConfig::default()
 		};
@@ -263,7 +274,7 @@ mod tests {
 			school_location_count: 10,
 			init_infections: 10,
 			sim_days: 150,
-			population_file: Box::new(Path::new("data/test/pop.csv")),
+			population_file: Box::new(PathBuf::from("data/test/pop.csv")),
 			vaccine_period: 1.0,
 			..SimConfig::default()
 		};
@@ -283,7 +294,7 @@ mod tests {
 			agent_count: 500,
 			family_generator: FamilyGenerator::Huge,
 			sim_days: 150,
-			population_file: Box::new(Path::new("data/test/pop_stay_home.csv")),
+			population_file: Box::new(PathBuf::from("data/test/pop_stay_home.csv")),
 			..SimConfig::default()
 		};
 		let mut state = Simulation::init_simulation(test_conf);

@@ -7,8 +7,8 @@ use infection::InfectStatus;
 use csv;
 use serde::{Deserialize, Serialize};
 
-use crate::MAX_AGE;
 use crate::simulation::SimConfig;
+use crate::MAX_AGE;
 
 #[derive(Default, Clone, Serialize)]
 pub struct DayData {

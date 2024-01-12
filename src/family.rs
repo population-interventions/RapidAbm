@@ -7,12 +7,6 @@ use crate::MAX_AGE;
 use agent;
 
 #[derive(PartialEq, Debug, Clone)]
-pub enum FamilyGenerator {
-	Normal,
-	Huge,
-}
-
-#[derive(PartialEq, Debug, Clone)]
 pub enum Sex {
 	Female,
 	Male,
