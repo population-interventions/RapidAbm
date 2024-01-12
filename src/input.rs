@@ -113,6 +113,7 @@ pub fn read_model_spec(model_name: String) -> Result<simulation::SimConfig, Box<
 			.unwrap(),
 		school_location_count: serde_json::from_value(raw_config["school_location_count"].clone()).unwrap(),
 		init_infections: serde_json::from_value(raw_config["init_infections"].clone()).unwrap(),
+		infectivity_mult: serde_json::from_value(raw_config["infectivity_mult"].clone()).unwrap(),
 		seed: serde_json::from_value(raw_config["seed"].clone()).unwrap(),
 		sim_days: serde_json::from_value(raw_config["sim_days"].clone()).unwrap(),
 		disease_files: disease_files,

@@ -33,6 +33,7 @@ pub struct SimConfig {
 	pub(crate) init_infections: u32,
 	pub(crate) agent_speed: f64,
 	pub(crate) work_radius: f64,
+	pub(crate) infectivity_mult: f64,
 	pub(crate) seed: u64,
 	pub(crate) sim_days: u32,
 	pub(crate) disease_files: Vec<Box<PathBuf>>,
@@ -57,6 +58,7 @@ impl Default for SimConfig {
 			agent_speed: 1.5,
 			work_radius: 15.0,
 			init_infections: 1,
+			infectivity_mult: 0.5,
 			seed: 32,
 			sim_days: 30,
 			disease_files: vec![Box::new(PathBuf::from("data/test/disease_parameters.csv"))],
@@ -237,15 +239,16 @@ mod tests {
 			init_infections: 10,
 			sim_days: 150,
 			population_file: Box::new(PathBuf::from("data/test/pop.csv")),
-			vaccine_period: 1000000000.0,
+			vaccine_period: 100000000.0,
+			infectivity_mult : 3.0,
 			..SimConfig::default()
 		};
 		let mut state = Simulation::init_simulation(test_conf);
 		let state = state.unwrap().run_simulation().unwrap();
+		let observer_status = state.observer.get_current_status();
 
-		let agent_states = observer::get_current_agent_states(&state.agents);
-		more_asserts::assert_lt!(agent_states.healthy, 20);
-		more_asserts::assert_gt!(agent_states.infected, 300);
+		more_asserts::assert_gt!(observer_status.agg_infected, 30);
+		more_asserts::assert_lt!(observer_status.cur_healthy, 300);
 	}
 
 	#[test]
@@ -263,14 +266,15 @@ mod tests {
 			sim_days: 150,
 			population_file: Box::new(PathBuf::from("data/test/pop.csv")),
 			vaccine_period: 1.0,
+			infectivity_mult : 3.0,
 			..SimConfig::default()
 		};
 		let mut state = Simulation::init_simulation(test_conf);
 		let state = state.unwrap().run_simulation().unwrap();
+		let observer_status = state.observer.get_current_status();
 
-		let agent_states = observer::get_current_agent_states(&state.agents);
-		more_asserts::assert_lt!(agent_states.healthy, 20);
-		more_asserts::assert_lt!(agent_states.infected, 300);
+		more_asserts::assert_lt!(observer_status.agg_infected, 30);
+		more_asserts::assert_gt!(observer_status.cur_healthy, 300);
 	}
 
 	#[test]

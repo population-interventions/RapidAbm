@@ -78,7 +78,7 @@ impl InfectionSelector {
 		let parameters = input::read_disease_files_table(&config, &mut rng)?;
 		let mut disease_list = Vec::new();
 		for (id, parameter) in parameters.iter().enumerate() {
-			disease_list.push(InfectionType::new(parameter, id as u32, &mut rng)?)
+			disease_list.push(InfectionType::new(parameter, config, id as u32, &mut rng)?)
 		}
 		let infection_selector = InfectionSelector {
 			disease_list: disease_list,
@@ -141,6 +141,7 @@ impl InfectionType {
 
 	pub fn new(
 		parameters: &DiseaseParameters,
+		config: &SimConfig,
 		disease_type_id: u32,
 		rng: &mut StdRng,
 	) -> Result<InfectionType, Box<dyn Error>> {
@@ -152,7 +153,7 @@ impl InfectionType {
 			non_infectious_period: non_infectious_period,
 			peak_day: peak_day,
 			infection_duration: infection_duration,
-			peak_strength: 0.5, // TODO, read these from config or parameters
+			peak_strength: config.infectivity_mult,
 			hosp_admit_day: f64::floor(infection_duration * 0.5) as u32, // TODO, read these from config or parameters
 			fatality_day: f64::floor(infection_duration * 0.8) as u32, // TODO, read these from config or parameters
 			track_attempts: 3,  // TODO, read these from config or parameters
