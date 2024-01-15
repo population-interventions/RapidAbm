@@ -1,14 +1,13 @@
 use std::{cell::RefCell, rc::Rc};
-use std::{error::Error, path::Path};
+use std::{error::Error};
 
 use agent::Agent;
 use infection::InfectStatus;
 
 use csv;
-use serde::{Deserialize, Serialize};
+use serde::{Serialize};
 
 use crate::simulation::SimConfig;
-use crate::MAX_AGE;
 
 #[derive(Default, Clone, Serialize)]
 pub struct DayData {
@@ -230,7 +229,7 @@ impl Observer {
 		if let Some(output_file) = &config.output_file {
 			let mut writer = csv::Writer::from_path(&**output_file)?;
 			for line in self.daily_data.iter() {
-				writer.serialize(&line);
+				writer.serialize(&line)?;
 			}
 		}
 		Ok(())

@@ -1,4 +1,4 @@
-use rand::{rngs::StdRng, Rng, RngCore, SeedableRng};
+use rand::{rngs::StdRng};
 use std::error::Error;
 
 use crate::dist::{self, RandomItem};
@@ -138,7 +138,7 @@ impl Family {
 			rng,
 		)?;
 		let mut family = Family { members: Vec::new() };
-		for i in 0..person_count {
+		for _ in 0..person_count {
 			family.members.push(Person::new(
 				dist::draw_sex(male_chance, rng),
 				dist::draw_normal_integer(family_age, age_std, 0, MAX_AGE, rng)? as u32,
@@ -366,7 +366,7 @@ impl Family {
 		rng: &mut StdRng,
 	) -> Result<[f64; Person::cohort_count()], Box<dyn Error>> {
 		let mut people: [f64; Person::cohort_count()] = [0.0; Person::cohort_count()];
-		let mut family = Self::get_random_family(&home, rng)?;
+		let family = Self::get_random_family(&home, rng)?;
 		for person in family.members.iter() {
 			people[person.to_index()] += 1.0;
 		}
@@ -381,7 +381,7 @@ pub fn generate_family_distribution(
 	let mut people: [u32; Person::cohort_count()] = [0; Person::cohort_count()];
 	for _i in 0..iterations {
 		let home = agent::HomeType::Basic;
-		let mut family = Family::get_random_family(&home, rng)?;
+		let family = Family::get_random_family(&home, rng)?;
 		for person in family.members.iter() {
 			people[person.to_index()] += 1;
 		}

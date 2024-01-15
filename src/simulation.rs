@@ -1,6 +1,5 @@
-use error;
-use rand::{rngs::StdRng, thread_rng, RngCore, SeedableRng};
-use serde::{Deserialize, Serialize};
+use rand::{rngs::StdRng, RngCore, SeedableRng};
+use serde::Deserialize;
 use std::{cell::RefCell, default::Default, error::Error, path::PathBuf, rc::Rc};
 
 use agent::Agent;
@@ -10,9 +9,6 @@ use infection::InfectionSelector;
 use observer::Observer;
 use policy::Policy;
 use world::World;
-
-use input;
-use observer;
 
 #[derive(PartialEq, Debug, Clone, Deserialize)]
 pub enum FamilyGenerator {
@@ -97,7 +93,7 @@ impl Simulation {
 		let mut infection_selector =
 			InfectionSelector::new(&config, StdRng::seed_from_u64(master_rng.next_u64()))?;
 
-		let (mut agents, agents_ordered) = Agent::generate_agents(
+		let (agents, agents_ordered) = Agent::generate_agents(
 			&config,
 			&mut world.borrow_mut(),
 			&mut infection_selector,
@@ -121,7 +117,7 @@ impl Simulation {
 			None
 		};
 
-		let mut state = Simulation {
+		let state = Simulation {
 			world: world,
 			observer: Observer::new(&agents),
 			agents: agents,
@@ -185,11 +181,7 @@ impl Simulation {
 mod tests {
 	use super::*;
 	use more_asserts;
-	use std::any::Any;
-	use std::cell::RefCell;
-	use std::collections::HashSet;
-	use std::rc::Rc;
-	use world;
+	use observer;
 
 	#[test]
 	fn not_enough_housing_space() {
@@ -199,7 +191,7 @@ mod tests {
 			agent_count: 2000,
 			..SimConfig::default()
 		};
-		let mut state = Simulation::init_simulation(test_conf);
+		let state = Simulation::init_simulation(test_conf);
 		match state {
 			Err(err) => {
 				// Ideally I would cast to error::ModelSpecError, but I'm not going to
@@ -223,7 +215,7 @@ mod tests {
 			population_file: Box::new(PathBuf::from("data/test/pop_stay_home.csv")),
 			..SimConfig::default()
 		};
-		let mut state = Simulation::init_simulation(test_conf);
+		let state = Simulation::init_simulation(test_conf);
 		let state = state.unwrap().run_simulation().unwrap();
 
 		let agent_states = observer::get_current_agent_states(&state.agents);
@@ -248,7 +240,7 @@ mod tests {
 			infectivity_mult: 3.0,
 			..SimConfig::default()
 		};
-		let mut state = Simulation::init_simulation(test_conf);
+		let state = Simulation::init_simulation(test_conf);
 		let state = state.unwrap().run_simulation().unwrap();
 		let observer_status = state.observer.get_current_status();
 
@@ -274,7 +266,7 @@ mod tests {
 			infectivity_mult: 3.0,
 			..SimConfig::default()
 		};
-		let mut state = Simulation::init_simulation(test_conf);
+		let state = Simulation::init_simulation(test_conf);
 		let state = state.unwrap().run_simulation().unwrap();
 		let observer_status = state.observer.get_current_status();
 
@@ -293,7 +285,7 @@ mod tests {
 			population_file: Box::new(PathBuf::from("data/test/pop_stay_home.csv")),
 			..SimConfig::default()
 		};
-		let mut state = Simulation::init_simulation(test_conf);
+		let state = Simulation::init_simulation(test_conf);
 		let state = state.unwrap().run_simulation().unwrap();
 
 		let agent_states = observer::get_current_agent_states(&state.agents);

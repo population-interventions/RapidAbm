@@ -13,7 +13,6 @@ mod vaccine;
 mod world;
 
 use std::env;
-use std::path::Path;
 extern crate csv;
 extern crate gif;
 extern crate more_asserts;
@@ -35,7 +34,7 @@ fn main() {
 	};
 
 	let config = input::read_model_spec(String::from("test_conf")).expect("Error reading model spec");
-	let mut state = simulation::Simulation::init_simulation(config);
+	let state = simulation::Simulation::init_simulation(config);
 	match state {
 		Err(err) => eprint!("{:?}", err),
 		Ok(state) => {

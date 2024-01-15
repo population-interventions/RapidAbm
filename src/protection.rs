@@ -24,7 +24,7 @@ impl Protection {
 #[cfg(test)]
 mod tests {
 	use super::*;
-	use more_asserts;
+	//use more_asserts;
 
 	#[test]
 	fn default_protection_test() {

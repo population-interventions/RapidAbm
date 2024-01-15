@@ -1,18 +1,16 @@
-use rand::{rngs::StdRng, seq::SliceRandom, Rng, SeedableRng};
-use serde::de::value;
-use std::collections::{HashMap, HashSet};
-use std::process::Output;
+use rand::{rngs::StdRng};
+use std::collections::{HashMap};
 use std::{self, error::Error, path::Path, path::PathBuf};
 
 use csv;
-use serde::{Deserialize, Serialize};
+use serde::Deserialize;
 use serde_json;
 use structmap::FromMap;
 use structmap_derive::FromMap;
 
 use agent;
 use dist;
-use simulation::{self, SimConfig};
+use simulation;
 
 #[derive(Default, FromMap, Debug, Deserialize, Clone)]
 pub struct DiseaseParameters {
@@ -112,7 +110,7 @@ pub fn read_model_spec(model_name: String) -> Result<simulation::SimConfig, Box<
 		disease_files.push(Box::new(PathBuf::from(value)));
 	}
 
-	let mut config = simulation::SimConfig {
+	let config = simulation::SimConfig {
 		world_width: serde_json::from_value(raw_config["world_width"].clone()).unwrap(),
 		world_height: serde_json::from_value(raw_config["world_height"].clone()).unwrap(),
 		family_generator: serde_json::from_value(raw_config["family_generator"].clone()).unwrap(),
@@ -142,7 +140,7 @@ pub fn read_model_spec(model_name: String) -> Result<simulation::SimConfig, Box<
 }
 
 pub fn get_population_structure(file: &Path) -> Result<Vec<Cohort>, Box<dyn Error>> {
-	let mut rdr = csv::Reader::from_path(file);
+	let rdr = csv::Reader::from_path(file);
 	let mut rows: Vec<Cohort> = Vec::new();
 	for result in rdr?.deserialize() {
 		let record: Cohort = result?;
@@ -154,7 +152,7 @@ pub fn get_population_structure(file: &Path) -> Result<Vec<Cohort>, Box<dyn Erro
 pub fn get_workplace_matrix(
 	file: &Path,
 ) -> Result<HashMap<agent::WorkType, WorkerDistribution>, Box<dyn Error>> {
-	let mut rdr = csv::Reader::from_path(file);
+	let rdr = csv::Reader::from_path(file);
 	let mut map: HashMap<agent::WorkType, WorkerDistribution> = HashMap::new();
 	for result in rdr?.deserialize() {
 		let record: WorkerDistribution = result?;
@@ -172,7 +170,7 @@ pub fn read_disease_files_table(
 	let mut disease_list = Vec::new();
 	let mut base_disease: Option<DiseaseParameters> = None;
 	for path in config.disease_files.iter() {
-		let mut rdr = csv::Reader::from_path(path.as_path());
+		let rdr = csv::Reader::from_path(path.as_path());
 		let mut map = structmap::GenericMap::new();
 		for result in rdr?.deserialize() {
 			let record: ParameterRow = result?;

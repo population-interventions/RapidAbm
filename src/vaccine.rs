@@ -1,8 +1,7 @@
-use rand::{rngs::StdRng, seq::SliceRandom, Rng, SeedableRng};
-
+use rand::rngs::StdRng;
 use family::Person;
 use protection::Protection;
-use simulation::{self, SimConfig};
+use simulation::SimConfig;
 
 use dist;
 
