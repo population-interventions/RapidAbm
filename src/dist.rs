@@ -170,8 +170,21 @@ pub fn draw_generic(
 	std: f64,
 	lower: f64,
 	upper: f64,
+	draw_percentile: Option<f64>,
 	rng: &mut StdRng,
 ) -> f64 {
+	if let Some(percentile) = draw_percentile {
+		return match dist_type {
+			DistType::Uniform => (lower * (1.0 - percentile) + upper) * percentile,
+			DistType::LogUniform => {
+				f64::exp(f64::ln(lower) * (1.0 - percentile) + f64::ln(upper) * percentile)
+			}
+			DistType::LogOddsUniform => {
+				ln_odds_to_pr(pr_to_ln_odds(lower) * (1.0 - percentile) + pr_to_ln_odds(upper) * percentile)
+			}
+			DistType::Fixed => mean,
+		};
+	}
 	match dist_type {
 		DistType::Uniform => draw_uniform(lower, upper, rng),
 		DistType::LogUniform => draw_log_uniform(lower, upper, rng),

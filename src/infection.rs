@@ -37,7 +37,7 @@ pub struct Infection {
 	pub notice_tracks: bool,
 	pub hosp_day: Option<u32>,
 	pub icu_day: Option<u32>,
-	pub fatality_day: Option<u32>,
+	pub fatal: bool,
 	pub source: Option<Rc<RefCell<Agent>>>,
 	pub post_immunity: Protection,
 	disease_type_id: u32,
@@ -50,7 +50,6 @@ pub struct InfectionType {
 	peak_strength: f64,
 	hosp_admit_day: u32,
 	hosp_duration: u32,
-	fatality_day: u32,
 	track_attempts: u32,
 	track_chance: f64,
 	asymptomatic_track_mult: f64,
@@ -79,7 +78,6 @@ impl InfectionSelector {
 		let mut disease_list = Vec::new();
 		for (id, parameter) in parameters.iter().enumerate() {
 			disease_list.push(InfectionType::new(parameter, config, id as u32, &mut rng)?);
-			// TODO, subsquent diseases should be based on the initial one
 		}
 		let infection_selector = InfectionSelector {
 			disease_list: disease_list,
@@ -154,9 +152,8 @@ impl InfectionType {
 			non_infectious_period: non_infectious_period,
 			peak_day: peak_day,
 			infection_duration: infection_duration,
-			peak_strength: config.infectivity_mult,
+			peak_strength: config.infectivity_mult * parameters.infectivity,
 			hosp_admit_day: f64::floor(infection_duration * 0.5) as u32, // TODO, read these from config or parameters
-			fatality_day: f64::floor(infection_duration * 0.8) as u32,   // TODO, read these from config or parameters
 			track_attempts: 3,                                           // TODO, read these from config or parameters
 			track_chance: 0.8,                                           // TODO, read these from config or parameters
 			asymptomatic_track_mult: 0.5,                                // TODO, read these from config or parameters
@@ -232,13 +229,7 @@ impl InfectionType {
 			None
 		};
 
-		let fatality_day =
-			if dist::with_probability(self.fataly_chance[reciever.person_type.age as usize], rng) {
-				Some(self.fatality_day)
-			} else {
-				None
-			};
-
+		let fatal = dist::with_probability(self.fataly_chance[reciever.person_type.age as usize], rng);
 		let max_days = if let Some(hosp) = hosp_day {
 			hosp + self.hosp_duration
 		} else {
@@ -260,7 +251,7 @@ impl InfectionType {
 			notice_tracks: notice_tracks,
 			hosp_day: hosp_day,
 			icu_day: icu_day,
-			fatality_day: fatality_day,
+			fatal: fatal,
 			source: source,
 			post_immunity: Protection::new(day),
 			disease_type_id: self.disease_type_id,

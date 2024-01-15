@@ -11,6 +11,7 @@
 	"school_location_count" : 50,
 	"init_infections" : 2000,
 	"infectivity_mult" : 0.5,
+	"disease_percentile" : 0.5,
 	"seed" : 32,
 	"sim_days" : 60,
 	"disease_parameters" : [

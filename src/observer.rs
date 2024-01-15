@@ -17,6 +17,7 @@ pub struct DayData {
 	pub cur_infected: u32,
 	pub cur_symptomatic: u32,
 	pub cur_recovered: u32,
+	pub cur_dead: u32,
 	pub cur_noticed: u32,
 	pub cur_tracked: u32,
 	pub cur_hosp: u32,
@@ -45,6 +46,7 @@ pub struct CurData {
 	pub infected: u32,
 	pub symptomatic: u32,
 	pub recovered: u32,
+	pub dead: u32,
 	pub noticed: u32,
 	pub tracked: u32,
 	pub hosp: u32,
@@ -58,6 +60,7 @@ impl From<CurData> for DayData {
 			cur_infected: cur.infected,
 			cur_symptomatic: cur.symptomatic,
 			cur_recovered: cur.recovered,
+			cur_dead: cur.dead,
 			cur_tracked: cur.tracked,
 			cur_hosp: cur.hosp,
 			cur_icu: cur.icu,
@@ -79,6 +82,7 @@ impl DayData {
 		self.cur_infected = cur.infected;
 		self.cur_symptomatic = cur.symptomatic;
 		self.cur_recovered = cur.recovered;
+		self.cur_dead = cur.dead;
 		self.cur_noticed = cur.noticed;
 		self.cur_tracked = cur.tracked;
 		self.cur_hosp = cur.hosp;
@@ -90,11 +94,11 @@ impl DayData {
 		self.agg_infected = previous.agg_infected + self.new_infected;
 		self.agg_symptomatic = previous.agg_symptomatic + self.new_symptomatic;
 		self.agg_recovered = previous.agg_recovered + self.new_recovered;
+		self.agg_dead = previous.agg_dead + self.new_dead;
 		self.agg_noticed = previous.agg_noticed + self.new_noticed;
 		self.agg_tracked = previous.agg_tracked + self.new_tracked;
 		self.agg_hosp = previous.agg_hosp + self.new_hosp;
 		self.agg_icu = previous.agg_icu + self.new_icu;
-		self.agg_dead = previous.agg_dead + self.new_dead;
 	}
 }
 
@@ -114,7 +118,10 @@ pub fn get_current_agent_states(agents: &Vec<Rc<RefCell<Agent>>>) -> CurData {
 	let mut data = CurData::default();
 
 	for agent in agents.iter() {
-		if let Some(infection) = &agent.borrow().infection {
+		let agent_borrow = agent.borrow();
+		if agent_borrow.dead {
+			data.dead += 1;
+		} else if let Some(infection) = &agent_borrow.infection {
 			data.infected += 1;
 			if infection.is_symptomatic {
 				data.symptomatic += 1;
@@ -131,7 +138,7 @@ pub fn get_current_agent_states(agents: &Vec<Rc<RefCell<Agent>>>) -> CurData {
 			if infection.status >= InfectStatus::Icu {
 				data.icu += 1;
 			}
-		} else if let Some(_) = agent.borrow().previous_infection {
+		} else if let Some(_) = agent_borrow.previous_infection {
 			data.recovered += 1;
 		} else {
 			data.healthy += 1;
@@ -158,8 +165,12 @@ impl Observer {
 		}
 	}
 
-	pub fn recovery_event(self: &mut Self) {
-		self.events_today.new_recovered += 1;
+	pub fn infection_end_event(self: &mut Self, died: bool) {
+		if died {
+			self.events_today.new_dead += 1;
+		} else {
+			self.events_today.new_recovered += 1;
+		}
 	}
 
 	pub fn infection_status_change_event(

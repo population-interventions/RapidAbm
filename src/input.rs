@@ -1,5 +1,7 @@
 use rand::{rngs::StdRng, seq::SliceRandom, Rng, SeedableRng};
+use serde::de::value;
 use std::collections::{HashMap, HashSet};
+use std::process::Output;
 use std::{self, error::Error, path::Path, path::PathBuf};
 
 use csv;
@@ -12,11 +14,12 @@ use agent;
 use dist;
 use simulation::{self, SimConfig};
 
-#[derive(Default, FromMap, Debug, Deserialize)]
+#[derive(Default, FromMap, Debug, Deserialize, Clone)]
 pub struct DiseaseParameters {
 	pub(crate) incubation_days: f64,
 	pub(crate) incubation_infective_time_prop: f64,
 	pub(crate) infectious_days: f64,
+	pub(crate) infectivity: f64,
 	pub(crate) asymptomatic_prop: f64,
 	pub(crate) asymptomatic_at_10: f64,
 	pub(crate) asymptomatic_at_90: f64,
@@ -70,15 +73,24 @@ pub struct WorkerDistribution {
 	pub workplace_gather: f64,
 }
 
-fn value_to_path<'a>(value: serde_json::Value) -> Result<Box<PathBuf>, Box<dyn Error>> {
+fn value_to_path(value: serde_json::Value) -> Result<Box<PathBuf>, Box<dyn Error>> {
 	let val: String = serde_json::from_value(value)?;
 	Ok(Box::new(PathBuf::from(val)))
 }
 
-fn value_to_path_option<'a>(value: serde_json::Value) -> Option<Box<PathBuf>> {
+fn value_to_path_option(value: serde_json::Value) -> Option<Box<PathBuf>> {
 	let path = value_to_path(value);
 	if let Ok(path_ok) = path {
 		Some(path_ok)
+	} else {
+		None
+	}
+}
+
+fn value_to_number_option(value: serde_json::Value) -> Option<f64> {
+	let out = serde_json::from_value(value);
+	if let Ok(out_ok) = out {
+		Some(out_ok)
 	} else {
 		None
 	}
@@ -114,6 +126,7 @@ pub fn read_model_spec(model_name: String) -> Result<simulation::SimConfig, Box<
 		school_location_count: serde_json::from_value(raw_config["school_location_count"].clone()).unwrap(),
 		init_infections: serde_json::from_value(raw_config["init_infections"].clone()).unwrap(),
 		infectivity_mult: serde_json::from_value(raw_config["infectivity_mult"].clone()).unwrap(),
+		disease_percentile: value_to_number_option(raw_config["disease_percentile"].clone()),
 		seed: serde_json::from_value(raw_config["seed"].clone()).unwrap(),
 		sim_days: serde_json::from_value(raw_config["sim_days"].clone()).unwrap(),
 		disease_files: disease_files,
@@ -124,6 +137,7 @@ pub fn read_model_spec(model_name: String) -> Result<simulation::SimConfig, Box<
 		vaccine_period: serde_json::from_value(raw_config["vaccine_period"].clone()).unwrap(),
 	};
 
+	//print!("{:?}\n", &config);
 	Ok(config)
 }
 
@@ -150,11 +164,13 @@ pub fn get_workplace_matrix(
 	Ok(map)
 }
 
+#[rustfmt::skip]
 pub fn read_disease_files_table(
 	config: &simulation::SimConfig,
 	rng: &mut StdRng,
 ) -> Result<Vec<DiseaseParameters>, Box<dyn Error>> {
 	let mut disease_list = Vec::new();
+	let mut base_disease: Option<DiseaseParameters> = None;
 	for path in config.disease_files.iter() {
 		let mut rdr = csv::Reader::from_path(path.as_path());
 		let mut map = structmap::GenericMap::new();
@@ -168,11 +184,34 @@ pub fn read_disease_files_table(
 					record.std,
 					record.min,
 					record.max,
+					config.disease_percentile,
 					rng,
 				)),
 			);
 		}
-		disease_list.push(DiseaseParameters::from_genericmap(map));
+		let mut dis = DiseaseParameters::from_genericmap(map);
+		if let Some(base) = &base_disease {
+			// Subsequent diseases are read as multipliers, mostly on the odds scale, to apply to the base diease.
+			// This is after the random values for the base disease have been drawn.
+			dis.incubation_days                = dis.incubation_days * base.incubation_days;
+			dis.hosp_days                      = dis.hosp_days       * base.hosp_days;
+			dis.icu_days                       = dis.icu_days        * base.icu_days;
+			dis.infectivity                    = dis.infectivity     * base.infectivity;
+			dis.incubation_infective_time_prop = dist::odds_to_pr(dist::pr_to_odds(dis.incubation_infective_time_prop) * base.incubation_infective_time_prop);
+			dis.infectious_days                = dist::odds_to_pr(dist::pr_to_odds(dis.infectious_days               ) * base.infectious_days);
+			dis.asymptomatic_prop              = dist::odds_to_pr(dist::pr_to_odds(dis.asymptomatic_prop             ) * base.asymptomatic_prop);
+			dis.asymptomatic_at_10             = dist::odds_to_pr(dist::pr_to_odds(dis.asymptomatic_at_10            ) * base.asymptomatic_at_10);
+			dis.asymptomatic_at_90             = dist::odds_to_pr(dist::pr_to_odds(dis.asymptomatic_at_90            ) * base.asymptomatic_at_90);
+			dis.asymptomatic_infectiousness    = dist::odds_to_pr(dist::pr_to_odds(dis.asymptomatic_infectiousness   ) * base.asymptomatic_infectiousness);
+			dis.fatality_risk_at_10            = dist::odds_to_pr(dist::pr_to_odds(dis.fatality_risk_at_10           ) * base.fatality_risk_at_10);
+			dis.fatality_risk_at_90            = dist::odds_to_pr(dist::pr_to_odds(dis.fatality_risk_at_90           ) * base.fatality_risk_at_90);
+			dis.hosp_risk_at_10                = dist::odds_to_pr(dist::pr_to_odds(dis.hosp_risk_at_10               ) * base.hosp_risk_at_10);
+			dis.hosp_risk_at_90                = dist::odds_to_pr(dist::pr_to_odds(dis.hosp_risk_at_90               ) * base.hosp_risk_at_90);
+			dis.icu_hosp_risk                  = dist::odds_to_pr(dist::pr_to_odds(dis.icu_hosp_risk                 ) * base.icu_hosp_risk);
+		} else {
+			base_disease = Some(dis.clone());
+		}
+		disease_list.push(dis);
 	}
 	Ok(disease_list)
 }

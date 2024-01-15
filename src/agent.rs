@@ -43,6 +43,7 @@ pub struct Agent {
 	pub previous_infection: Option<Infection>,
 	pub vaccination: Option<Protection>,
 	pub future_vaccines: Vec<Protection>,
+	pub dead: bool,
 	pub home_patch: Patch,
 	pub work_type: WorkType,
 	pub work_patch: Patch,
@@ -114,6 +115,7 @@ impl Agent {
 			previous_infection: None,
 			vaccination: None,
 			future_vaccines: vaccine::get_vaccine_schedule(&person_type, &config, rng),
+			dead: false,
 			home_patch: home_patch,
 			home_id: home_id,
 			work_type: worker_type,
@@ -233,14 +235,22 @@ impl Agent {
 		};
 
 		if end_infection {
+			if let Some(infection) = &self.infection {
+				if infection.fatal {
+					self.dead = true;
+				}
+			}
+			observer.infection_end_event(self.dead);
 			self.previous_infection = None;
-			observer.recovery_event();
 			std::mem::swap(&mut self.infection, &mut self.previous_infection);
 			world.update_infection_caches(self);
 		}
 	}
 
 	pub fn update_move(self: &mut Self, world: &mut World, policy: &Policy, rng: &mut StdRng) {
+		if self.dead {
+			return;
+		}
 		// TODO, implement changing behaviour based on infection.status (tracked etc)
 		let new_location = if dist::with_probability(self.move_chance, rng) {
 			let move_to_patch = {
@@ -321,7 +331,7 @@ impl Agent {
 		day: u32,
 		rng: &mut StdRng,
 	) {
-		if self.infection.is_some() {
+		if self.infection.is_some() || self.dead {
 			return;
 		}
 		//let others_here = world.get_other_agents_at_location(&self.location, self.agent_id).unwrap();
