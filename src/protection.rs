@@ -1,23 +1,85 @@
 use dist;
 
+use serde::Deserialize;
+use structmap::FromMap;
+use structmap_derive::FromMap;
+
 pub struct Protection {
 	pub start_day: u32,
-	pub start_immunity: f64,
-	pub wane_per_day: f64,
+	pub params: ProtectionParameters,
+}
+
+#[derive(Default, FromMap, Debug, Deserialize, Clone)]
+pub struct ProtectionParameters {
+	pub(crate) infectivity: f64,
+	pub(crate) infectivity_wane: f64,
+	pub(crate) disease: f64,
+	pub(crate) disease_wane: f64,
+	pub(crate) symptomatic: f64,
+	pub(crate) symptomatic_wane: f64,
+	pub(crate) hosp: f64,
+	pub(crate) hosp_wane: f64,
+	pub(crate) fatality: f64,
+	pub(crate) fatality_wane: f64,
+	pub(crate) escape_factor: f64,
 }
 
 impl Protection {
-	pub fn new(day: u32) -> Self {
+	pub fn new(parameters: &ProtectionParameters, day: u32) -> Self {
 		Protection {
 			start_day: day,
-			start_immunity: dist::pr_to_ln_odds(0.9),
-			wane_per_day: 0.02,
-			// TODO, add more effects, such as reduced infectivity and infection duration.
+			params: parameters.clone(),
 		}
 	}
 
-	pub fn get_immunity(self: &Self, day: u32) -> f64 {
-		dist::ln_odds_to_pr(self.start_immunity - self.wane_per_day * f64::from(day - self.start_day))
+	pub fn get_infectivity_reduction(self: &Self, day: u32, disease_escape: f64) -> f64 {
+		let escape = f64::max(1.0, disease_escape / self.params.escape_factor);
+		dist::odds_to_pr(
+			f64::exp(
+				dist::pr_to_ln_odds(self.params.infectivity)
+					- self.params.infectivity_wane * f64::from(day - self.start_day),
+			) / escape,
+		)
+	}
+
+	pub fn get_disease_resistence(self: &Self, day: u32, disease_escape: f64) -> f64 {
+		let escape = f64::max(1.0, disease_escape / self.params.escape_factor);
+		dist::odds_to_pr(
+			f64::exp(
+				dist::pr_to_ln_odds(self.params.disease)
+					- self.params.disease_wane * f64::from(day - self.start_day),
+			) / escape,
+		)
+	}
+
+	pub fn get_symptomatic_resistence(self: &Self, day: u32, disease_escape: f64) -> f64 {
+		let escape = f64::max(1.0, disease_escape / self.params.escape_factor);
+		dist::odds_to_pr(
+			f64::exp(
+				dist::pr_to_ln_odds(self.params.symptomatic)
+					- self.params.symptomatic_wane * f64::from(day - self.start_day),
+			) / escape,
+		)
+	}
+
+	pub fn get_hosp_resistence(self: &Self, day: u32, disease_escape: f64) -> f64 {
+		let escape = f64::max(1.0, disease_escape / self.params.escape_factor);
+		dist::odds_to_pr(
+			f64::exp(
+				dist::pr_to_ln_odds(self.params.hosp)
+					- self.params.hosp_wane * f64::from(day - self.start_day),
+			) / escape,
+		)
+	}
+
+	pub fn get_fatality_resistence(self: &Self, day: u32, disease_escape: f64) -> f64 {
+		let escape = f64::max(1.0, disease_escape / self.params.escape_factor);
+		dist::odds_to_pr(
+			f64::exp(
+				dist::pr_to_ln_odds(self.params.fatality)
+					- self.params.fatality_wane * f64::from(day - self.start_day),
+			) / escape,
+		)
 	}
 }
 
@@ -25,10 +87,4 @@ impl Protection {
 mod tests {
 	use super::*;
 	//use more_asserts;
-
-	#[test]
-	fn default_protection_test() {
-		let prot = Protection::new(0);
-		assert_eq!(prot.get_immunity(0), 0.9);
-	}
 }

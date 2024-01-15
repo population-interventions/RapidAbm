@@ -1,11 +1,11 @@
+use std::error::Error;
 use std::{cell::RefCell, rc::Rc};
-use std::{error::Error};
 
 use agent::Agent;
 use infection::InfectStatus;
 
 use csv;
-use serde::{Serialize};
+use serde::Serialize;
 
 use crate::simulation::SimConfig;
 

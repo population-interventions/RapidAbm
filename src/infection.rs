@@ -6,7 +6,7 @@ use dist;
 use input;
 use input::DiseaseParameters;
 use observer::Observer;
-use protection::Protection;
+use protection::{Protection, ProtectionParameters};
 use simulation::SimConfig;
 use world::World;
 
@@ -27,7 +27,7 @@ pub struct Infection {
 	pub peak_day: f64,
 	// If someone is hospitalised or dies then they can be "infected" for longer than they are infectious
 	pub max_days: u32,
-	pub max_infect_days: f64,
+	pub infection_end_day: f64,
 	pub days: u32,
 	pub status: InfectStatus,
 	pub track_attempts_remaining: u32,
@@ -40,15 +40,16 @@ pub struct Infection {
 	pub fatal: bool,
 	pub source: Option<Rc<RefCell<Agent>>>,
 	pub post_immunity: Protection,
+	pub escape_factor: f64,
 	disease_type_id: u32,
 }
 
 pub struct InfectionType {
 	non_infectious_period: f64,
 	peak_day: f64,
-	infection_duration: f64,
+	infection_end_day: f64,
 	peak_strength: f64,
-	hosp_admit_day: u32,
+	hosp_admit_prop: f64,
 	hosp_duration: u32,
 	track_attempts: u32,
 	track_chance: f64,
@@ -65,6 +66,8 @@ pub struct InfectionType {
 	incursion_day: f64,
 	replacement_chance: f64,
 	disease_type_id: u32,
+	escape_factor: f64,
+	post_immunity_params: ProtectionParameters,
 }
 
 pub struct InfectionSelector {
@@ -75,9 +78,16 @@ pub struct InfectionSelector {
 impl InfectionSelector {
 	pub fn new(config: &SimConfig, mut rng: StdRng) -> Result<InfectionSelector, Box<dyn Error>> {
 		let parameters = input::read_disease_files_table(&config, &mut rng)?;
+		let protection_parameters = input::read_post_disease_immunity_files(&config, &mut rng)?;
 		let mut disease_list = Vec::new();
 		for (id, parameter) in parameters.iter().enumerate() {
-			disease_list.push(InfectionType::new(parameter, config, id as u32, &mut rng)?);
+			disease_list.push(InfectionType::new(
+				parameter,
+				&protection_parameters.get(id).unwrap(),
+				config,
+				id as u32,
+				&mut rng,
+			)?);
 		}
 		let infection_selector = InfectionSelector {
 			disease_list: disease_list,
@@ -140,28 +150,30 @@ impl InfectionType {
 
 	pub fn new(
 		parameters: &DiseaseParameters,
+		protection_params: &ProtectionParameters,
 		config: &SimConfig,
 		disease_type_id: u32,
 		rng: &mut StdRng,
 	) -> Result<InfectionType, Box<dyn Error>> {
-		let infection_duration = parameters.incubation_days + parameters.infectious_days;
+		let infection_end_day = parameters.incubation_days + parameters.infectious_days;
 		let peak_day = parameters.incubation_days;
 		let non_infectious_period = parameters.incubation_days * parameters.incubation_infective_time_prop;
 
-		let mut gen = InfectionType {
+		let gen = InfectionType {
 			non_infectious_period: non_infectious_period,
 			peak_day: peak_day,
-			infection_duration: infection_duration,
+			infection_end_day: infection_end_day,
 			peak_strength: config.infectivity_mult * parameters.infectivity,
-			hosp_admit_day: f64::floor(infection_duration * 0.5) as u32, // TODO, read these from config or parameters
-			track_attempts: 3,                                           // TODO, read these from config or parameters
-			track_chance: 0.8,                                           // TODO, read these from config or parameters
-			asymptomatic_track_mult: 0.5,                                // TODO, read these from config or parameters
-			notice_chance: 0.2,                                          // TODO, read these from config or parameters
-			asymptomatic_notice_mult: 0.5,                               // TODO, read these from config or parameters
-			notice_day: 9,                                               // TODO, read these from config or parameters
-			track_from_notice_chance: 0.5,                               // TODO, read these from config or parameters
-			hosp_duration: 10,                                           // TODO, read these from config or parameters
+			hosp_admit_prop: 0.6,          // TODO, read these from config or parameters
+			track_attempts: 3,             // TODO, read these from config or parameters
+			track_chance: 0.8,             // TODO, read these from config or parameters
+			asymptomatic_track_mult: 0.5,  // TODO, read these from config or parameters
+			notice_chance: 0.2,            // TODO, read these from config or parameters
+			asymptomatic_notice_mult: 0.5, // TODO, read these from config or parameters
+			notice_day: 9,                 // TODO, read these from config or parameters
+			track_from_notice_chance: 0.5, // TODO, read these from config or parameters
+			hosp_duration: 10,             // TODO, read these from config or parameters
+			post_immunity_params: protection_params.clone(),
 			asymptomatic_chance: InfectionType::generate_outcome_age_cache(
 				parameters.asymptomatic_prop,
 				parameters.asymptomatic_at_10,
@@ -182,6 +194,7 @@ impl InfectionType {
 			incursion_day: parameters.incursion_day,
 			replacement_chance: parameters.replacement_chance,
 			disease_type_id: disease_type_id,
+			escape_factor: parameters.escape_factor,
 		};
 		Ok(gen)
 	}
@@ -194,54 +207,97 @@ impl InfectionType {
 		day: u32,
 		rng: &mut StdRng,
 	) -> Infection {
-		// TODO, Take reciever vaccination into account.
-		let is_symptomatic =
-			dist::with_probability(self.asymptomatic_chance[reciever.person_type.age as usize], rng);
+		let mut symptomatic_chance = self.asymptomatic_chance[reciever.person_type.age as usize];
+		let mut hosp_chance = self.hosp_chance[reciever.person_type.age as usize];
+		let mut fatal_chance = self.fataly_chance[reciever.person_type.age as usize];
+		let mut infectivity_mult = 1.0;
+		let mut track_chance = self.track_chance;
+		let mut notice_chance = self.notice_chance;
+
+		if let Some(prev_infection) = &reciever.previous_infection {
+			infectivity_mult = infectivity_mult
+				* prev_infection
+					.post_immunity
+					.get_infectivity_reduction(day, self.escape_factor);
+			symptomatic_chance = symptomatic_chance
+				* prev_infection
+					.post_immunity
+					.get_symptomatic_resistence(day, self.escape_factor);
+			hosp_chance = hosp_chance
+				* prev_infection
+					.post_immunity
+					.get_hosp_resistence(day, self.escape_factor);
+			fatal_chance = fatal_chance
+				* prev_infection
+					.post_immunity
+					.get_fatality_resistence(day, self.escape_factor);
+		}
+		if let Some(vaccine) = &reciever.vaccination {
+			infectivity_mult = infectivity_mult * vaccine.get_infectivity_reduction(day, self.escape_factor);
+			symptomatic_chance =
+				symptomatic_chance * vaccine.get_symptomatic_resistence(day, self.escape_factor);
+			hosp_chance = hosp_chance * vaccine.get_hosp_resistence(day, self.escape_factor);
+			fatal_chance = fatal_chance * vaccine.get_fatality_resistence(day, self.escape_factor);
+		}
+
+		let is_symptomatic = dist::with_probability(symptomatic_chance, rng);
 		if let Some(observer) = opt_obs {
 			observer.infection_event(is_symptomatic);
 		}
 
-		let mut peak_strength = self.peak_strength;
-		let mut track_chance = self.track_chance;
-		let mut notice_chance = self.notice_chance;
+		// Infectivity is two triangles in day-infectivity space defined as follows
+		// - Zero until non_infectious_period
+		// - Riseses to peak at peak_strength at peak_day
+		// - Reduces back to zero at  to peak at infection_end_day
+		// The area of these triangles are each multiplied by infectivity_mult by reducing the base
+		// by sqrt(infectivity_mult) and the height by sqrt(infectivity_mult).
+		let duration_or_peak_mult = f64::sqrt(infectivity_mult);
+		let mut peak_strength = self.peak_strength * duration_or_peak_mult;
+		let peak_day =
+			self.non_infectious_period + (self.peak_day - self.non_infectious_period) * duration_or_peak_mult;
+		let infection_end_day = self.non_infectious_period
+			+ self.peak_day
+			+ (self.infection_end_day - self.peak_day - self.non_infectious_period) * duration_or_peak_mult;
+
+		// Asymptomatic infection only reduces peak infectivity, not duration.
 		if !is_symptomatic {
 			peak_strength *= self.asymptomatic_infectiousness;
 			track_chance *= self.asymptomatic_track_mult;
 			notice_chance *= self.asymptomatic_notice_mult;
 		}
-		let notice_tracks = dist::with_probability(self.track_from_notice_chance, rng);
 
+		let notice_tracks = dist::with_probability(self.track_from_notice_chance, rng);
 		let notice_day = if dist::with_probability(notice_chance, rng) {
 			Some(self.notice_day)
 		} else {
 			None
 		};
 
-		let hosp_day = if dist::with_probability(self.hosp_chance[reciever.person_type.age as usize], rng) {
-			Some(self.hosp_admit_day)
+		let hosp_day = if dist::with_probability(hosp_chance, rng) {
+			Some(f64::floor(self.hosp_admit_prop * infection_end_day) as u32)
 		} else {
 			None
 		};
 
 		let icu_day = if hosp_day.is_some() && dist::with_probability(self.icu_given_hosp_chance, rng) {
-			Some(self.hosp_admit_day)
+			Some(f64::floor(self.hosp_admit_prop * infection_end_day) as u32)
 		} else {
 			None
 		};
 
-		let fatal = dist::with_probability(self.fataly_chance[reciever.person_type.age as usize], rng);
+		let fatal = dist::with_probability(fatal_chance, rng);
 		let max_days = if let Some(hosp) = hosp_day {
 			hosp + self.hosp_duration
 		} else {
-			self.infection_duration as u32
+			f64::ceil(infection_end_day) as u32
 		};
 
 		Infection {
 			non_infectious_period: self.non_infectious_period,
 			peak_strength: peak_strength,
-			peak_day: self.peak_day,
+			peak_day: peak_day,
+			infection_end_day: infection_end_day,
 			max_days: max_days,
-			max_infect_days: self.infection_duration,
 			days: 0,
 			status: InfectStatus::Unknown,
 			track_attempts_remaining: self.track_attempts,
@@ -253,8 +309,9 @@ impl InfectionType {
 			icu_day: icu_day,
 			fatal: fatal,
 			source: source,
-			post_immunity: Protection::new(day),
+			post_immunity: Protection::new(&self.post_immunity_params, day),
 			disease_type_id: self.disease_type_id,
+			escape_factor: self.escape_factor,
 		}
 	}
 }
@@ -355,7 +412,7 @@ impl Infection {
 
 	pub fn get_infectivity(self: &Self, agent: &Agent, day: u32) -> f64 {
 		let days = f64::from(self.days);
-		if days <= self.non_infectious_period || days >= self.max_infect_days {
+		if days <= self.non_infectious_period || days >= self.infection_end_day {
 			return 0.0;
 		}
 		// TODO, infectivity can be multiplied by isolation behaviour as well.
@@ -367,14 +424,8 @@ impl Infection {
 			* if days < self.peak_day {
 				1.0 - (days - self.non_infectious_period) / (self.peak_day - self.non_infectious_period)
 			} else {
-				(days - self.peak_day) / (self.max_infect_days - self.peak_day)
+				(days - self.peak_day) / (self.infection_end_day - self.peak_day)
 			};
-		if let Some(prev_infection) = &agent.previous_infection {
-			strength *= 1.0 - prev_infection.post_immunity.get_immunity(day);
-		}
-		if let Some(vaccine) = &agent.vaccination {
-			strength *= 1.0 - vaccine.get_immunity(day);
-		}
 		f64::max(0.0, strength)
 	}
 }

@@ -1,6 +1,6 @@
 use rand::{rngs::StdRng, seq::SliceRandom};
-use serde::{Deserialize};
-use std::collections::{HashMap};
+use serde::Deserialize;
+use std::collections::HashMap;
 use std::{cell::RefCell, error::Error, rc::Rc};
 
 use infection::{Infection, InfectionSelector};

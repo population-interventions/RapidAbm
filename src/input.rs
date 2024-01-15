@@ -1,5 +1,5 @@
-use rand::{rngs::StdRng};
-use std::collections::{HashMap};
+use rand::rngs::StdRng;
+use std::collections::HashMap;
 use std::{self, error::Error, path::Path, path::PathBuf};
 
 use csv;
@@ -10,6 +10,7 @@ use structmap_derive::FromMap;
 
 use agent;
 use dist;
+use protection::ProtectionParameters;
 use simulation;
 
 #[derive(Default, FromMap, Debug, Deserialize, Clone)]
@@ -31,6 +32,11 @@ pub struct DiseaseParameters {
 	pub(crate) icu_days: f64,
 	pub(crate) incursion_day: f64,
 	pub(crate) replacement_chance: f64,
+	pub(crate) infectivity_escape: f64,
+	pub(crate) asymptomatic_escape: f64,
+	pub(crate) hosp_escape: f64,
+	pub(crate) fatality_escape: f64,
+	pub(crate) escape_factor: f64,
 }
 
 #[derive(Debug, Deserialize)]
@@ -109,6 +115,10 @@ pub fn read_model_spec(model_name: String) -> Result<simulation::SimConfig, Box<
 	for value in serde_json::from_value::<Vec<String>>(raw_config["disease_parameters"].clone())?.iter() {
 		disease_files.push(Box::new(PathBuf::from(value)));
 	}
+	let mut post_disease_prot = Vec::new();
+	for value in serde_json::from_value::<Vec<String>>(raw_config["post_disease_prot"].clone())?.iter() {
+		post_disease_prot.push(Box::new(PathBuf::from(value)));
+	}
 
 	let config = simulation::SimConfig {
 		world_width: serde_json::from_value(raw_config["world_width"].clone()).unwrap(),
@@ -128,6 +138,7 @@ pub fn read_model_spec(model_name: String) -> Result<simulation::SimConfig, Box<
 		seed: serde_json::from_value(raw_config["seed"].clone()).unwrap(),
 		sim_days: serde_json::from_value(raw_config["sim_days"].clone()).unwrap(),
 		disease_files: disease_files,
+		post_disease_prot: post_disease_prot,
 		population_file: value_to_path(raw_config["population_file"].clone())?,
 		workplace_matrix_file: value_to_path(raw_config["workplace_matrix_file"].clone())?,
 		output_file: value_to_path_option(raw_config["output_file"].clone()),
@@ -212,4 +223,48 @@ pub fn read_disease_files_table(
 		disease_list.push(dis);
 	}
 	Ok(disease_list)
+}
+
+#[rustfmt::skip]
+pub fn read_post_disease_immunity_files(
+	config: &simulation::SimConfig,
+	rng: &mut StdRng,
+) -> Result<Vec<ProtectionParameters>, Box<dyn Error>> {
+	let mut prot_list = Vec::new();
+	let mut base_prot: Option<ProtectionParameters> = None;
+	for path in config.post_disease_prot.iter() {
+		let rdr = csv::Reader::from_path(path.as_path());
+		let mut map = structmap::GenericMap::new();
+		for result in rdr?.deserialize() {
+			let record: ParameterRow = result?;
+			map.insert(
+				record.parameter,
+				structmap::value::Value::new(dist::draw_generic(
+					&record.distribution,
+					record.mean,
+					record.std,
+					record.min,
+					record.max,
+					config.disease_percentile,
+					rng,
+				)),
+			);
+		}
+		let mut dis = ProtectionParameters::from_genericmap(map);
+		if let Some(base) = &base_prot {
+			// Waning is already on the log odds scale.
+			dis.infectivity_wane = dis.infectivity_wane * base.infectivity_wane;
+			dis.symptomatic_wane = dis.symptomatic_wane * base.symptomatic_wane;
+			dis.hosp_wane        = dis.hosp_wane        * base.hosp_wane;
+			dis.fatality_wane    = dis.fatality_wane    * base.fatality_wane;
+			dis.infectivity      = dist::odds_to_pr(dist::pr_to_odds(dis.infectivity) * base.infectivity);
+			dis.symptomatic      = dist::odds_to_pr(dist::pr_to_odds(dis.symptomatic) * base.symptomatic);
+			dis.hosp             = dist::odds_to_pr(dist::pr_to_odds(dis.hosp       ) * base.hosp);
+			dis.fatality         = dist::odds_to_pr(dist::pr_to_odds(dis.fatality   ) * base.fatality);
+		} else {
+			base_prot = Some(dis.clone());
+		}
+		prot_list.push(dis);
+	}
+	Ok(prot_list)
 }

@@ -16,3 +16,8 @@ icu_hosp_risk,0,0,0.05,0.9,LogOddsUniform
 icu_days,0,0,2,14,LogUniform
 incursion_day,0,0,0,0,Fixed
 replacement_chance,0.01,0,0,0,Fixed
+infectivity_escape,1,0,0,0,Fixed
+asymptomatic_escape,1,0,0,0,Fixed
+hosp_escape,1,0,0,0,Fixed
+fatality_escape,1,0,0,0,Fixed
+escape_factor,1,0,0,0,Fixed

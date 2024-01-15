@@ -1,4 +1,4 @@
-use gif::{Repeat};
+use gif::Repeat;
 use std::fs::File;
 use std::{cell::RefCell, rc::Rc};
 

@@ -1,4 +1,4 @@
-use rand::{rngs::StdRng};
+use rand::rngs::StdRng;
 use std::error::Error;
 
 use crate::dist::{self, RandomItem};
