@@ -10,6 +10,7 @@
 	"essential_location_count" : 50,
 	"school_location_count" : 50,
 	"init_infections" : 10,
+	"init_stage" : 0,
 	"infectivity_mult" : 0.5,
 	"disease_percentile" : 0.5,
 	"vaccine_percentile" : 0.5,
@@ -28,6 +29,7 @@
 		"data/test/base_vaccine.csv"
 	],
 	"vaccine_schedule" : "data/test/vaccine_schedule.csv",
+	"policy_file" : "data/test/policy.csv",
 	"population_file" : "data/test/pop.csv",
 	"workplace_matrix_file" : "data/test/workplace_matrix.csv",
 	"output_file" : "output/daily_output.csv",

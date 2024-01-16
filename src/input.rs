@@ -7,6 +7,7 @@ use serde::Deserialize;
 use serde_json;
 use structmap::FromMap;
 use structmap_derive::FromMap;
+use policy::PolicyStage;
 
 use agent;
 use dist;
@@ -147,6 +148,7 @@ pub fn read_model_spec(model_name: String) -> Result<simulation::SimConfig, Box<
 			.unwrap(),
 		school_location_count: serde_json::from_value(raw_config["school_location_count"].clone()).unwrap(),
 		init_infections: serde_json::from_value(raw_config["init_infections"].clone()).unwrap(),
+		init_stage: serde_json::from_value(raw_config["init_stage"].clone()).unwrap(),
 		infectivity_mult: serde_json::from_value(raw_config["infectivity_mult"].clone()).unwrap(),
 		daily_trace_limit: serde_json::from_value(raw_config["daily_trace_limit"].clone()).unwrap(),
 		daily_trace_limit_std: serde_json::from_value(raw_config["daily_trace_limit_std"].clone()).unwrap(),
@@ -160,6 +162,7 @@ pub fn read_model_spec(model_name: String) -> Result<simulation::SimConfig, Box<
 		vaccine_percentile: value_to_number_option(raw_config["vaccine_percentile"].clone()),
 		vaccine_schedule: value_to_path(raw_config["vaccine_schedule"].clone())?,
 		population_file: value_to_path(raw_config["population_file"].clone())?,
+		policy_file: value_to_path(raw_config["policy_file"].clone())?,
 		workplace_matrix_file: value_to_path(raw_config["workplace_matrix_file"].clone())?,
 		output_file: value_to_path_option(raw_config["output_file"].clone()),
 		output_gif: serde_json::from_value(raw_config["output_gif"].clone()).unwrap(),
@@ -242,6 +245,18 @@ pub fn read_disease_files_table(
 		disease_list.push(dis);
 	}
 	Ok(disease_list)
+}
+
+pub fn read_policy_file(
+	config: &simulation::SimConfig,
+) -> Result<Vec<PolicyStage>, Box<dyn Error>> {
+	let rdr = csv::Reader::from_path(&*config.policy_file);
+	let mut rows: Vec<PolicyStage> = Vec::new();
+	for result in rdr?.deserialize() {
+		let record: PolicyStage = result?;
+		rows.push(record);
+	}
+	Ok(rows)
 }
 
 #[rustfmt::skip]

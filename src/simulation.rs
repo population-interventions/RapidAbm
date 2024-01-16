@@ -30,6 +30,7 @@ pub struct SimConfig {
 	pub(crate) family_generator: FamilyGenerator,
 	pub(crate) agent_count: u32,
 	pub(crate) init_infections: u32,
+	pub(crate) init_stage: u32,
 	pub(crate) agent_speed: f64,
 	pub(crate) work_radius: f64,
 	pub(crate) infectivity_mult: f64,
@@ -45,6 +46,7 @@ pub struct SimConfig {
 	pub(crate) vaccine_percentile: Option<f64>,
 	pub(crate) vaccine_schedule: Box<PathBuf>,
 	pub(crate) population_file: Box<PathBuf>,
+	pub(crate) policy_file: Box<PathBuf>,
 	pub(crate) workplace_matrix_file: Box<PathBuf>,
 	pub(crate) output_file: Option<Box<PathBuf>>,
 	pub(crate) output_gif: bool,
@@ -64,6 +66,7 @@ impl Default for SimConfig {
 			agent_speed: 1.5,
 			work_radius: 15.0,
 			init_infections: 1,
+			init_stage: 0,
 			infectivity_mult: 0.5,
 			daily_trace_limit: 50.0,
 			daily_trace_limit_std: 3.0,
@@ -77,6 +80,7 @@ impl Default for SimConfig {
 			vaccine_percentile: None,
 			vaccine_schedule: Box::new(PathBuf::from("data/test/vaccine_schedule.csv")),
 			population_file: Box::new(PathBuf::from("data/test/pop.csv")),
+			policy_file: Box::new(PathBuf::from("data/test/policy.csv")),
 			workplace_matrix_file: Box::new(PathBuf::from("data/test/workplace_matrix.csv")),
 			output_file: None,
 			output_gif: false
@@ -90,7 +94,6 @@ pub struct Simulation {
 	agents: Vec<Rc<RefCell<Agent>>>,
 	rng: StdRng,
 	config: SimConfig,
-	vaccine_schedule: VaccineRollout,
 	infection_selector: InfectionSelector,
 	policy: Policy,
 	out_gif: Option<Gif>,
@@ -108,6 +111,7 @@ impl Simulation {
 
 		let mut infection_selector = InfectionSelector::new(&config, infection_rng)?;
 		let mut vaccine_schedule = VaccineRollout::new(&config, vaccine_rng)?;
+		let mut policy = Policy::new(&config)?;
 
 		let (agents, agents_ordered) = Agent::generate_agents(
 			&config,
@@ -139,10 +143,9 @@ impl Simulation {
 			observer: Observer::new(&agents),
 			agents: agents,
 			config: config,
-			vaccine_schedule: vaccine_schedule,
 			infection_selector: infection_selector,
 			rng: master_rng,
-			policy: Policy {},
+			policy: policy,
 			out_gif: opt_out_gif,
 		};
 		Ok(state)
