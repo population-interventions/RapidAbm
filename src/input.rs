@@ -148,6 +148,8 @@ pub fn read_model_spec(model_name: String) -> Result<simulation::SimConfig, Box<
 		school_location_count: serde_json::from_value(raw_config["school_location_count"].clone()).unwrap(),
 		init_infections: serde_json::from_value(raw_config["init_infections"].clone()).unwrap(),
 		infectivity_mult: serde_json::from_value(raw_config["infectivity_mult"].clone()).unwrap(),
+		daily_trace_limit: serde_json::from_value(raw_config["daily_trace_limit"].clone()).unwrap(),
+		daily_trace_limit_std: serde_json::from_value(raw_config["daily_trace_limit_std"].clone()).unwrap(),
 		seed: serde_json::from_value(raw_config["seed"].clone()).unwrap(),
 		sim_days: serde_json::from_value(raw_config["sim_days"].clone()).unwrap(),
 		default_disease_id: value_to_u32_option(raw_config["disease_percentile"].clone()),
@@ -161,7 +163,6 @@ pub fn read_model_spec(model_name: String) -> Result<simulation::SimConfig, Box<
 		workplace_matrix_file: value_to_path(raw_config["workplace_matrix_file"].clone())?,
 		output_file: value_to_path_option(raw_config["output_file"].clone()),
 		output_gif: serde_json::from_value(raw_config["output_gif"].clone()).unwrap(),
-		vaccine_period: serde_json::from_value(raw_config["vaccine_period"].clone()).unwrap(),
 	};
 
 	//print!("{:?}\n", &config);

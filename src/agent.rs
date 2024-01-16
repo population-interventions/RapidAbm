@@ -263,11 +263,11 @@ impl Agent {
 		world.update_infection_caches(self);
 	}
 
-	pub fn progress_infection(self: &mut Self, world: &mut World, observer: &mut Observer, rng: &mut StdRng) {
+	pub fn progress_infection(self: &mut Self, world: &mut World, observer: &mut Observer, traces_remaining: &mut u32, rng: &mut StdRng) {
 		// It would be nice to have progress_disease return Option(Infection)
 		// in a nice way, rather than this hack.
 		let end_infection = if let Some(infection) = &mut self.infection {
-			infection.progress_diease(self.home_id, world, observer, rng)
+			infection.progress_diease(self.home_id, world, observer, traces_remaining, rng)
 		} else {
 			false
 		};

@@ -1,4 +1,4 @@
-use rand::{rngs::StdRng, RngCore, SeedableRng};
+use rand::{rngs::StdRng, RngCore, SeedableRng, seq::SliceRandom};
 use serde::Deserialize;
 use std::{cell::RefCell, default::Default, error::Error, path::PathBuf, rc::Rc};
 
@@ -10,6 +10,8 @@ use observer::Observer;
 use policy::Policy;
 use vaccine::VaccineRollout;
 use world::World;
+
+use dist;
 
 #[derive(PartialEq, Debug, Clone, Deserialize)]
 pub enum FamilyGenerator {
@@ -31,6 +33,8 @@ pub struct SimConfig {
 	pub(crate) agent_speed: f64,
 	pub(crate) work_radius: f64,
 	pub(crate) infectivity_mult: f64,
+	pub(crate) daily_trace_limit: f64,
+	pub(crate) daily_trace_limit_std: f64,
 	pub(crate) seed: u64,
 	pub(crate) sim_days: u32,
 	pub(crate) default_disease_id: Option<u32>,
@@ -44,7 +48,6 @@ pub struct SimConfig {
 	pub(crate) workplace_matrix_file: Box<PathBuf>,
 	pub(crate) output_file: Option<Box<PathBuf>>,
 	pub(crate) output_gif: bool,
-	pub(crate) vaccine_period: f64, // Temporary, how many days it takes to vaccinate everyone.
 }
 
 impl Default for SimConfig {
@@ -62,6 +65,8 @@ impl Default for SimConfig {
 			work_radius: 15.0,
 			init_infections: 1,
 			infectivity_mult: 0.5,
+			daily_trace_limit: 50.0,
+			daily_trace_limit_std: 3.0,
 			seed: 32,
 			sim_days: 30,
 			default_disease_id: Some(0),
@@ -74,8 +79,7 @@ impl Default for SimConfig {
 			population_file: Box::new(PathBuf::from("data/test/pop.csv")),
 			workplace_matrix_file: Box::new(PathBuf::from("data/test/workplace_matrix.csv")),
 			output_file: None,
-			output_gif: false,
-			vaccine_period: 100.0,
+			output_gif: false
 		}
 	}
 }
@@ -146,11 +150,13 @@ impl Simulation {
 
 	fn run_iteration(self: &mut Self, day: u32) -> Result<(), Box<dyn Error>> {
 		let mut world = self.world.borrow_mut();
+		self.agents.shuffle(&mut self.rng);
+		let mut traces_remaining = dist::draw_normal_integer(self.config.daily_trace_limit, self.config.daily_trace_limit_std, 0, (self.config.daily_trace_limit * 2.0) as i32, &mut self.rng)? as u32;
 		for agent in &mut self.agents {
 			let mut agent_mut = agent.borrow_mut();
 			agent_mut.update_move(&mut world, &self.policy, &mut self.rng);
 			agent_mut.update_vaccine(&(day as i32));
-			agent_mut.progress_infection(&mut world, &mut self.observer, &mut self.rng);
+			agent_mut.progress_infection(&mut world, &mut self.observer, &mut traces_remaining, &mut self.rng);
 		}
 
 		for agent in &mut self.agents {
@@ -250,7 +256,6 @@ mod tests {
 			init_infections: 10,
 			sim_days: 150,
 			population_file: Box::new(PathBuf::from("data/test/pop.csv")),
-			vaccine_period: 100000000.0,
 			infectivity_mult: 3.0,
 			..SimConfig::default()
 		};
@@ -276,7 +281,6 @@ mod tests {
 			init_infections: 10,
 			sim_days: 150,
 			population_file: Box::new(PathBuf::from("data/test/pop.csv")),
-			vaccine_period: 1.0,
 			infectivity_mult: 3.0,
 			..SimConfig::default()
 		};

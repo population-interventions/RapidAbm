@@ -326,6 +326,7 @@ impl Infection {
 		host_home_id: u32,
 		world: &World,
 		observer: &mut Observer,
+		traces_remaining: &mut u32,
 		rng: &mut StdRng,
 	) -> bool {
 		self.days += 1;
@@ -360,7 +361,6 @@ impl Infection {
 		}
 		if self.status < InfectStatus::Tracked && self.track_attempts_remaining > 0 {
 			if let Some(source) = &self.source {
-				// TODO, implement tracking capacity (some limit per day?)
 				let make_track_attempt = {
 					let source_borrow: &Agent = &source.borrow();
 					if let Some(source_infection) = &source_borrow.infection {
@@ -381,8 +381,11 @@ impl Infection {
 				};
 				if make_track_attempt {
 					self.track_attempts_remaining -= 1;
-					if dist::with_probability(self.track_chance, rng) {
+					// Use up a trace attempt even if there are no global traces remaining, so that
+					// cases that are not tracked promptly are lost.
+					if dist::with_probability(self.track_chance, rng) && *traces_remaining > 0 {
 						self.status = InfectStatus::Tracked;
+						*traces_remaining -= 1;
 					}
 				}
 			}
@@ -407,7 +410,6 @@ impl Infection {
 		if old_status != self.status {
 			observer.infection_status_change_event(&old_status, &self.status)
 		}
-		// TODO, implement fatality tracking?
 		false
 	}
 
