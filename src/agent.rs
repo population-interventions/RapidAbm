@@ -107,7 +107,9 @@ impl Agent {
 			}
 		}?;
 
-		Ok(Agent {
+		let (prev_infection_id, prev_infection_day, previous_vaccine, future_vaccines) =
+			vaccine_schedule.get_previous_immunity_and_future_vaccines(&person_type, &config)?;
+		let mut agent = Agent {
 			agent_id: agent_id,
 			person_type: person_type.clone(),
 			location: loc,
@@ -115,15 +117,16 @@ impl Agent {
 			susceptibility: age_cohort.susceptibility,
 			infection: None,
 			previous_infection: None,
-			vaccination: None,
-			future_vaccines: vaccine_schedule.get_future_vaccines_for_person(&person_type, &config),
+			vaccination: previous_vaccine,
+			future_vaccines: future_vaccines,
 			dead: false,
 			home_patch: home_patch,
 			home_id: home_id,
 			work_type: worker_type,
 			work_patch: work_patch,
 			move_chance: dist::beta(age_cohort.move_mean, age_cohort.move_std, rng)?,
-		})
+		};
+		Ok(agent)
 	}
 
 	fn generate_worker_type_options(

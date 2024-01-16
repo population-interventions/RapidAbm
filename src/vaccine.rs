@@ -2,11 +2,13 @@ use serde::Deserialize;
 use std::{cell::Ref, cell::RefCell, convert::AsRef, error::Error, ops::RangeBounds, rc::Rc, slice::Iter};
 
 use family::Person;
+use infection::{Infection, InfectionSelector};
 use protection::{Protection, ProtectionParameters};
 use rand::rngs::StdRng;
 use simulation::SimConfig;
 
 use dist;
+use error;
 use input;
 
 #[derive(Debug, Deserialize)]
@@ -16,8 +18,9 @@ pub struct VaccineWave {
 	pub min_age: u32,
 	pub max_age: u32,
 	pub uptake: f64,
-	pub vaccine_id: u32,
+	pub vaccine_id: Option<u32>,
 	pub require_previous: Option<u32>,
+	pub disease_id: Option<u32>,
 }
 
 pub struct VaccineRollout {
@@ -38,13 +41,90 @@ impl VaccineRollout {
 		})
 	}
 
-	pub fn get_future_vaccines_for_person(
+	pub fn get_previous_immunity_and_future_vaccines(
 		self: &mut Self,
 		person: &Person,
 		config: &SimConfig,
-	) -> Vec<Protection> {
-		let day = dist::draw_uniform_integer(0.0, config.vaccine_period, &mut self.rng);
-		vec![]
-		// TODO, add actual vaccine schedules and different vaccines.
+	) -> Result<(Option<u32>, Option<i32>, Option<Protection>, Vec<Protection>), Box<dyn Error>> {
+		let mut previous_vaccine = None;
+		let mut previous_infection_id = None;
+		let mut previous_infection_day = None;
+
+		let mut running_vac_id: Option<u32> = None;
+		let mut running_vac_day: Option<i32> = None;
+		let mut past_vac_id: Option<u32> = None;
+		let mut past_vac_day: Option<i32> = None;
+		let mut future_vaccines = Vec::new();
+		for wave in self.waves.iter() {
+			if person.age >= wave.min_age && person.age < wave.max_age {
+				let day =
+					dist::draw_uniform_integer(wave.start_day as f64, wave.end_day as f64, &mut self.rng);
+				if let Some(disease_id) = wave.disease_id {
+					if wave.vaccine_id.is_some() {
+						return error::error(
+							"Vaccine schedule row cannot contain both vaccine_id and disease_id.",
+						);
+					}
+					if wave.require_previous.is_some() {
+						return error::error("Disease rows of vaccine schedule cannot require_previous.");
+					}
+					if dist::with_probability(wave.uptake, &mut self.rng) {
+						previous_infection_id = Some(disease_id);
+						previous_infection_day = Some(day);
+					}
+				} else if let Some(vaccine_id) = wave.vaccine_id {
+					if let Some(vac_day) = running_vac_day {
+						if vac_day >= day {
+							return error::error(
+								"Vaccine rows of vaccine schedule must be in chronological order.",
+							);
+						}
+					}
+					let can_vaccinate = (if let Some(req_prev) = wave.require_previous {
+						if let Some(prev_id) = &running_vac_id {
+							prev_id >= &req_prev
+						} else {
+							false
+						}
+					} else {
+						true
+					}) && dist::with_probability(wave.uptake, &mut self.rng);
+					if day < 0 {
+						if can_vaccinate {
+							running_vac_id = Some(vaccine_id);
+							running_vac_day = Some(day);
+							past_vac_id = Some(vaccine_id);
+							past_vac_day = Some(day);
+						}
+					} else {
+						if can_vaccinate {
+							running_vac_id = Some(vaccine_id);
+							running_vac_day = Some(day);
+							future_vaccines.push(Protection::new(
+								&self.vaccine_types.get(vaccine_id as usize).unwrap(),
+								day,
+							));
+						}
+					}
+				} else {
+					return error::error("Every row of vaccine schedule needs a vaccine_id or disease_id.");
+				}
+			}
+		}
+
+		if let Some(vaccine_id) = past_vac_id {
+			if let Some(day) = past_vac_day {
+				previous_vaccine = Some(Protection::new(
+					&self.vaccine_types.get(vaccine_id as usize).unwrap(),
+					day,
+				));
+			}
+		}
+		Ok((
+			previous_infection_id,
+			previous_infection_day,
+			previous_vaccine,
+			future_vaccines,
+		))
 	}
 }

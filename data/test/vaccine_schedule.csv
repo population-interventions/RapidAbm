@@ -1,2 +1,2 @@
-start_day,end_day,min_age,max_age,uptake,vaccine_id,require_previous
-0,100,0,110,0.9,0,
+start_day,end_day,min_age,max_age,uptake,vaccine_id,require_previous,disease_id
+0,100,0,110,0.9,0,,
