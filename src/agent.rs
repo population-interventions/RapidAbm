@@ -82,6 +82,7 @@ impl Agent {
 		age_cohort: &input::Cohort,
 		worker_type_options: &Vec<dist::RandomItem<WorkType>>,
 		workplace_options: &HashMap<WorkType, Vec<dist::RandomItem<WorkType>>>,
+		infection_selector: &mut InfectionSelector,
 		agent_id: u32,
 		home_id: u32,
 		rng: &mut StdRng,
@@ -126,6 +127,18 @@ impl Agent {
 			work_patch: work_patch,
 			move_chance: dist::beta(age_cohort.move_mean, age_cohort.move_std, rng)?,
 		};
+		if let Some(disease_id) = prev_infection_id {
+			if let Some(disease_day) = prev_infection_day {
+				agent.set_new_infection(
+					world,
+					infection_selector,
+					None,
+					None,
+					disease_id,
+					disease_day,
+				);
+			}
+		}
 		Ok(agent)
 	}
 
@@ -198,6 +211,7 @@ impl Agent {
 						&population_structure[person.age as usize],
 						&worker_type_options[person.age as usize],
 						&workplace_options,
+						infection_selector,
 						agent_index,
 						home_index,
 						rng,
@@ -211,10 +225,25 @@ impl Agent {
 
 		let agents_ordered: Vec<Rc<RefCell<Agent>>> = agents.clone();
 		agents.shuffle(rng);
-		for agent in agents.iter().take(config.init_infections as usize) {
-			agent
-				.borrow_mut()
-				.set_new_infection(world, infection_selector, None, None, 0);
+		let mut infections_remaining = config.init_infections;
+		if infections_remaining > 0 {
+			for agent in agents.iter() {
+				let mut agent_borrow = agent.borrow_mut();
+				if agent_borrow.infection.is_none() {
+					agent_borrow.set_new_infection(
+						world,
+						infection_selector,
+						None,
+						None,
+						config.default_disease_id.or(Some(0)).unwrap(),
+						0,
+					);
+				}
+				infections_remaining -= 1;
+				if infections_remaining <= 0 {
+					break;
+				}
+			}
 		}
 
 		Ok((agents, agents_ordered))
@@ -226,9 +255,11 @@ impl Agent {
 		infection_selector: &mut InfectionSelector,
 		source: Option<Rc<RefCell<Agent>>>,
 		opt_obs: Option<&mut Observer>,
+		default_disease_id: u32,
 		day: i32,
 	) {
-		self.infection = Some(infection_selector.new_infection(source, &self, opt_obs, day));
+		self.infection =
+			Some(infection_selector.new_infection(source, &self, opt_obs, default_disease_id, day));
 		world.update_infection_caches(self);
 	}
 
@@ -368,7 +399,7 @@ impl Agent {
 		let infectors = self.do_i_get_infected(world, day, rng);
 		if !infectors.is_empty() {
 			let infector = infectors.choose(rng);
-			self.set_new_infection(world, infection_selector, infector.cloned(), opt_obs, day);
+			self.set_new_infection(world, infection_selector, infector.cloned(), opt_obs, 0, day);
 		}
 	}
 }

@@ -65,6 +65,9 @@ pub fn odds_to_pr(value: f64) -> f64 {
 }
 
 pub fn draw_uniform_integer(lower: f64, upper: f64, rng: &mut StdRng) -> i32 {
+	if lower == upper {
+		return lower as i32
+	}
 	rng.gen_range(lower..upper).floor() as i32
 }
 

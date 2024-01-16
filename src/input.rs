@@ -101,6 +101,15 @@ fn value_to_number_option(value: serde_json::Value) -> Option<f64> {
 	}
 }
 
+fn value_to_u32_option(value: serde_json::Value) -> Option<u32> {
+	let out = serde_json::from_value(value);
+	if let Ok(out_ok) = out {
+		Some(f64::floor(out_ok) as u32)
+	} else {
+		None
+	}
+}
+
 pub fn read_model_spec(model_name: String) -> Result<simulation::SimConfig, Box<dyn Error>> {
 	// This function is extremely silly. I had unsolveable lifetime and ownership problems with
 	// using a strongly typed json reader. Also, reading the config may end up having complicated
@@ -141,6 +150,7 @@ pub fn read_model_spec(model_name: String) -> Result<simulation::SimConfig, Box<
 		infectivity_mult: serde_json::from_value(raw_config["infectivity_mult"].clone()).unwrap(),
 		seed: serde_json::from_value(raw_config["seed"].clone()).unwrap(),
 		sim_days: serde_json::from_value(raw_config["sim_days"].clone()).unwrap(),
+		default_disease_id: value_to_u32_option(raw_config["disease_percentile"].clone()),
 		disease_files: disease_files,
 		post_disease_prot: post_disease_prot,
 		disease_percentile: value_to_number_option(raw_config["disease_percentile"].clone()),

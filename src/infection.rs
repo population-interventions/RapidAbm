@@ -102,16 +102,17 @@ impl InfectionSelector {
 		source: Option<Rc<RefCell<Agent>>>,
 		reciever: &Agent,
 		opt_obs: Option<&mut Observer>,
+		default_disease_id: u32,
 		day: i32,
 	) -> Infection {
 		let mut disease_type_id = if let Some(source_agent) = &source {
 			if let Some(source_infection) = &source_agent.borrow().infection {
 				source_infection.disease_type_id
 			} else {
-				0
+				default_disease_id
 			}
 		} else {
-			0
+			default_disease_id
 		};
 		if disease_type_id + 1 < self.disease_list.len() as u32 {
 			if f64::from(day) >= self.disease_list[(disease_type_id + 1) as usize].incursion_day {
@@ -285,13 +286,15 @@ impl InfectionType {
 		} else {
 			None
 		};
+		let elapsed_days = 0.max(-day) as u32; // For infections assigned prior to the simulation starting
 
-		let fatal = dist::with_probability(fatal_chance, rng);
 		let max_days = if let Some(hosp) = hosp_day {
 			hosp + self.hosp_duration
 		} else {
 			f64::ceil(infection_end_day) as u32
 		};
+		// Do not start the simulation with previous infections that killed people.
+		let fatal = (elapsed_days < max_days) && dist::with_probability(fatal_chance, rng);
 
 		Infection {
 			non_infectious_period: self.non_infectious_period,
@@ -299,7 +302,7 @@ impl InfectionType {
 			peak_day: peak_day,
 			infection_end_day: infection_end_day,
 			max_days: max_days,
-			days: 0,
+			days: elapsed_days,
 			status: InfectStatus::Unknown,
 			track_attempts_remaining: self.track_attempts,
 			is_symptomatic: is_symptomatic,

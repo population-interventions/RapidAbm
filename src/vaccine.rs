@@ -68,6 +68,9 @@ impl VaccineRollout {
 					if wave.require_previous.is_some() {
 						return error::error("Disease rows of vaccine schedule cannot require_previous.");
 					}
+					if day > 0 {
+						return error::error("Disease rows of vaccine schedule cannot schedule disease incidence for the future.");
+					}
 					if dist::with_probability(wave.uptake, &mut self.rng) {
 						previous_infection_id = Some(disease_id);
 						previous_infection_day = Some(day);

@@ -9,10 +9,11 @@
 	"work_location_count" : 50,
 	"essential_location_count" : 50,
 	"school_location_count" : 50,
-	"init_infections" : 10,
+	"init_infections" : 0,
 	"infectivity_mult" : 0.5,
 	"disease_percentile" : 0.5,
 	"vaccine_percentile" : 0.5,
+	"default_disease_id" : 0,
 	"seed" : 32,
 	"sim_days" : 60,
 	"disease_parameters" : [
