@@ -12,6 +12,7 @@
 	"init_infections" : 10,
 	"infectivity_mult" : 0.5,
 	"disease_percentile" : 0.5,
+	"vaccine_percentile" : 0.5,
 	"seed" : 32,
 	"sim_days" : 60,
 	"disease_parameters" : [
@@ -20,6 +21,10 @@
 	"post_disease_prot" : [
 		"data/test/post_infection_immunity.csv"
 	],
+	"vaccine_prot" : [
+		"data/test/base_vaccine.csv"
+	],
+	"vaccine_schedule" : "data/test/vaccine_schedule.csv",
 	"population_file" : "data/test/pop.csv",
 	"workplace_matrix_file" : "data/test/workplace_matrix.csv",
 	"output_file" : "output/daily_output.csv",

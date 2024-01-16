@@ -8,6 +8,7 @@ use fancy_output::Gif;
 use infection::InfectionSelector;
 use observer::Observer;
 use policy::Policy;
+use vaccine::VaccineRollout;
 use world::World;
 
 #[derive(PartialEq, Debug, Clone, Deserialize)]
@@ -30,11 +31,14 @@ pub struct SimConfig {
 	pub(crate) agent_speed: f64,
 	pub(crate) work_radius: f64,
 	pub(crate) infectivity_mult: f64,
-	pub(crate) disease_percentile: Option<f64>,
 	pub(crate) seed: u64,
 	pub(crate) sim_days: u32,
 	pub(crate) disease_files: Vec<Box<PathBuf>>,
 	pub(crate) post_disease_prot: Vec<Box<PathBuf>>,
+	pub(crate) disease_percentile: Option<f64>,
+	pub(crate) vaccine_prot: Vec<Box<PathBuf>>,
+	pub(crate) vaccine_percentile: Option<f64>,
+	pub(crate) vaccine_schedule: Box<PathBuf>,
 	pub(crate) population_file: Box<PathBuf>,
 	pub(crate) workplace_matrix_file: Box<PathBuf>,
 	pub(crate) output_file: Option<Box<PathBuf>>,
@@ -57,11 +61,14 @@ impl Default for SimConfig {
 			work_radius: 15.0,
 			init_infections: 1,
 			infectivity_mult: 0.5,
-			disease_percentile: None,
 			seed: 32,
 			sim_days: 30,
 			disease_files: vec![Box::new(PathBuf::from("data/test/disease_parameters.csv"))],
 			post_disease_prot: vec![Box::new(PathBuf::from("data/test/post_infection_immunity.csv"))],
+			disease_percentile: None,
+			vaccine_prot: vec![Box::new(PathBuf::from("data/test/base_vaccine.csv"))],
+			vaccine_percentile: None,
+			vaccine_schedule: Box::new(PathBuf::from("data/test/vaccine_schedule.csv")),
 			population_file: Box::new(PathBuf::from("data/test/pop.csv")),
 			workplace_matrix_file: Box::new(PathBuf::from("data/test/workplace_matrix.csv")),
 			output_file: None,
@@ -77,6 +84,7 @@ pub struct Simulation {
 	agents: Vec<Rc<RefCell<Agent>>>,
 	rng: StdRng,
 	config: SimConfig,
+	vaccine_schedule: VaccineRollout,
 	infection_selector: InfectionSelector,
 	policy: Policy,
 	out_gif: Option<Gif>,
@@ -85,19 +93,20 @@ pub struct Simulation {
 impl Simulation {
 	pub fn init_simulation(config: SimConfig) -> Result<Simulation, Box<dyn Error>> {
 		let mut master_rng = StdRng::seed_from_u64(config.seed);
+		let world_rng = StdRng::seed_from_u64(master_rng.next_u64());
+		let infection_rng = StdRng::seed_from_u64(master_rng.next_u64());
+		let vaccine_rng = StdRng::seed_from_u64(master_rng.next_u64());
 		//print!("{:?}\n", parameters);
 
-		let world = Rc::new(RefCell::new(World::init_world(
-			&config,
-			StdRng::seed_from_u64(master_rng.next_u64()),
-		)?));
+		let world = Rc::new(RefCell::new(World::init_world(&config, world_rng)?));
 
-		let mut infection_selector =
-			InfectionSelector::new(&config, StdRng::seed_from_u64(master_rng.next_u64()))?;
+		let mut infection_selector = InfectionSelector::new(&config, infection_rng)?;
+		let mut vaccine_schedule = VaccineRollout::new(&config, vaccine_rng)?;
 
 		let (agents, agents_ordered) = Agent::generate_agents(
 			&config,
 			&mut world.borrow_mut(),
+			&mut vaccine_schedule,
 			&mut infection_selector,
 			match config.family_generator {
 				FamilyGenerator::Normal => &Family::get_random_family,
@@ -124,6 +133,7 @@ impl Simulation {
 			observer: Observer::new(&agents),
 			agents: agents,
 			config: config,
+			vaccine_schedule: vaccine_schedule,
 			infection_selector: infection_selector,
 			rng: master_rng,
 			policy: Policy {},
@@ -137,7 +147,7 @@ impl Simulation {
 		for agent in &mut self.agents {
 			let mut agent_mut = agent.borrow_mut();
 			agent_mut.update_move(&mut world, &self.policy, &mut self.rng);
-			agent_mut.update_vaccine(&day);
+			agent_mut.update_vaccine(&(day as i32));
 			agent_mut.progress_infection(&mut world, &mut self.observer, &mut self.rng);
 		}
 
@@ -146,7 +156,7 @@ impl Simulation {
 				&mut world,
 				&mut self.infection_selector,
 				Some(&mut self.observer),
-				day,
+				day as i32,
 				&mut self.rng,
 			);
 		}

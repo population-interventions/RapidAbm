@@ -170,7 +170,7 @@ pub fn draw_generic(
 	std: f64,
 	lower: f64,
 	upper: f64,
-	draw_percentile: Option<f64>,
+	draw_percentile: &Option<f64>,
 	rng: &mut StdRng,
 ) -> f64 {
 	if let Some(percentile) = draw_percentile {

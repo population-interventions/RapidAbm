@@ -78,7 +78,8 @@ pub struct InfectionSelector {
 impl InfectionSelector {
 	pub fn new(config: &SimConfig, mut rng: StdRng) -> Result<InfectionSelector, Box<dyn Error>> {
 		let parameters = input::read_disease_files_table(&config, &mut rng)?;
-		let protection_parameters = input::read_post_disease_immunity_files(&config, &mut rng)?;
+		let protection_parameters =
+			input::read_protection_files(&config.post_disease_prot, &config.disease_percentile, &mut rng)?;
 		let mut disease_list = Vec::new();
 		for (id, parameter) in parameters.iter().enumerate() {
 			disease_list.push(InfectionType::new(
@@ -101,7 +102,7 @@ impl InfectionSelector {
 		source: Option<Rc<RefCell<Agent>>>,
 		reciever: &Agent,
 		opt_obs: Option<&mut Observer>,
-		day: u32,
+		day: i32,
 	) -> Infection {
 		let mut disease_type_id = if let Some(source_agent) = &source {
 			if let Some(source_infection) = &source_agent.borrow().infection {
@@ -204,7 +205,7 @@ impl InfectionType {
 		source: Option<Rc<RefCell<Agent>>>,
 		reciever: &Agent,
 		opt_obs: Option<&mut Observer>,
-		day: u32,
+		day: i32,
 		rng: &mut StdRng,
 	) -> Infection {
 		let mut symptomatic_chance = self.asymptomatic_chance[reciever.person_type.age as usize];
@@ -337,9 +338,6 @@ impl Infection {
 			}
 		}
 		if self.status < InfectStatus::Hospitalised {
-			// TODO, implement counting towards hospital capacity, which
-			// might mean extending how long the disease lasts. This would
-			// naturally count agents in hospital.
 			if let Some(hosp_day) = self.hosp_day {
 				if hosp_day <= self.days {
 					self.status = InfectStatus::Hospitalised;
@@ -410,7 +408,7 @@ impl Infection {
 		false
 	}
 
-	pub fn get_infectivity(self: &Self, agent: &Agent, day: u32) -> f64 {
+	pub fn get_infectivity(self: &Self, agent: &Agent, day: i32) -> f64 {
 		let days = f64::from(self.days);
 		if days <= self.non_infectious_period || days >= self.infection_end_day {
 			return 0.0;

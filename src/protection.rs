@@ -5,7 +5,7 @@ use structmap::FromMap;
 use structmap_derive::FromMap;
 
 pub struct Protection {
-	pub start_day: u32,
+	pub start_day: i32,
 	pub params: ProtectionParameters,
 }
 
@@ -25,14 +25,14 @@ pub struct ProtectionParameters {
 }
 
 impl Protection {
-	pub fn new(parameters: &ProtectionParameters, day: u32) -> Self {
+	pub fn new(parameters: &ProtectionParameters, day: i32) -> Self {
 		Protection {
 			start_day: day,
 			params: parameters.clone(),
 		}
 	}
 
-	pub fn get_infectivity_reduction(self: &Self, day: u32, disease_escape: f64) -> f64 {
+	pub fn get_infectivity_reduction(self: &Self, day: i32, disease_escape: f64) -> f64 {
 		let escape = f64::max(1.0, disease_escape / self.params.escape_factor);
 		dist::odds_to_pr(
 			f64::exp(
@@ -42,7 +42,7 @@ impl Protection {
 		)
 	}
 
-	pub fn get_disease_resistance(self: &Self, day: u32, disease_escape: f64) -> f64 {
+	pub fn get_disease_resistance(self: &Self, day: i32, disease_escape: f64) -> f64 {
 		let escape = f64::max(1.0, disease_escape / self.params.escape_factor);
 		dist::odds_to_pr(
 			f64::exp(
@@ -52,7 +52,7 @@ impl Protection {
 		)
 	}
 
-	pub fn get_symptomatic_resistance(self: &Self, day: u32, disease_escape: f64) -> f64 {
+	pub fn get_symptomatic_resistance(self: &Self, day: i32, disease_escape: f64) -> f64 {
 		let escape = f64::max(1.0, disease_escape / self.params.escape_factor);
 		dist::odds_to_pr(
 			f64::exp(
@@ -62,7 +62,7 @@ impl Protection {
 		)
 	}
 
-	pub fn get_hosp_resistance(self: &Self, day: u32, disease_escape: f64) -> f64 {
+	pub fn get_hosp_resistance(self: &Self, day: i32, disease_escape: f64) -> f64 {
 		let escape = f64::max(1.0, disease_escape / self.params.escape_factor);
 		dist::odds_to_pr(
 			f64::exp(
@@ -72,7 +72,7 @@ impl Protection {
 		)
 	}
 
-	pub fn get_fatality_resistance(self: &Self, day: u32, disease_escape: f64) -> f64 {
+	pub fn get_fatality_resistance(self: &Self, day: i32, disease_escape: f64) -> f64 {
 		let escape = f64::max(1.0, disease_escape / self.params.escape_factor);
 		dist::odds_to_pr(
 			f64::exp(

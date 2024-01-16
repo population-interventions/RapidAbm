@@ -12,6 +12,7 @@ impl Policy {
 		8.0
 	}
 	pub fn work_chance(self: &Self, work_type: &WorkType) -> f64 {
+		// TODO have policies
 		match work_type {
 			WorkType::Essential => 0.8,
 			WorkType::Gather => 0.5,

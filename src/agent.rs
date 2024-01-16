@@ -15,7 +15,7 @@ use dist;
 use error;
 use family;
 use input;
-use vaccine;
+use vaccine::VaccineRollout;
 
 use crate::MAX_AGE;
 
@@ -76,6 +76,7 @@ impl Agent {
 	pub fn init_agent(
 		world: &mut World,
 		config: &SimConfig,
+		vaccine_schedule: &mut VaccineRollout,
 		home_patch: Patch,
 		person_type: &family::Person,
 		age_cohort: &input::Cohort,
@@ -115,7 +116,7 @@ impl Agent {
 			infection: None,
 			previous_infection: None,
 			vaccination: None,
-			future_vaccines: vaccine::get_vaccine_schedule(&person_type, &config, rng),
+			future_vaccines: vaccine_schedule.get_future_vaccines_for_person(&person_type, &config),
 			dead: false,
 			home_patch: home_patch,
 			home_id: home_id,
@@ -166,6 +167,7 @@ impl Agent {
 	pub fn generate_agents(
 		config: &SimConfig,
 		world: &mut World,
+		vaccine_schedule: &mut VaccineRollout,
 		infection_selector: &mut InfectionSelector,
 		get_random_family: &dyn Fn(&HomeType, &mut StdRng) -> Result<family::Family, Box<dyn Error>>,
 		rng: &mut StdRng,
@@ -187,6 +189,7 @@ impl Agent {
 					let agent = Rc::new(RefCell::new(Agent::init_agent(
 						world,
 						config,
+						vaccine_schedule,
 						home_patch.clone(),
 						&person,
 						&population_structure[person.age as usize],
@@ -220,7 +223,7 @@ impl Agent {
 		infection_selector: &mut InfectionSelector,
 		source: Option<Rc<RefCell<Agent>>>,
 		opt_obs: Option<&mut Observer>,
-		day: u32,
+		day: i32,
 	) {
 		self.infection = Some(infection_selector.new_infection(source, &self, opt_obs, day));
 		world.update_infection_caches(self);
@@ -275,13 +278,14 @@ impl Agent {
 		world.update_agent_location(self, new_location);
 	}
 
-	fn get_disease_succeptiblity(self: &Self, day: u32, disease_escape: f64) -> f64 {
+	fn get_disease_succeptiblity(self: &Self, day: i32, disease_escape: f64) -> f64 {
 		let mut susceptibility = self.susceptibility;
 		if let Some(prev_infection) = &self.previous_infection {
 			susceptibility = susceptibility
-				* (1.0 - prev_infection
-					.post_immunity
-					.get_disease_resistance(day, disease_escape));
+				* (1.0
+					- prev_infection
+						.post_immunity
+						.get_disease_resistance(day, disease_escape));
 		}
 		if let Some(vaccine) = &self.vaccination {
 			susceptibility = susceptibility * (1.0 - vaccine.get_disease_resistance(day, disease_escape));
@@ -289,7 +293,7 @@ impl Agent {
 		susceptibility
 	}
 
-	pub fn update_vaccine(self: &mut Self, day: &u32) {
+	pub fn update_vaccine(self: &mut Self, day: &i32) {
 		if self.future_vaccines.is_empty() {
 			return;
 		}
@@ -303,7 +307,7 @@ impl Agent {
 	fn do_i_get_infected(
 		self: &mut Self,
 		world: &mut World,
-		day: u32,
+		day: i32,
 		rng: &mut StdRng,
 	) -> Vec<Rc<RefCell<Agent>>> {
 		let others_here = world.get_infected_agent_ids_at_location(&self.location);
@@ -351,7 +355,7 @@ impl Agent {
 		world: &mut World,
 		infection_selector: &mut InfectionSelector,
 		opt_obs: Option<&mut Observer>,
-		day: u32,
+		day: i32,
 		rng: &mut StdRng,
 	) {
 		if self.infection.is_some() || self.dead {

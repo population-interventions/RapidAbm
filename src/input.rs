@@ -12,6 +12,7 @@ use agent;
 use dist;
 use protection::ProtectionParameters;
 use simulation;
+use vaccine::VaccineWave;
 
 #[derive(Default, FromMap, Debug, Deserialize, Clone)]
 pub struct DiseaseParameters {
@@ -119,6 +120,10 @@ pub fn read_model_spec(model_name: String) -> Result<simulation::SimConfig, Box<
 	for value in serde_json::from_value::<Vec<String>>(raw_config["post_disease_prot"].clone())?.iter() {
 		post_disease_prot.push(Box::new(PathBuf::from(value)));
 	}
+	let mut vaccine_prot = Vec::new();
+	for value in serde_json::from_value::<Vec<String>>(raw_config["vaccine_prot"].clone())?.iter() {
+		vaccine_prot.push(Box::new(PathBuf::from(value)));
+	}
 
 	let config = simulation::SimConfig {
 		world_width: serde_json::from_value(raw_config["world_width"].clone()).unwrap(),
@@ -134,11 +139,14 @@ pub fn read_model_spec(model_name: String) -> Result<simulation::SimConfig, Box<
 		school_location_count: serde_json::from_value(raw_config["school_location_count"].clone()).unwrap(),
 		init_infections: serde_json::from_value(raw_config["init_infections"].clone()).unwrap(),
 		infectivity_mult: serde_json::from_value(raw_config["infectivity_mult"].clone()).unwrap(),
-		disease_percentile: value_to_number_option(raw_config["disease_percentile"].clone()),
 		seed: serde_json::from_value(raw_config["seed"].clone()).unwrap(),
 		sim_days: serde_json::from_value(raw_config["sim_days"].clone()).unwrap(),
 		disease_files: disease_files,
 		post_disease_prot: post_disease_prot,
+		disease_percentile: value_to_number_option(raw_config["disease_percentile"].clone()),
+		vaccine_prot: vaccine_prot,
+		vaccine_percentile: value_to_number_option(raw_config["vaccine_percentile"].clone()),
+		vaccine_schedule: value_to_path(raw_config["vaccine_schedule"].clone())?,
 		population_file: value_to_path(raw_config["population_file"].clone())?,
 		workplace_matrix_file: value_to_path(raw_config["workplace_matrix_file"].clone())?,
 		output_file: value_to_path_option(raw_config["output_file"].clone()),
@@ -193,7 +201,7 @@ pub fn read_disease_files_table(
 					record.std,
 					record.min,
 					record.max,
-					config.disease_percentile,
+					&config.disease_percentile,
 					rng,
 				)),
 			);
@@ -226,13 +234,14 @@ pub fn read_disease_files_table(
 }
 
 #[rustfmt::skip]
-pub fn read_post_disease_immunity_files(
-	config: &simulation::SimConfig,
+pub fn read_protection_files(
+	file_list: &Vec<Box<PathBuf>>,
+	force_percentile: &Option<f64>,
 	rng: &mut StdRng,
 ) -> Result<Vec<ProtectionParameters>, Box<dyn Error>> {
 	let mut prot_list = Vec::new();
 	let mut base_prot: Option<ProtectionParameters> = None;
-	for path in config.post_disease_prot.iter() {
+	for path in file_list.iter() {
 		let rdr = csv::Reader::from_path(path.as_path());
 		let mut map = structmap::GenericMap::new();
 		for result in rdr?.deserialize() {
@@ -245,7 +254,7 @@ pub fn read_post_disease_immunity_files(
 					record.std,
 					record.min,
 					record.max,
-					config.disease_percentile,
+					force_percentile,
 					rng,
 				)),
 			);
@@ -267,4 +276,18 @@ pub fn read_post_disease_immunity_files(
 		prot_list.push(dis);
 	}
 	Ok(prot_list)
+}
+
+pub fn read_vaccine_waves(
+	config: &simulation::SimConfig,
+	rng: &mut StdRng,
+) -> Result<Vec<VaccineWave>, Box<dyn Error>> {
+	let rdr = csv::Reader::from_path(&*config.vaccine_schedule);
+	let mut wave_list: Vec<VaccineWave> = Vec::new();
+	for result in rdr?.deserialize() {
+		let mut record: VaccineWave = result?;
+		wave_list.push(record);
+	}
+	//print!("{:?}\n", &wave_list);
+	Ok(wave_list)
 }
