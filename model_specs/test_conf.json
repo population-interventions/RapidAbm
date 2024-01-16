@@ -9,7 +9,7 @@
 	"work_location_count" : 50,
 	"essential_location_count" : 50,
 	"school_location_count" : 50,
-	"init_infections" : 2000,
+	"init_infections" : 10,
 	"infectivity_mult" : 0.5,
 	"disease_percentile" : 0.5,
 	"seed" : 32,

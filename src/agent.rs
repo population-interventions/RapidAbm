@@ -38,6 +38,7 @@ pub struct Agent {
 	pub person_type: family::Person,
 	pub location: Location,
 	pub speed: f64,
+	pub susceptibility: f64,
 	pub infection: Option<Infection>,
 	pub previous_infection: Option<Infection>,
 	pub vaccination: Option<Protection>,
@@ -110,6 +111,7 @@ impl Agent {
 			person_type: person_type.clone(),
 			location: loc,
 			speed: config.agent_speed * age_cohort.speed_mult,
+			susceptibility: age_cohort.susceptibility,
 			infection: None,
 			previous_infection: None,
 			vaccination: None,
@@ -273,6 +275,20 @@ impl Agent {
 		world.update_agent_location(self, new_location);
 	}
 
+	fn get_disease_succeptiblity(self: &Self, day: u32, disease_escape: f64) -> f64 {
+		let mut susceptibility = self.susceptibility;
+		if let Some(prev_infection) = &self.previous_infection {
+			susceptibility = susceptibility
+				* (1.0 - prev_infection
+					.post_immunity
+					.get_disease_resistance(day, disease_escape));
+		}
+		if let Some(vaccine) = &self.vaccination {
+			susceptibility = susceptibility * (1.0 - vaccine.get_disease_resistance(day, disease_escape));
+		}
+		susceptibility
+	}
+
 	pub fn update_vaccine(self: &mut Self, day: &u32) {
 		if self.future_vaccines.is_empty() {
 			return;
@@ -300,7 +316,11 @@ impl Agent {
 						// We could add (self.home_id != other_borrowed.home_id) && here, to avoid
 						// double counting. The current setup gives people of the same household
 						// two chances to infect each other if they spend the day with each other.
-						if dist::with_probability(infection.get_infectivity(&self, day), rng) {
+						if dist::with_probability(
+							infection.get_infectivity(&self, day)
+								* self.get_disease_succeptiblity(day, infection.escape_factor),
+							rng,
+						) {
 							infectors.push(other.clone());
 						}
 					}
@@ -312,7 +332,11 @@ impl Agent {
 			for other_id in others_iter {
 				if let Some(other) = world.agents_ordered.get(*other_id as usize) {
 					if let Some(infection) = &other.borrow().infection {
-						if dist::with_probability(infection.get_infectivity(&self, day), rng) {
+						if dist::with_probability(
+							infection.get_infectivity(&self, day)
+								* self.get_disease_succeptiblity(day, infection.escape_factor),
+							rng,
+						) {
 							infectors.push(other.clone());
 						}
 					}
