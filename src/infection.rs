@@ -1,6 +1,7 @@
 use rand::{rngs::StdRng, seq::SliceRandom, Rng, SeedableRng};
 use std::{cell::Ref, cell::RefCell, convert::AsRef, error::Error, ops::RangeBounds, rc::Rc, slice::Iter};
 
+use crate::MAX_AGE;
 use agent::Agent;
 use dist;
 use input;
@@ -8,9 +9,8 @@ use input::DiseaseParameters;
 use observer::Observer;
 use protection::{Protection, ProtectionParameters};
 use simulation::SimConfig;
-use world::World;
 use util;
-use crate::MAX_AGE;
+use world::World;
 
 #[derive(PartialEq, Eq, PartialOrd, Ord, Clone)]
 pub enum InfectStatus {

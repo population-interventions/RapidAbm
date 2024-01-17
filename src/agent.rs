@@ -125,18 +125,11 @@ impl Agent {
 			home_id: home_id,
 			work_type: worker_type,
 			work_patch: work_patch,
-			move_chance: dist::beta(age_cohort.move_mean, age_cohort.move_std, rng)?,
+			move_chance: dist::beta(age_cohort.move_mean, age_cohort.move_std, 0.0, 1.0, rng)?,
 		};
 		if let Some(disease_id) = prev_infection_id {
 			if let Some(disease_day) = prev_infection_day {
-				agent.set_new_infection(
-					world,
-					infection_selector,
-					None,
-					None,
-					disease_id,
-					disease_day,
-				);
+				agent.set_new_infection(world, infection_selector, None, None, disease_id, disease_day);
 			}
 		}
 		Ok(agent)
@@ -263,7 +256,13 @@ impl Agent {
 		world.update_infection_caches(self);
 	}
 
-	pub fn progress_infection(self: &mut Self, world: &mut World, observer: &mut Observer, traces_remaining: &mut u32, rng: &mut StdRng) {
+	pub fn progress_infection(
+		self: &mut Self,
+		world: &mut World,
+		observer: &mut Observer,
+		traces_remaining: &mut u32,
+		rng: &mut StdRng,
+	) {
 		// It would be nice to have progress_disease return Option(Infection)
 		// in a nice way, rather than this hack.
 		let end_infection = if let Some(infection) = &mut self.infection {

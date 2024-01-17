@@ -1,6 +1,8 @@
-use rand::{rngs::StdRng, RngCore, SeedableRng, seq::SliceRandom};
+use rand::{rngs::StdRng, seq::SliceRandom, RngCore, SeedableRng};
 use serde::Deserialize;
 use std::{cell::RefCell, default::Default, error::Error, path::PathBuf, rc::Rc};
+use structmap::FromMap;
+use structmap_derive::FromMap;
 
 use agent::Agent;
 use family::Family;
@@ -12,6 +14,7 @@ use vaccine::VaccineRollout;
 use world::World;
 
 use dist;
+use input;
 
 #[derive(PartialEq, Debug, Clone, Deserialize)]
 pub enum FamilyGenerator {
@@ -46,10 +49,19 @@ pub struct SimConfig {
 	pub(crate) vaccine_percentile: Option<f64>,
 	pub(crate) vaccine_schedule: Box<PathBuf>,
 	pub(crate) population_file: Box<PathBuf>,
+	pub(crate) parameter_file: Box<PathBuf>,
+	pub(crate) param_percentile: Option<f64>,
 	pub(crate) policy_file: Box<PathBuf>,
 	pub(crate) workplace_matrix_file: Box<PathBuf>,
 	pub(crate) output_file: Option<Box<PathBuf>>,
 	pub(crate) output_gif: bool,
+}
+
+#[derive(Default, FromMap, Debug, Deserialize, Clone)]
+pub struct SimParameters {
+	pub(crate) isolation_effect: f64,
+	pub(crate) bad_mask_effect: f64,
+	pub(crate) good_mask_effect: f64,
 }
 
 impl Default for SimConfig {
@@ -80,10 +92,12 @@ impl Default for SimConfig {
 			vaccine_percentile: None,
 			vaccine_schedule: Box::new(PathBuf::from("data/test/vaccine_schedule.csv")),
 			population_file: Box::new(PathBuf::from("data/test/pop.csv")),
+			parameter_file: Box::new(PathBuf::from("data/test/sim_parameters.csv")),
+			param_percentile: None,
 			policy_file: Box::new(PathBuf::from("data/test/policy.csv")),
 			workplace_matrix_file: Box::new(PathBuf::from("data/test/workplace_matrix.csv")),
 			output_file: None,
-			output_gif: false
+			output_gif: false,
 		}
 	}
 }
@@ -94,6 +108,7 @@ pub struct Simulation {
 	agents: Vec<Rc<RefCell<Agent>>>,
 	rng: StdRng,
 	config: SimConfig,
+	parameters: SimParameters,
 	infection_selector: InfectionSelector,
 	policy: Policy,
 	out_gif: Option<Gif>,
@@ -105,13 +120,15 @@ impl Simulation {
 		let world_rng = StdRng::seed_from_u64(master_rng.next_u64());
 		let infection_rng = StdRng::seed_from_u64(master_rng.next_u64());
 		let vaccine_rng = StdRng::seed_from_u64(master_rng.next_u64());
+		let mut parameter_rng = StdRng::seed_from_u64(master_rng.next_u64());
 		//print!("{:?}\n", parameters);
 
+		let parameters = input::read_sim_parameters(&config, &mut parameter_rng)?;
 		let world = Rc::new(RefCell::new(World::init_world(&config, world_rng)?));
 
 		let mut infection_selector = InfectionSelector::new(&config, infection_rng)?;
 		let mut vaccine_schedule = VaccineRollout::new(&config, vaccine_rng)?;
-		let mut policy = Policy::new(&config)?;
+		let mut policy = Policy::new(&config, &parameters)?;
 
 		let (agents, agents_ordered) = Agent::generate_agents(
 			&config,
@@ -143,6 +160,7 @@ impl Simulation {
 			observer: Observer::new(&agents),
 			agents: agents,
 			config: config,
+			parameters: parameters,
 			infection_selector: infection_selector,
 			rng: master_rng,
 			policy: policy,
@@ -154,12 +172,23 @@ impl Simulation {
 	fn run_iteration(self: &mut Self, day: u32) -> Result<(), Box<dyn Error>> {
 		let mut world = self.world.borrow_mut();
 		self.agents.shuffle(&mut self.rng);
-		let mut traces_remaining = dist::draw_normal_integer(self.config.daily_trace_limit, self.config.daily_trace_limit_std, 0, (self.config.daily_trace_limit * 2.0) as i32, &mut self.rng)? as u32;
+		let mut traces_remaining = dist::draw_normal_integer(
+			self.config.daily_trace_limit,
+			self.config.daily_trace_limit_std,
+			0,
+			(self.config.daily_trace_limit * 2.0) as i32,
+			&mut self.rng,
+		)? as u32;
 		for agent in &mut self.agents {
 			let mut agent_mut = agent.borrow_mut();
 			agent_mut.update_move(&mut world, &self.policy, &mut self.rng);
 			agent_mut.update_vaccine(&(day as i32));
-			agent_mut.progress_infection(&mut world, &mut self.observer, &mut traces_remaining, &mut self.rng);
+			agent_mut.progress_infection(
+				&mut world,
+				&mut self.observer,
+				&mut traces_remaining,
+				&mut self.rng,
+			);
 		}
 
 		for agent in &mut self.agents {

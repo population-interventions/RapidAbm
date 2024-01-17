@@ -10,9 +10,9 @@ use structmap_derive::FromMap;
 
 use agent;
 use dist;
-use util;
 use protection::ProtectionParameters;
 use simulation;
+use util;
 use vaccine::VaccineWave;
 
 #[derive(Default, Debug, Deserialize, Clone)]
@@ -25,7 +25,7 @@ pub struct PolicyParameters {
 	pub(crate) trace_mult: f64,
 	pub(crate) notice_isolate: f64,
 	pub(crate) track_isolate: f64,
-	pub(crate) isolate_effectiveness: f64,
+	pub(crate) isolate_effect_mult: f64,
 	pub(crate) mask_10: f64, // TODO cache these like the disease 10 to 90 parameters.
 	pub(crate) mask_90: f64,
 	pub(crate) gmask_10: f64,
@@ -183,11 +183,13 @@ pub fn read_model_spec(model_name: String) -> Result<simulation::SimConfig, Box<
 		default_disease_id: value_to_u32_option(raw_config["disease_percentile"].clone()),
 		disease_files: disease_files,
 		post_disease_prot: post_disease_prot,
-		disease_percentile: value_to_number_option(raw_config["disease_percentile"].clone()),
 		vaccine_prot: vaccine_prot,
+		disease_percentile: value_to_number_option(raw_config["disease_percentile"].clone()),
 		vaccine_percentile: value_to_number_option(raw_config["vaccine_percentile"].clone()),
+		param_percentile: value_to_number_option(raw_config["param_percentile"].clone()),
 		vaccine_schedule: value_to_path(raw_config["vaccine_schedule"].clone())?,
 		population_file: value_to_path(raw_config["population_file"].clone())?,
+		parameter_file: value_to_path(raw_config["parameter_file"].clone())?,
 		policy_file: value_to_path(raw_config["policy_file"].clone())?,
 		workplace_matrix_file: value_to_path(raw_config["workplace_matrix_file"].clone())?,
 		output_file: value_to_path_option(raw_config["output_file"].clone()),
@@ -243,7 +245,7 @@ pub fn read_disease_files_table(
 					record.max,
 					&config.disease_percentile,
 					rng,
-				)),
+				)?),
 			);
 		}
 		let mut dis = DiseaseParameters::from_genericmap(map);
@@ -273,9 +275,32 @@ pub fn read_disease_files_table(
 	Ok(disease_list)
 }
 
-pub fn read_policy_file(
+pub fn read_sim_parameters(
 	config: &simulation::SimConfig,
-) -> Result<Vec<PolicyParameters>, Box<dyn Error>> {
+	rng: &mut StdRng,
+) -> Result<simulation::SimParameters, Box<dyn Error>> {
+	let rdr = csv::Reader::from_path(&*config.parameter_file);
+	let mut map = structmap::GenericMap::new();
+	for result in rdr?.deserialize() {
+		let record: ParameterRow = result?;
+		map.insert(
+			record.parameter,
+			structmap::value::Value::new(dist::draw_generic(
+				&record.distribution,
+				record.mean,
+				record.std,
+				record.min,
+				record.max,
+				&config.param_percentile,
+				rng,
+			)),
+		);
+	}
+	let dis = simulation::SimParameters::from_genericmap(map);
+	Ok(dis)
+}
+
+pub fn read_policy_file(config: &simulation::SimConfig) -> Result<Vec<PolicyParameters>, Box<dyn Error>> {
 	let rdr = csv::Reader::from_path(&*config.policy_file);
 	let mut rows: Vec<PolicyParameters> = Vec::new();
 	for result in rdr?.deserialize() {
@@ -308,7 +333,7 @@ pub fn read_protection_files(
 					record.max,
 					force_percentile,
 					rng,
-				)),
+				)?),
 			);
 		}
 		let mut dis = ProtectionParameters::from_genericmap(map);

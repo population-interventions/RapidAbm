@@ -3,8 +3,8 @@ use rand_distr::{Beta, Distribution, Normal};
 use serde::Deserialize;
 use std::{error::Error, fmt};
 
-use util;
 use family;
+use util;
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct UncertaintySpecifiationError {
@@ -13,6 +13,7 @@ pub struct UncertaintySpecifiationError {
 
 #[derive(PartialEq, Deserialize, Debug, std::cmp::Eq, Hash, Clone)]
 pub enum DistType {
+	Beta,
 	Uniform,
 	LogUniform,
 	LogOddsUniform,
@@ -51,7 +52,7 @@ pub fn init_rng(seed: u64) -> StdRng {
 
 pub fn draw_uniform_integer(lower: f64, upper: f64, rng: &mut StdRng) -> i32 {
 	if lower == upper {
-		return lower as i32
+		return lower as i32;
 	}
 	rng.gen_range(lower..upper).floor() as i32
 }
@@ -106,13 +107,17 @@ pub fn draw_normal(
 	Ok(result)
 }
 
-pub fn beta(mean: f64, std: f64, rng: &mut StdRng) -> Result<f64, Box<dyn Error>> {
+pub fn beta(mean: f64, std: f64, lower:f64, upper: f64, rng: &mut StdRng) -> Result<f64, Box<dyn Error>> {
+	let mean = (mean - lower) / (upper - lower);
+	let std = std / (upper - lower);
 	let varn = f64::powf(std, 2.0);
 	let nu = mean * (1.0 - mean) / varn;
 	let alpha = mean * nu;
 	let beta = (1.0 - mean) * nu;
 	let beta_dist = Beta::new(alpha, beta)?;
-	Ok(beta_dist.sample(rng))
+	let result = beta_dist.sample(rng);
+	let result = result * (upper - lower) + lower;
+	Ok(result)
 }
 
 pub fn offset_beta(
@@ -144,7 +149,7 @@ pub fn draw_beta_integer(
 	let range = (upper as f64 - lower as f64);
 	let mean = (mean + 0.5 - lower as f64) / range;
 	let std = std / range;
-	let draw = beta(mean, std, rng)?;
+	let draw = beta(mean, std, 0.0, 1.0, rng)?;
 	let result = draw * range + lower as f64;
 	Ok(u32::max(
 		lower,
@@ -160,24 +165,26 @@ pub fn draw_generic(
 	upper: f64,
 	draw_percentile: &Option<f64>,
 	rng: &mut StdRng,
-) -> f64 {
+) -> Result<f64, Box<dyn Error>> {
 	if let Some(percentile) = draw_percentile {
 		return match dist_type {
-			DistType::Uniform => (lower * (1.0 - percentile) + upper) * percentile,
+			DistType::Beta => Ok((lower * (1.0 - percentile) + upper) * percentile),
+			DistType::Uniform => Ok((lower * (1.0 - percentile) + upper) * percentile),
 			DistType::LogUniform => {
-				f64::exp(f64::ln(lower) * (1.0 - percentile) + f64::ln(upper) * percentile)
+				Ok(f64::exp(f64::ln(lower) * (1.0 - percentile) + f64::ln(upper) * percentile))
 			}
-			DistType::LogOddsUniform => {
-				util::ln_odds_to_pr(util::pr_to_ln_odds(lower) * (1.0 - percentile) + util::pr_to_ln_odds(upper) * percentile)
-			}
-			DistType::Fixed => mean,
+			DistType::LogOddsUniform => Ok(util::ln_odds_to_pr(
+				util::pr_to_ln_odds(lower) * (1.0 - percentile) + util::pr_to_ln_odds(upper) * percentile,
+			)),
+			DistType::Fixed => Ok(mean),
 		};
 	}
 	match dist_type {
-		DistType::Uniform => draw_uniform(lower, upper, rng),
-		DistType::LogUniform => draw_log_uniform(lower, upper, rng),
-		DistType::LogOddsUniform => util::odds_to_pr(draw_log_uniform(lower, upper, rng)),
-		DistType::Fixed => mean,
+		DistType::Beta => beta(mean, std, lower, upper, rng),
+		DistType::Uniform => Ok(draw_uniform(lower, upper, rng)),
+		DistType::LogUniform => Ok(draw_log_uniform(lower, upper, rng)),
+		DistType::LogOddsUniform => Ok(util::odds_to_pr(draw_log_uniform(lower, upper, rng))),
+		DistType::Fixed => Ok(mean),
 	}
 }
 
