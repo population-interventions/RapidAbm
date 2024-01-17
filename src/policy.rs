@@ -1,15 +1,21 @@
 use std::error::Error;
+use rand::rngs::StdRng;
 
-use agent::WorkType;
+use agent::{Agent, WorkType};
 use input::{self, PolicyParameters};
 use simulation::{SimConfig, SimParameters};
+use infection::InfectStatus;
+use observer::Observer;
+
 use util;
+use dist;
 
 use crate::MAX_AGE;
 
 #[derive(Debug, Clone)]
 pub struct PolicyStage {
 	pub(crate) stage: u32,
+	pub(crate) min_days: u32,
 	pub(crate) up_hosp: Option<u32>,
 	pub(crate) down_hosp: Option<u32>,
 	pub(crate) up_track: Option<u32>,
@@ -34,8 +40,10 @@ pub struct PolicyStage {
 }
 
 pub struct Policy {
-	pub current_stage: u32,
+	pub current_stage_index: u32,
+	pub current_stage: PolicyStage,
 	stage_parameters: Vec<PolicyStage>,
+	rng: StdRng,
 }
 
 impl PolicyStage {
@@ -49,6 +57,7 @@ impl PolicyStage {
 		PolicyStage {
 			// There must be a better syntax for this.
 			stage: raw.stage,
+			min_days: raw.min_days,
 			up_hosp: raw.up_hosp,
 			down_hosp: raw.down_hosp,
 			up_track: raw.up_track,
@@ -75,45 +84,91 @@ impl PolicyStage {
 }
 
 impl Policy {
-	pub fn new(config: &SimConfig, parameters: &SimParameters) -> Result<Self, Box<dyn Error>> {
+	pub fn new(config: &SimConfig, parameters: &SimParameters, rng: StdRng) -> Result<Self, Box<dyn Error>> {
 		let raw_policy = input::read_policy_file(config)?;
 		let mut stage_parameters = Vec::new();
 		for raw in raw_policy.iter() {
 			stage_parameters.push(PolicyStage::new(config, parameters, &raw));
 		}
+		let current_stage_index = config.init_stage;
 		let policy = Policy {
-			current_stage: config.init_stage,
+			current_stage_index: current_stage_index,
+			current_stage: stage_parameters.get(current_stage_index as usize).unwrap().clone(),
 			stage_parameters: stage_parameters,
+			rng: rng,
 		};
 		Ok(policy)
 	}
 
+	pub fn update_stage(self: &mut Self, observer: &Observer) {
+		// TODO
+	}
+
+	pub fn get_trace_mult(self: &Self) -> f64 {
+		self.current_stage.trace_mult
+	}
+
+	pub fn get_move_radius(self: &Self, agent: &Agent) -> f64 {
+		self.current_stage.move_radius * agent.speed
+	}
+
+	pub fn get_avoid_effect(self: &mut Self, agent: &Agent) -> f64 {
+		let mut avoid_prop = self.current_stage.avoid_prop;
+		if agent.avoid_modifier != 1.0 {
+			avoid_prop = util::odds_to_pr(util::pr_to_odds(avoid_prop) * agent.avoid_modifier);
+		}
+		if agent.avoid_prop < avoid_prop && dist::with_probability(self.current_stage.avoid_time, &mut self.rng) {
+			return 1.0
+		}
+		0.0
+	}
+
+	pub fn get_isolate_effect(self: &Self, agent: &Agent) -> f64 {
+		if let Some(infection) = &agent.infection {
+			let isolate_prop = match infection.status {
+				InfectStatus::Noticed => self.current_stage.notice_isolate,
+				InfectStatus::Tracked => self.current_stage.track_isolate,
+				_ => 0.0
+			};
+			if agent.isolate_prop < isolate_prop {
+				return self.current_stage.isolate_effect;
+			}
+		}
+		0.0
+	}
+
+	pub fn get_mask_effect(self: &Self, agent: &Agent) -> f64 {
+		let age = agent.person_type.age;
+		let age_mask_wearning = self.current_stage.mask_wearning[age as usize];
+		if agent.mask_prop >= age_mask_wearning {
+			return 0.0;
+		}
+		let age_good_mask_wearning = self.current_stage.good_mask_prop[age as usize];
+		if agent.mask_prop / age_mask_wearning >= age_good_mask_wearning {
+			return self.current_stage.bad_mask_effect;
+		}
+		self.current_stage.good_mask_effect
+	}
+
 	pub fn super_spread_chance(self: &Self) -> f64 {
-		self.stage_parameters
-			.get(self.current_stage as usize)
-			.unwrap()
-			.spread_freq
+		self.current_stage.spread_freq
 	}
+
 	pub fn gather_chance(self: &Self) -> f64 {
-		self.stage_parameters
-			.get(self.current_stage as usize)
-			.unwrap()
-			.gather_freq
+		self.current_stage.gather_freq
 	}
+
 	pub fn gather_radius(self: &Self) -> f64 {
-		self.stage_parameters
-			.get(self.current_stage as usize)
-			.unwrap()
-			.gather_radius
+		self.current_stage.gather_radius
 	}
+
 	pub fn work_chance(self: &Self, work_type: &WorkType) -> f64 {
-		// TODO have policies
 		match work_type {
-			WorkType::Essential => 0.8,
-			WorkType::Gather => 0.5,
-			WorkType::None => 0.0,
-			WorkType::Student => 0.7,
-			WorkType::Worker => 0.6,
+			WorkType::Essential => self.current_stage.essential_prop,
+			WorkType::Student => self.current_stage.student_prop,
+			WorkType::Gather => self.current_stage.worker_prop,
+			WorkType::Worker => self.current_stage.worker_prop,
+			WorkType::None => self.current_stage.worker_prop,
 		}
 	}
 }

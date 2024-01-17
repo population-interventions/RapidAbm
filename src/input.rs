@@ -8,6 +8,7 @@ use serde_json;
 use structmap::FromMap;
 use structmap_derive::FromMap;
 
+use error;
 use agent;
 use dist;
 use protection::ProtectionParameters;
@@ -18,6 +19,7 @@ use vaccine::VaccineWave;
 #[derive(Default, Debug, Deserialize, Clone)]
 pub struct PolicyParameters {
 	pub(crate) stage: u32,
+	pub(crate) min_days: u32,
 	pub(crate) up_hosp: Option<u32>,
 	pub(crate) down_hosp: Option<u32>,
 	pub(crate) up_track: Option<u32>,
@@ -26,7 +28,7 @@ pub struct PolicyParameters {
 	pub(crate) notice_isolate: f64,
 	pub(crate) track_isolate: f64,
 	pub(crate) isolate_effect_mult: f64,
-	pub(crate) mask_10: f64, // TODO cache these like the disease 10 to 90 parameters.
+	pub(crate) mask_10: f64,
 	pub(crate) mask_90: f64,
 	pub(crate) gmask_10: f64,
 	pub(crate) gmask_90: f64,
@@ -91,6 +93,7 @@ pub struct Cohort {
 	pub none_prop: f64,
 	#[serde(rename = "succeptMult")]
 	pub susceptibility: f64,
+	pub avoid_modifier: f64,
 	pub speed_mult: f64,
 	pub move_mean: f64,
 	pub move_std: f64,
@@ -303,9 +306,14 @@ pub fn read_sim_parameters(
 pub fn read_policy_file(config: &simulation::SimConfig) -> Result<Vec<PolicyParameters>, Box<dyn Error>> {
 	let rdr = csv::Reader::from_path(&*config.policy_file);
 	let mut rows: Vec<PolicyParameters> = Vec::new();
+	let mut stage = 0;
 	for result in rdr?.deserialize() {
 		let record: PolicyParameters = result?;
+		if record.stage != stage {
+			return error::error("Policy file stages must count up from zero.");
+		}
 		rows.push(record);
+		stage += 1;
 	}
 	Ok(rows)
 }
@@ -351,6 +359,14 @@ pub fn read_protection_files(
 			base_prot = Some(dis.clone());
 		}
 		prot_list.push(dis);
+	}
+
+	for parameters in prot_list.iter_mut() {
+		parameters.infectivity = util::pr_to_ln_odds(parameters.infectivity);
+		parameters.disease = util::pr_to_ln_odds(parameters.disease);
+		parameters.symptomatic = util::pr_to_ln_odds(parameters.symptomatic);
+		parameters.hosp = util::pr_to_ln_odds(parameters.hosp);
+		parameters.fatality = util::pr_to_ln_odds(parameters.fatality);
 	}
 	Ok(prot_list)
 }

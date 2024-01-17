@@ -3,7 +3,7 @@
 	"world_height" : 150,
 	"family_generator" : "Normal",
 	"agent_count" : 20000,
-	"agent_speed" : 10.5,
+	"agent_speed" : 1,
 	"work_radius" : 15.0,
 	"gather_location_count" : 50,
 	"work_location_count" : 50,

@@ -120,6 +120,7 @@ impl Simulation {
 		let world_rng = StdRng::seed_from_u64(master_rng.next_u64());
 		let infection_rng = StdRng::seed_from_u64(master_rng.next_u64());
 		let vaccine_rng = StdRng::seed_from_u64(master_rng.next_u64());
+		let policy_rng = StdRng::seed_from_u64(master_rng.next_u64());
 		let mut parameter_rng = StdRng::seed_from_u64(master_rng.next_u64());
 		//print!("{:?}\n", parameters);
 
@@ -128,7 +129,7 @@ impl Simulation {
 
 		let mut infection_selector = InfectionSelector::new(&config, infection_rng)?;
 		let mut vaccine_schedule = VaccineRollout::new(&config, vaccine_rng)?;
-		let mut policy = Policy::new(&config, &parameters)?;
+		let mut policy = Policy::new(&config, &parameters, policy_rng)?;
 
 		let (agents, agents_ordered) = Agent::generate_agents(
 			&config,
@@ -171,6 +172,8 @@ impl Simulation {
 
 	fn run_iteration(self: &mut Self, day: u32) -> Result<(), Box<dyn Error>> {
 		let mut world = self.world.borrow_mut();
+		self.policy.update_stage(&self.observer);
+
 		self.agents.shuffle(&mut self.rng);
 		let mut traces_remaining = dist::draw_normal_integer(
 			self.config.daily_trace_limit,

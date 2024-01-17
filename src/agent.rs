@@ -39,6 +39,7 @@ pub struct Agent {
 	pub location: Location,
 	pub speed: f64,
 	pub susceptibility: f64,
+	pub avoid_modifier: f64,
 	pub infection: Option<Infection>,
 	pub previous_infection: Option<Infection>,
 	pub vaccination: Option<Protection>,
@@ -49,6 +50,9 @@ pub struct Agent {
 	pub work_patch: Patch,
 	pub home_id: u32,
 	pub move_chance: f64,
+	pub isolate_prop: f64,
+	pub mask_prop: f64,
+	pub avoid_prop: f64,
 }
 
 impl PartialEq for Agent {
@@ -116,6 +120,7 @@ impl Agent {
 			location: loc,
 			speed: config.agent_speed * age_cohort.speed_mult,
 			susceptibility: age_cohort.susceptibility,
+			avoid_modifier: age_cohort.avoid_modifier,
 			infection: None,
 			previous_infection: None,
 			vaccination: previous_vaccine,
@@ -126,6 +131,9 @@ impl Agent {
 			work_type: worker_type,
 			work_patch: work_patch,
 			move_chance: dist::beta(age_cohort.move_mean, age_cohort.move_std, 0.0, 1.0, rng)?,
+			isolate_prop: dist::draw_uniform(0.0, 1.0, rng),
+			mask_prop: dist::draw_uniform(0.0, 1.0, rng),
+			avoid_prop: dist::draw_uniform(0.0, 1.0, rng),
 		};
 		if let Some(disease_id) = prev_infection_id {
 			if let Some(disease_day) = prev_infection_day {

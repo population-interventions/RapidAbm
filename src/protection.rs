@@ -40,7 +40,7 @@ impl Protection {
 		let escape = f64::max(1.0, disease_escape / self.params.escape_factor);
 		util::odds_to_pr(
 			f64::exp(
-				util::pr_to_ln_odds(self.params.infectivity)
+				self.params.infectivity
 					- self.params.infectivity_wane * f64::from(day - self.start_day),
 			) / escape,
 		)
@@ -53,7 +53,7 @@ impl Protection {
 		let escape = f64::max(1.0, disease_escape / self.params.escape_factor);
 		util::odds_to_pr(
 			f64::exp(
-				util::pr_to_ln_odds(self.params.disease)
+				self.params.disease
 					- self.params.disease_wane * f64::from(day - self.start_day),
 			) / escape,
 		)
@@ -66,7 +66,7 @@ impl Protection {
 		let escape = f64::max(1.0, disease_escape / self.params.escape_factor);
 		util::odds_to_pr(
 			f64::exp(
-				util::pr_to_ln_odds(self.params.symptomatic)
+				self.params.symptomatic
 					- self.params.symptomatic_wane * f64::from(day - self.start_day),
 			) / escape,
 		)
@@ -79,7 +79,7 @@ impl Protection {
 		let escape = f64::max(1.0, disease_escape / self.params.escape_factor);
 		util::odds_to_pr(
 			f64::exp(
-				util::pr_to_ln_odds(self.params.hosp)
+				self.params.hosp
 					- self.params.hosp_wane * f64::from(day - self.start_day),
 			) / escape,
 		)
@@ -92,7 +92,7 @@ impl Protection {
 		let escape = f64::max(1.0, disease_escape / self.params.escape_factor);
 		util::odds_to_pr(
 			f64::exp(
-				util::pr_to_ln_odds(self.params.fatality)
+				self.params.fatality
 					- self.params.fatality_wane * f64::from(day - self.start_day),
 			) / escape,
 		)
