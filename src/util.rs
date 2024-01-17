@@ -1,0 +1,32 @@
+use crate::MAX_AGE;
+
+pub fn pr_to_ln_odds(value: f64) -> f64 {
+	f64::ln(value / (1.0 - value))
+}
+
+pub fn ln_odds_to_pr(value: f64) -> f64 {
+	f64::exp(value) / (1.0 + f64::exp(value))
+}
+
+pub fn pr_to_odds(value: f64) -> f64 {
+	value / (1.0 - value)
+}
+
+pub fn odds_to_pr(value: f64) -> f64 {
+	value / (1.0 + value)
+}
+
+pub fn generate_outcome_age_cache(base: f64, at_10: f64, at_90: f64) -> [f64; MAX_AGE as usize] {
+	let at_10_ln_odds = pr_to_ln_odds(base * at_10);
+	let at_90_ln_odds = pr_to_ln_odds(base * at_90);
+	let gradient = (at_90_ln_odds - at_10_ln_odds) / 80.0;
+	let intercept = at_10_ln_odds - 10.0 * gradient;
+
+	//print!("Lower pin {:?}, upper pin {:?}\n", at_10, at_90);
+	let mut chance: [f64; MAX_AGE as usize] = [0.0; MAX_AGE as usize];
+	for age in 0..MAX_AGE as usize {
+		chance[age] = ln_odds_to_pr(intercept + (age as f64) * gradient);
+		//print!("{:?}, {:?}\n", age, chance[age]);
+	}
+	chance
+}

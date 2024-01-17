@@ -9,7 +9,7 @@ use observer::Observer;
 use protection::{Protection, ProtectionParameters};
 use simulation::SimConfig;
 use world::World;
-
+use util;
 use crate::MAX_AGE;
 
 #[derive(PartialEq, Eq, PartialOrd, Ord, Clone)]
@@ -135,21 +135,6 @@ impl InfectionSelector {
 }
 
 impl InfectionType {
-	fn generate_outcome_age_cache(base: f64, at_10: f64, at_90: f64) -> [f64; MAX_AGE as usize] {
-		let at_10_ln_odds = dist::pr_to_ln_odds(base * at_10);
-		let at_90_ln_odds = dist::pr_to_ln_odds(base * at_90);
-		let gradient = (at_90_ln_odds - at_10_ln_odds) / 80.0;
-		let intercept = at_10_ln_odds - 10.0 * gradient;
-
-		//print!("Lower pin {:?}, upper pin {:?}\n", at_10, at_90);
-		let mut chance: [f64; MAX_AGE as usize] = [0.0; MAX_AGE as usize];
-		for age in 0..MAX_AGE as usize {
-			chance[age] = dist::ln_odds_to_pr(intercept + (age as f64) * gradient);
-			//print!("{:?}, {:?}\n", age, chance[age]);
-		}
-		chance
-	}
-
 	pub fn new(
 		parameters: &DiseaseParameters,
 		protection_params: &ProtectionParameters,
@@ -176,17 +161,17 @@ impl InfectionType {
 			track_from_notice_chance: 0.5, // TODO, read these from config or parameters
 			hosp_duration: 10,             // TODO, read these from config or parameters
 			post_immunity_params: protection_params.clone(),
-			asymptomatic_chance: InfectionType::generate_outcome_age_cache(
+			asymptomatic_chance: util::generate_outcome_age_cache(
 				parameters.asymptomatic_prop,
 				parameters.asymptomatic_at_10,
 				parameters.asymptomatic_at_90,
 			),
-			hosp_chance: InfectionType::generate_outcome_age_cache(
+			hosp_chance: util::generate_outcome_age_cache(
 				1.0,
 				parameters.hosp_risk_at_10,
 				parameters.hosp_risk_at_90,
 			),
-			fataly_chance: InfectionType::generate_outcome_age_cache(
+			fataly_chance: util::generate_outcome_age_cache(
 				1.0,
 				parameters.fatality_risk_at_10,
 				parameters.fatality_risk_at_90,

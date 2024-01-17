@@ -7,13 +7,39 @@ use serde::Deserialize;
 use serde_json;
 use structmap::FromMap;
 use structmap_derive::FromMap;
-use policy::PolicyStage;
 
 use agent;
 use dist;
+use util;
 use protection::ProtectionParameters;
 use simulation;
 use vaccine::VaccineWave;
+
+#[derive(Default, Debug, Deserialize, Clone)]
+pub struct PolicyParameters {
+	pub(crate) stage: u32,
+	pub(crate) up_hosp: Option<u32>,
+	pub(crate) down_hosp: Option<u32>,
+	pub(crate) up_track: Option<u32>,
+	pub(crate) down_track: Option<u32>,
+	pub(crate) trace_mult: f64,
+	pub(crate) notice_isolate: f64,
+	pub(crate) track_isolate: f64,
+	pub(crate) isolate_effectiveness: f64,
+	pub(crate) mask_10: f64, // TODO cache these like the disease 10 to 90 parameters.
+	pub(crate) mask_90: f64,
+	pub(crate) gmask_10: f64,
+	pub(crate) gmask_90: f64,
+	pub(crate) move_radius: f64,
+	pub(crate) avoid_prop: f64,
+	pub(crate) avoid_time: f64,
+	pub(crate) gather_freq: f64,
+	pub(crate) gather_radius: f64,
+	pub(crate) spread_freq: f64,
+	pub(crate) worker_prop: f64,
+	pub(crate) essential_prop: f64,
+	pub(crate) student_prop: f64,
+}
 
 #[derive(Default, FromMap, Debug, Deserialize, Clone)]
 pub struct DiseaseParameters {
@@ -228,17 +254,17 @@ pub fn read_disease_files_table(
 			dis.hosp_days                      = dis.hosp_days       * base.hosp_days;
 			dis.icu_days                       = dis.icu_days        * base.icu_days;
 			dis.infectivity                    = dis.infectivity     * base.infectivity;
-			dis.incubation_infective_time_prop = dist::odds_to_pr(dist::pr_to_odds(dis.incubation_infective_time_prop) * base.incubation_infective_time_prop);
-			dis.infectious_days                = dist::odds_to_pr(dist::pr_to_odds(dis.infectious_days               ) * base.infectious_days);
-			dis.asymptomatic_prop              = dist::odds_to_pr(dist::pr_to_odds(dis.asymptomatic_prop             ) * base.asymptomatic_prop);
-			dis.asymptomatic_at_10             = dist::odds_to_pr(dist::pr_to_odds(dis.asymptomatic_at_10            ) * base.asymptomatic_at_10);
-			dis.asymptomatic_at_90             = dist::odds_to_pr(dist::pr_to_odds(dis.asymptomatic_at_90            ) * base.asymptomatic_at_90);
-			dis.asymptomatic_infectiousness    = dist::odds_to_pr(dist::pr_to_odds(dis.asymptomatic_infectiousness   ) * base.asymptomatic_infectiousness);
-			dis.fatality_risk_at_10            = dist::odds_to_pr(dist::pr_to_odds(dis.fatality_risk_at_10           ) * base.fatality_risk_at_10);
-			dis.fatality_risk_at_90            = dist::odds_to_pr(dist::pr_to_odds(dis.fatality_risk_at_90           ) * base.fatality_risk_at_90);
-			dis.hosp_risk_at_10                = dist::odds_to_pr(dist::pr_to_odds(dis.hosp_risk_at_10               ) * base.hosp_risk_at_10);
-			dis.hosp_risk_at_90                = dist::odds_to_pr(dist::pr_to_odds(dis.hosp_risk_at_90               ) * base.hosp_risk_at_90);
-			dis.icu_hosp_risk                  = dist::odds_to_pr(dist::pr_to_odds(dis.icu_hosp_risk                 ) * base.icu_hosp_risk);
+			dis.incubation_infective_time_prop = util::odds_to_pr(util::pr_to_odds(dis.incubation_infective_time_prop) * base.incubation_infective_time_prop);
+			dis.infectious_days                = util::odds_to_pr(util::pr_to_odds(dis.infectious_days               ) * base.infectious_days);
+			dis.asymptomatic_prop              = util::odds_to_pr(util::pr_to_odds(dis.asymptomatic_prop             ) * base.asymptomatic_prop);
+			dis.asymptomatic_at_10             = util::odds_to_pr(util::pr_to_odds(dis.asymptomatic_at_10            ) * base.asymptomatic_at_10);
+			dis.asymptomatic_at_90             = util::odds_to_pr(util::pr_to_odds(dis.asymptomatic_at_90            ) * base.asymptomatic_at_90);
+			dis.asymptomatic_infectiousness    = util::odds_to_pr(util::pr_to_odds(dis.asymptomatic_infectiousness   ) * base.asymptomatic_infectiousness);
+			dis.fatality_risk_at_10            = util::odds_to_pr(util::pr_to_odds(dis.fatality_risk_at_10           ) * base.fatality_risk_at_10);
+			dis.fatality_risk_at_90            = util::odds_to_pr(util::pr_to_odds(dis.fatality_risk_at_90           ) * base.fatality_risk_at_90);
+			dis.hosp_risk_at_10                = util::odds_to_pr(util::pr_to_odds(dis.hosp_risk_at_10               ) * base.hosp_risk_at_10);
+			dis.hosp_risk_at_90                = util::odds_to_pr(util::pr_to_odds(dis.hosp_risk_at_90               ) * base.hosp_risk_at_90);
+			dis.icu_hosp_risk                  = util::odds_to_pr(util::pr_to_odds(dis.icu_hosp_risk                 ) * base.icu_hosp_risk);
 		} else {
 			base_disease = Some(dis.clone());
 		}
@@ -249,11 +275,11 @@ pub fn read_disease_files_table(
 
 pub fn read_policy_file(
 	config: &simulation::SimConfig,
-) -> Result<Vec<PolicyStage>, Box<dyn Error>> {
+) -> Result<Vec<PolicyParameters>, Box<dyn Error>> {
 	let rdr = csv::Reader::from_path(&*config.policy_file);
-	let mut rows: Vec<PolicyStage> = Vec::new();
+	let mut rows: Vec<PolicyParameters> = Vec::new();
 	for result in rdr?.deserialize() {
-		let record: PolicyStage = result?;
+		let record: PolicyParameters = result?;
 		rows.push(record);
 	}
 	Ok(rows)
@@ -292,10 +318,10 @@ pub fn read_protection_files(
 			dis.symptomatic_wane = dis.symptomatic_wane * base.symptomatic_wane;
 			dis.hosp_wane        = dis.hosp_wane        * base.hosp_wane;
 			dis.fatality_wane    = dis.fatality_wane    * base.fatality_wane;
-			dis.infectivity      = dist::odds_to_pr(dist::pr_to_odds(dis.infectivity) * base.infectivity);
-			dis.symptomatic      = dist::odds_to_pr(dist::pr_to_odds(dis.symptomatic) * base.symptomatic);
-			dis.hosp             = dist::odds_to_pr(dist::pr_to_odds(dis.hosp       ) * base.hosp);
-			dis.fatality         = dist::odds_to_pr(dist::pr_to_odds(dis.fatality   ) * base.fatality);
+			dis.infectivity      = util::odds_to_pr(util::pr_to_odds(dis.infectivity) * base.infectivity);
+			dis.symptomatic      = util::odds_to_pr(util::pr_to_odds(dis.symptomatic) * base.symptomatic);
+			dis.hosp             = util::odds_to_pr(util::pr_to_odds(dis.hosp       ) * base.hosp);
+			dis.fatality         = util::odds_to_pr(util::pr_to_odds(dis.fatality   ) * base.fatality);
 		} else {
 			base_prot = Some(dis.clone());
 		}

@@ -3,6 +3,7 @@ use rand_distr::{Beta, Distribution, Normal};
 use serde::Deserialize;
 use std::{error::Error, fmt};
 
+use util;
 use family;
 
 #[derive(Debug, Clone, PartialEq)]
@@ -46,22 +47,6 @@ impl<T> RandomItem<T> {
 
 pub fn init_rng(seed: u64) -> StdRng {
 	StdRng::seed_from_u64(seed)
-}
-
-pub fn pr_to_ln_odds(value: f64) -> f64 {
-	f64::ln(value / (1.0 - value))
-}
-
-pub fn ln_odds_to_pr(value: f64) -> f64 {
-	f64::exp(value) / (1.0 + f64::exp(value))
-}
-
-pub fn pr_to_odds(value: f64) -> f64 {
-	value / (1.0 - value)
-}
-
-pub fn odds_to_pr(value: f64) -> f64 {
-	value / (1.0 + value)
 }
 
 pub fn draw_uniform_integer(lower: f64, upper: f64, rng: &mut StdRng) -> i32 {
@@ -183,7 +168,7 @@ pub fn draw_generic(
 				f64::exp(f64::ln(lower) * (1.0 - percentile) + f64::ln(upper) * percentile)
 			}
 			DistType::LogOddsUniform => {
-				ln_odds_to_pr(pr_to_ln_odds(lower) * (1.0 - percentile) + pr_to_ln_odds(upper) * percentile)
+				util::ln_odds_to_pr(util::pr_to_ln_odds(lower) * (1.0 - percentile) + util::pr_to_ln_odds(upper) * percentile)
 			}
 			DistType::Fixed => mean,
 		};
@@ -191,7 +176,7 @@ pub fn draw_generic(
 	match dist_type {
 		DistType::Uniform => draw_uniform(lower, upper, rng),
 		DistType::LogUniform => draw_log_uniform(lower, upper, rng),
-		DistType::LogOddsUniform => odds_to_pr(draw_log_uniform(lower, upper, rng)),
+		DistType::LogOddsUniform => util::odds_to_pr(draw_log_uniform(lower, upper, rng)),
 		DistType::Fixed => mean,
 	}
 }

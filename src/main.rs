@@ -9,6 +9,7 @@ mod observer;
 mod policy;
 mod protection;
 mod simulation;
+mod util;
 mod vaccine;
 mod world;
 

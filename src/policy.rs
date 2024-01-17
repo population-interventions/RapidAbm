@@ -1,11 +1,12 @@
 use std::error::Error;
-use serde::Deserialize;
 
 use agent::WorkType;
 use simulation::SimConfig;
-use input;
+use input::{self, PolicyParameters};
 
-#[derive(Default, Debug, Deserialize, Clone)]
+use crate::MAX_AGE;
+
+#[derive(Default, Debug, Clone)]
 pub struct PolicyStage {
 	pub(crate) stage: u32,
 	pub(crate) up_hosp: Option<u32>,
@@ -36,11 +37,25 @@ pub struct Policy {
 	stage_parameters: Vec<PolicyStage>,
 }
 
+impl PolicyStage {
+	pub fn new(raw_policy: &PolicyParameters) -> Self {
+		PolicyStage {
+			..PolicyStage::default()
+		}
+	}
+
+}
+
 impl Policy {
 	pub fn new(config: &SimConfig) -> Result<Self, Box<dyn Error>> {
+		let raw_policy = input::read_policy_file(config)?;
+		let mut stage_parameters = Vec::new();
+		for raw in raw_policy.iter() {
+			stage_parameters.push(PolicyStage::new(&raw));
+		}
 		let policy = Policy {
 			current_stage: config.init_stage,
-			stage_parameters: input::read_policy_file(config)?,
+			stage_parameters: stage_parameters,
 		};
 		Ok(policy)
 	}
