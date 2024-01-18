@@ -126,10 +126,12 @@ impl Simulation {
 
 		let parameters = input::read_sim_parameters(&config, &mut parameter_rng)?;
 		let world = Rc::new(RefCell::new(World::init_world(&config, world_rng)?));
+		print!("World Initialized\n");
 
 		let mut infection_selector = InfectionSelector::new(&config, infection_rng)?;
 		let mut vaccine_schedule = VaccineRollout::new(&config, vaccine_rng)?;
 		let mut policy = Policy::new(&config, &parameters, policy_rng)?;
+		print!("Policy Initialized\n");
 
 		let (agents, agents_ordered) = Agent::generate_agents(
 			&config,
@@ -143,6 +145,7 @@ impl Simulation {
 			&mut master_rng,
 		)?;
 		world.borrow_mut().set_agents_ordered(agents_ordered);
+		print!("Agents Initialized\n");
 
 		let opt_out_gif = if config.output_gif {
 			let mut out_gif = Gif::new(

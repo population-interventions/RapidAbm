@@ -403,7 +403,6 @@ impl Infection {
 		if days <= self.non_infectious_period || days >= self.infection_end_day {
 			return false;
 		}
-		// TODO, infectivity can be multiplied by isolation behaviour as well.
 		if self.status >= InfectStatus::Hospitalised {
 			return false;
 		}

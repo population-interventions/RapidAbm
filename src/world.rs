@@ -7,9 +7,6 @@ use simulation::SimConfig;
 
 use rand::{rngs::StdRng, seq::SliceRandom, Rng, SeedableRng};
 
-use crate::MAX_DIMENSION;
-use crate::MAX_HOUSEHOLDS;
-
 #[derive(Debug, PartialEq, Clone)]
 pub struct Location {
 	pub x: f64,
@@ -255,6 +252,7 @@ impl World {
 		origin: &Patch,
 		radius: f64,
 	) -> Option<Patch> {
+		// TODO put a quadtree in this or something because it is very slow.
 		let mut nearby: Vec<Patch> = Vec::new();
 		let locations = match work_type {
 			WorkType::Essential => &self.essential_workplaces,

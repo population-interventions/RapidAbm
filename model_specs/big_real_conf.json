@@ -1,0 +1,39 @@
+{
+	"world_width" : 1500,
+	"world_height" : 1500,
+	"family_generator" : "Normal",
+	"agent_count" : 5000000,
+	"agent_speed" : 1,
+	"work_radius" : 15.0,
+	"gather_location_count" : 40000,
+	"work_location_count" : 160000,
+	"essential_location_count" : 40000,
+	"school_location_count" : 40000,
+	"init_infections" : 10,
+	"init_stage" : 0,
+	"infectivity_mult" : 0.5,
+	"disease_percentile" : 0.5,
+	"vaccine_percentile" : 0.5,
+	"param_percentile" : 0.5,
+	"default_disease_id" : 0,
+	"daily_trace_limit" : 50,
+	"daily_trace_limit_std" : 3,
+	"seed" : 32,
+	"sim_days" : 20,
+	"disease_parameters" : [
+		"data/test/disease_parameters.csv"
+	],
+	"post_disease_prot" : [
+		"data/test/post_infection_immunity.csv"
+	],
+	"vaccine_prot" : [
+		"data/test/base_vaccine.csv"
+	],
+	"vaccine_schedule" : "data/test/vaccine_schedule.csv",
+	"policy_file" : "data/test/policy.csv",
+	"population_file" : "data/test/pop.csv",
+	"parameter_file" : "data/test/sim_parameters.csv",
+	"workplace_matrix_file" : "data/test/workplace_matrix.csv",
+	"output_file" : "output/daily_output.csv",
+	"output_gif" : false
+}

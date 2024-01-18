@@ -25,8 +25,6 @@ extern crate structmap;
 extern crate structmap_derive;
 
 pub const MAX_AGE: i32 = 110;
-pub const MAX_DIMENSION: u32 = 1_500;
-pub const MAX_HOUSEHOLDS: u32 = 3_000_000;
 
 fn main() {
 	//env::set_var("RUST_BACKTRACE", "1");
@@ -37,7 +35,7 @@ fn main() {
 	};
 
 	//let config = input::read_model_spec(String::from("test_conf")).expect("Error reading model spec");
-	let config = input::read_model_spec(String::from("big_conf")).expect("Error reading model spec");
+	let config = input::read_model_spec(String::from("big_real_conf")).expect("Error reading model spec");
 	let state = simulation::Simulation::init_simulation(config);
 	match state {
 		Err(err) => eprint!("{:?}", err),
