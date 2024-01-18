@@ -229,6 +229,7 @@ impl Agent {
 			}
 			home_index += 1;
 		}
+		print!("{:?} households\n", home_index);
 
 		let agents_ordered: Vec<Rc<RefCell<Agent>>> = agents.clone();
 		agents.shuffle(rng);

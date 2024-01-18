@@ -7,6 +7,9 @@ use simulation::SimConfig;
 
 use rand::{rngs::StdRng, seq::SliceRandom, Rng, SeedableRng};
 
+use crate::MAX_DIMENSION;
+use crate::MAX_HOUSEHOLDS;
+
 #[derive(Debug, PartialEq, Clone)]
 pub struct Location {
 	pub x: f64,
@@ -57,6 +60,8 @@ pub struct World {
 	rng: StdRng,
 	infected_cache: HashMap<Patch, HashSet<u32>>,
 	infected_house_cache: HashMap<u32, HashSet<u32>>,
+	//infected_cache_array: [HashSet<u32>; (MAX_DIMENSION * MAX_DIMENSION) as usize],
+	//infected_house_cache_array: [HashSet<u32>; MAX_HOUSEHOLDS as usize],
 	pub agents_ordered: Vec<Rc<RefCell<Agent>>>,
 	gather_location_vector: Vec<Patch>,
 	gather_locations: HashSet<Patch>,
@@ -74,6 +79,8 @@ impl World {
 			rng: rng,
 			infected_cache: HashMap::new(),
 			infected_house_cache: HashMap::new(),
+			//infected_cache_array: [(); (MAX_DIMENSION * MAX_DIMENSION) as usize].map(|_| HashSet::new()),
+			//infected_house_cache_array: [(); MAX_HOUSEHOLDS as usize].map(|_| HashSet::new()),
 			agents_ordered: Vec::new(),
 			gather_locations: HashSet::<Patch>::new(),
 			gather_location_vector: Vec::<Patch>::new(),
@@ -164,7 +171,7 @@ impl World {
 
 		if add_infection || remove_infection {
 			let patch = Patch::from(&agent.location);
-			let agents_at_loc = self.infected_cache.entry(patch).or_insert(HashSet::new());
+			let agents_at_loc = self.infected_cache.entry(patch.clone()).or_insert(HashSet::new());
 			let agents_in_house = self
 				.infected_house_cache
 				.entry(agent.home_id)
@@ -177,6 +184,12 @@ impl World {
 			} else if remove_infection {
 				agents_at_loc.remove(&agent.agent_id);
 				agents_in_house.remove(&agent.agent_id);
+				if agents_at_loc.is_empty() {
+					self.infected_cache.remove(&patch);
+				}
+				if agents_in_house.is_empty() {
+					self.infected_house_cache.remove(&agent.home_id);
+				}
 				agent.in_infect_cache = false;
 			}
 		}
@@ -195,8 +208,11 @@ impl World {
 			return;
 		}
 		if agent.in_infect_cache {
-			let agents_at_loc = self.infected_cache.entry(old_patch).or_insert(HashSet::new());
+			let agents_at_loc = self.infected_cache.entry(old_patch.clone()).or_insert(HashSet::new());
 			agents_at_loc.remove(&agent.agent_id);
+			if agents_at_loc.is_empty() {
+				self.infected_cache.remove(&old_patch);
+			}
 			let agents_at_loc = self.infected_cache.entry(new_patch).or_insert(HashSet::new());
 			agents_at_loc.insert(agent.agent_id);
 		}

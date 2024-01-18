@@ -25,6 +25,8 @@ extern crate structmap;
 extern crate structmap_derive;
 
 pub const MAX_AGE: i32 = 110;
+pub const MAX_DIMENSION: u32 = 1_500;
+pub const MAX_HOUSEHOLDS: u32 = 3_000_000;
 
 fn main() {
 	//env::set_var("RUST_BACKTRACE", "1");
