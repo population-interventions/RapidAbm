@@ -55,6 +55,7 @@ pub struct Agent {
 	pub avoid_prop: f64,
 	pub family_contact_mult : f64,
 	pub public_contact_mult : f64,
+	pub in_infect_cache: bool,
 }
 
 impl PartialEq for Agent {
@@ -138,6 +139,7 @@ impl Agent {
 			avoid_prop: dist::draw_uniform(0.0, 1.0, rng),
 			family_contact_mult: 1.0,
 			public_contact_mult: 1.0,
+			in_infect_cache: false,
 		};
 		if let Some(disease_id) = prev_infection_id {
 			if let Some(disease_day) = prev_infection_day {
@@ -265,7 +267,7 @@ impl Agent {
 	) {
 		self.infection =
 			Some(infection_selector.new_infection(source, &self, opt_obs, default_disease_id, day));
-		world.update_infection_caches(self);
+		world.update_infection_caches(self, day);
 	}
 
 	pub fn progress_infection(
@@ -273,8 +275,10 @@ impl Agent {
 		world: &mut World,
 		observer: &mut Observer,
 		traces_remaining: &mut u32,
+		day: i32,
 		rng: &mut StdRng,
 	) {
+		let had_infection = self.infection.is_some();
 		// It would be nice to have progress_disease return Option(Infection)
 		// in a nice way, rather than this hack.
 		let end_infection = if let Some(infection) = &mut self.infection {
@@ -292,7 +296,9 @@ impl Agent {
 			observer.infection_end_event(self.dead);
 			self.previous_infection = None;
 			std::mem::swap(&mut self.infection, &mut self.previous_infection);
-			world.update_infection_caches(self);
+		}
+		if had_infection {
+			world.update_infection_caches(self, day);
 		}
 	}
 
@@ -327,6 +333,8 @@ impl Agent {
 		let others_here = world.get_infected_agent_ids_at_location(&self.location);
 		let others_in_house = world.get_infected_agent_ids_in_house(self.home_id);
 		if others_here.is_none() && others_in_house.is_none() {
+			self.family_contact_mult = 0.0;
+			self.public_contact_mult = 0.0;
 			return;
 		}
 		let mask_effect = policy.get_mask_effect(&self);
@@ -369,18 +377,24 @@ impl Agent {
 		world: &mut World,
 		day: i32,
 		rng: &mut StdRng,
-	) -> Vec<Rc<RefCell<Agent>>> {
-		let mut infectors: Vec<Rc<RefCell<Agent>>> = Vec::new();
+	) -> Vec<u32> {
+		let mut infectors: Vec<u32> = Vec::new();
+		let mut count = 0;
+		let mut infect = 0.0;
+		let mut contact = 0.0;
 		if self.public_contact_mult > 0.0 {
 			let others_here = world.get_infected_agent_ids_at_location(&self.location);
 			if let Some(others_iter) = others_here {
 				for other_id in others_iter {
+					count += 1;
 					if let Some(other) = world.agents_ordered.get(*other_id as usize) {
 						let other_borrowed = other.borrow();
 						if let Some(infection) = &other_borrowed.infection {
 							// We could add (self.home_id != other_borrowed.home_id) && here, to avoid
 							// double counting. The current setup gives people of the same household
 							// two chances to infect each other if they spend the day with each other.
+							infect += infection.get_infectivity(&self, day);
+							contact += other_borrowed.public_contact_mult;
 							if dist::with_probability(
 								infection.get_infectivity(&self, day)
 									* self.public_contact_mult
@@ -388,9 +402,17 @@ impl Agent {
 									* self.get_disease_succeptiblity(day, infection.escape_factor),
 								rng,
 							) {
-								infectors.push(other.clone());
+								//print!("{:?}\n", count);
+								infectors.push(*other_id);
+								return infectors;
 							}
+						} else {
+							panic!();
 						}
+					}
+					if count > 100 {
+						//print!("{:?}, {:?}\n", infect / (count as f64), contact / (count as f64));
+						break;
 					}
 				}
 			}
@@ -399,6 +421,7 @@ impl Agent {
 			let others_in_house = world.get_infected_agent_ids_in_house(self.home_id);
 			if let Some(others_iter) = others_in_house {
 				for other_id in others_iter {
+					count += 1;
 					if let Some(other) = world.agents_ordered.get(*other_id as usize) {
 						let other_borrowed = other.borrow();
 						if let Some(infection) = &other_borrowed.infection {
@@ -409,7 +432,8 @@ impl Agent {
 									* self.get_disease_succeptiblity(day, infection.escape_factor),
 								rng,
 							) {
-								infectors.push(other.clone());
+								infectors.push(*other_id);
+								return infectors;
 							}
 						}
 					}
@@ -433,7 +457,8 @@ impl Agent {
 		//let others_here = world.get_other_agents_at_location(&self.location, self.agent_id).unwrap();
 		let infectors = self.do_i_get_infected(world, day, rng);
 		if !infectors.is_empty() {
-			let infector = infectors.choose(rng);
+			let infector_id = infectors.choose(rng).unwrap();
+			let infector = world.agents_ordered.get(*infector_id as usize);
 			self.set_new_infection(world, infection_selector, infector.cloned(), opt_obs, 0, day);
 		}
 	}

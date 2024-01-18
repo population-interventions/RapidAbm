@@ -145,20 +145,42 @@ impl World {
 		}
 	}
 
-	pub fn update_infection_caches(self: &mut Self, agent: &Agent) {
-		let patch = Patch::from(&agent.location);
-		let agents_at_loc = self.infected_cache.entry(patch).or_insert(HashSet::new());
-		let agents_in_house = self
-			.infected_house_cache
-			.entry(agent.home_id)
-			.or_insert(HashSet::new());
-		if agent.infection.is_some() {
-			agents_at_loc.insert(agent.agent_id);
-			agents_in_house.insert(agent.agent_id);
-		} else {
-			agents_at_loc.remove(&agent.agent_id);
-			agents_in_house.remove(&agent.agent_id);
+	pub fn update_infection_caches(self: &mut Self, agent: &mut Agent, day: i32) {
+		let mut add_infection = false;
+		let mut remove_infection = false;
+		if let Some(infection) = &mut agent.infection {
+			if agent.in_infect_cache {
+				if !infection.has_any_chance_of_infection(day) {
+					remove_infection = true;
+				}
+			} else {
+				if infection.has_any_chance_of_infection(day) {
+					add_infection = true;
+				}
+			}
+		} else if agent.in_infect_cache {
+			remove_infection = true;
 		}
+
+		if add_infection || remove_infection {
+			let patch = Patch::from(&agent.location);
+			let agents_at_loc = self.infected_cache.entry(patch).or_insert(HashSet::new());
+			let agents_in_house = self
+				.infected_house_cache
+				.entry(agent.home_id)
+				.or_insert(HashSet::new());
+
+			if add_infection {
+				agents_at_loc.insert(agent.agent_id);
+				agents_in_house.insert(agent.agent_id);
+				agent.in_infect_cache = true;
+			} else if remove_infection {
+				agents_at_loc.remove(&agent.agent_id);
+				agents_in_house.remove(&agent.agent_id);
+				agent.in_infect_cache = false;
+			}
+		}
+		//print!("{:?}, {:?}, {:?}\n", agent.infection.is_some(), add_infection, remove_infection);
 	}
 
 	pub fn update_agent_location(self: &mut Self, agent: &mut Agent, location: Location) {
@@ -172,10 +194,12 @@ impl World {
 		if old_patch == new_patch {
 			return;
 		}
-		let agents_at_loc = self.infected_cache.entry(old_patch).or_insert(HashSet::new());
-		agents_at_loc.remove(&agent.agent_id);
-		let agents_at_loc = self.infected_cache.entry(new_patch).or_insert(HashSet::new());
-		agents_at_loc.insert(agent.agent_id);
+		if agent.in_infect_cache {
+			let agents_at_loc = self.infected_cache.entry(old_patch).or_insert(HashSet::new());
+			agents_at_loc.remove(&agent.agent_id);
+			let agents_at_loc = self.infected_cache.entry(new_patch).or_insert(HashSet::new());
+			agents_at_loc.insert(agent.agent_id);
+		}
 	}
 
 	pub fn distance(self: &Self, p1: &Patch, p2: &Patch) -> f64 {

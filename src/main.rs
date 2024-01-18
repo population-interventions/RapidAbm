@@ -34,8 +34,8 @@ fn main() {
 		Err(e) => println!("failed to get current exe path: {e}"),
 	};
 
-	let config = input::read_model_spec(String::from("test_conf")).expect("Error reading model spec");
-	//let config = input::read_model_spec(String::from("big_conf")).expect("Error reading model spec");
+	//let config = input::read_model_spec(String::from("test_conf")).expect("Error reading model spec");
+	let config = input::read_model_spec(String::from("big_conf")).expect("Error reading model spec");
 	let state = simulation::Simulation::init_simulation(config);
 	match state {
 		Err(err) => eprint!("{:?}", err),

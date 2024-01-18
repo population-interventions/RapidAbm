@@ -2,7 +2,7 @@
 	"world_width" : 150,
 	"world_height" : 150,
 	"family_generator" : "Normal",
-	"agent_count" : 20000,
+	"agent_count" : 30000,
 	"agent_speed" : 1,
 	"work_radius" : 15.0,
 	"gather_location_count" : 50,
@@ -11,7 +11,7 @@
 	"school_location_count" : 50,
 	"init_infections" : 10,
 	"init_stage" : 0,
-	"infectivity_mult" : 0.5,
+	"infectivity_mult" : 0.01,
 	"disease_percentile" : 0.5,
 	"vaccine_percentile" : 0.5,
 	"param_percentile" : 0.5,
@@ -19,7 +19,7 @@
 	"daily_trace_limit" : 50,
 	"daily_trace_limit_std" : 3,
 	"seed" : 32,
-	"sim_days" : 60,
+	"sim_days" : 100,
 	"disease_parameters" : [
 		"data/test/disease_parameters.csv"
 	],

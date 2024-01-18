@@ -398,13 +398,21 @@ impl Infection {
 		false
 	}
 
-	pub fn get_infectivity(self: &Self, agent: &Agent, day: i32) -> f64 {
+	pub fn has_any_chance_of_infection(self: &Self, day: i32) -> bool {
 		let days = f64::from(self.days);
 		if days <= self.non_infectious_period || days >= self.infection_end_day {
-			return 0.0;
+			return false;
 		}
 		// TODO, infectivity can be multiplied by isolation behaviour as well.
 		if self.status >= InfectStatus::Hospitalised {
+			return false;
+		}
+		true
+	}
+
+	pub fn get_infectivity(self: &Self, agent: &Agent, day: i32) -> f64 {
+		let days = f64::from(self.days);
+		if !self.has_any_chance_of_infection(day) {
 			return 0.0;
 		}
 

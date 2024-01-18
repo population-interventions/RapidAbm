@@ -15,5 +15,11 @@ serde_json = "1.0.111"
 structmap = "0.1"
 structmap-derive = "0.1"
 
+[profile.dev]
+opt-level = 0
+
 [profile.release]
+opt-level = 3
 debug = true
+codegen-units = 1
+lto = "fat"
