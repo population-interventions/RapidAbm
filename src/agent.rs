@@ -225,6 +225,9 @@ impl Agent {
 					)?));
 					agents.push(agent);
 					agent_index += 1;
+					if agent_index % 100_000 == 0 {
+						print!("{:?}\n", agent_index);
+					}
 				}
 			}
 			home_index += 1;

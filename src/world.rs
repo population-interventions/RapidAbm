@@ -18,6 +18,49 @@ pub struct Patch {
 	y: u32,
 }
 
+pub struct DistSearchable {
+	items: HashMap<Patch, HashSet<Patch>>,
+	resolution: u32,
+	leeway: f64,
+}
+
+impl DistSearchable {
+	pub fn new(resolution: u32) -> Self {
+		DistSearchable {
+			items: HashMap::<Patch, HashSet::<Patch>>::new(),
+			resolution: resolution,
+			leeway: (resolution as f64) * 0.77,
+		}
+	}
+
+	pub fn insert(self: &mut Self, patch: Patch) {
+		let mut quad = patch.clone();
+		quad.x = quad.x - (quad.x % self.resolution) + self.resolution / 2;
+		quad.y = quad.y - (quad.y % self.resolution) + self.resolution / 2;
+		
+		let items_in_quad = self
+			.items
+			.entry(quad)
+			.or_insert(HashSet::new());
+		items_in_quad.insert(patch);
+	}
+
+	pub fn get_nearby(self: &Self, world: &World, origin: &Patch, radius: f64) -> Vec<Patch> {
+		let mut nearby: Vec<Patch> = Vec::new();
+		for (quad, set) in self.items.iter() {
+			if world.distance(origin, &quad) <= radius + self.leeway {
+				for patch in set.iter() {
+					if world.distance(origin, &patch) <= radius {
+						nearby.push(patch.clone());
+					}
+				}
+			}
+		}
+		nearby
+	}
+
+}
+
 impl Default for Patch {
 	fn default() -> Self {
 		Patch { x: 0, y: 0 }
@@ -54,17 +97,17 @@ impl From<&Patch> for Location {
 pub struct World {
 	pub width: u32,
 	pub height: u32,
-	rng: StdRng,
+	pub rng: StdRng,
 	infected_cache: HashMap<Patch, HashSet<u32>>,
 	infected_house_cache: HashMap<u32, HashSet<u32>>,
 	//infected_cache_array: [HashSet<u32>; (MAX_DIMENSION * MAX_DIMENSION) as usize],
 	//infected_house_cache_array: [HashSet<u32>; MAX_HOUSEHOLDS as usize],
 	pub agents_ordered: Vec<Rc<RefCell<Agent>>>,
 	gather_location_vector: Vec<Patch>,
-	gather_locations: HashSet<Patch>,
-	workplaces: HashSet<Patch>,
-	essential_workplaces: HashSet<Patch>,
-	schools: HashSet<Patch>,
+	gather_locations: DistSearchable,
+	workplaces: DistSearchable,
+	essential_workplaces: DistSearchable,
+	schools: DistSearchable,
 	previously_used_patches: HashSet<Patch>,
 }
 
@@ -79,11 +122,11 @@ impl World {
 			//infected_cache_array: [(); (MAX_DIMENSION * MAX_DIMENSION) as usize].map(|_| HashSet::new()),
 			//infected_house_cache_array: [(); MAX_HOUSEHOLDS as usize].map(|_| HashSet::new()),
 			agents_ordered: Vec::new(),
-			gather_locations: HashSet::<Patch>::new(),
 			gather_location_vector: Vec::<Patch>::new(),
-			workplaces: HashSet::<Patch>::new(),
-			essential_workplaces: HashSet::<Patch>::new(),
-			schools: HashSet::<Patch>::new(),
+			gather_locations: DistSearchable::new(16),
+			workplaces: DistSearchable::new(16),
+			essential_workplaces: DistSearchable::new(16),
+			schools: DistSearchable::new(16),
 			previously_used_patches: HashSet::<Patch>::new(),
 		};
 		for _i in 0..config.gather_location_count {
@@ -230,14 +273,10 @@ impl World {
 	}
 
 	pub fn get_nearby_gather_location(self: &mut Self, origin: &Patch, radius: f64) -> Option<Patch> {
-		let mut nearby: Vec<Patch> = Vec::new();
-		for patch in self.gather_locations.iter() {
-			if self.distance(origin, patch) <= radius {
-				nearby.push(patch.clone())
-			}
-		}
+		let nearby = self.gather_locations.get_nearby(self, &origin, radius);
 		nearby.choose(&mut self.rng).to_owned().cloned()
 	}
+
 
 	pub fn get_any_gather_location(self: &mut Self) -> Option<Patch> {
 		self.gather_location_vector
@@ -253,7 +292,6 @@ impl World {
 		radius: f64,
 	) -> Option<Patch> {
 		// TODO put a quadtree in this or something because it is very slow.
-		let mut nearby: Vec<Patch> = Vec::new();
 		let locations = match work_type {
 			WorkType::Essential => &self.essential_workplaces,
 			WorkType::Gather => &self.gather_locations,
@@ -261,11 +299,8 @@ impl World {
 			WorkType::Worker => &self.workplaces,
 			WorkType::None => &self.gather_locations, // Not strictly correct
 		};
-		for patch in locations.iter() {
-			if self.distance(origin, patch) <= radius {
-				nearby.push(patch.clone())
-			}
-		}
+		let nearby = locations.get_nearby(self, &origin, radius);
+		//print!("{:?}\n", nearby.len());
 		nearby.choose(&mut self.rng).to_owned().cloned()
 	}
 
