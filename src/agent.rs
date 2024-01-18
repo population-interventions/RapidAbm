@@ -53,6 +53,8 @@ pub struct Agent {
 	pub isolate_prop: f64,
 	pub mask_prop: f64,
 	pub avoid_prop: f64,
+	pub family_contact_mult : f64,
+	pub public_contact_mult : f64,
 }
 
 impl PartialEq for Agent {
@@ -134,6 +136,8 @@ impl Agent {
 			isolate_prop: dist::draw_uniform(0.0, 1.0, rng),
 			mask_prop: dist::draw_uniform(0.0, 1.0, rng),
 			avoid_prop: dist::draw_uniform(0.0, 1.0, rng),
+			family_contact_mult: 1.0,
+			public_contact_mult: 1.0,
 		};
 		if let Some(disease_id) = prev_infection_id {
 			if let Some(disease_day) = prev_infection_day {
@@ -311,12 +315,27 @@ impl Agent {
 			};
 			match move_to_patch {
 				Some(target_patch) => world.random_spot_on_patch(&target_patch),
-				None => world.move_in_random_direction(&Location::from(&self.home_patch), &self.speed),
+				None => world.move_in_random_direction(&Location::from(&self.home_patch), &policy.get_move_radius(&self)),
 			}
 		} else {
 			world.random_spot_on_patch(&self.home_patch)
 		};
 		world.update_agent_location(self, new_location);
+	}
+
+	pub fn update_avoid(self: &mut Self, world: &mut World, policy: &mut Policy, rng: &mut StdRng) {
+		let others_here = world.get_infected_agent_ids_at_location(&self.location);
+		let others_in_house = world.get_infected_agent_ids_in_house(self.home_id);
+		if others_here.is_none() && others_in_house.is_none() {
+			return;
+		}
+		let mask_effect = policy.get_mask_effect(&self);
+		let isolate_effect = policy.get_isolate_effect(&self);
+		let avoid_effect = policy.get_avoid_effect(&self);
+
+		self.family_contact_mult = 1.0 - isolate_effect;
+		self.public_contact_mult = (1.0 - mask_effect)*(1.0 - isolate_effect)*(1.0 - avoid_effect);
+		//print!("{:?}, {:?}\n", self.family_contact_mult, self.public_contact_mult);
 	}
 
 	fn get_disease_succeptiblity(self: &Self, day: i32, disease_escape: f64) -> f64 {
@@ -351,38 +370,47 @@ impl Agent {
 		day: i32,
 		rng: &mut StdRng,
 	) -> Vec<Rc<RefCell<Agent>>> {
-		let others_here = world.get_infected_agent_ids_at_location(&self.location);
 		let mut infectors: Vec<Rc<RefCell<Agent>>> = Vec::new();
-		if let Some(others_iter) = others_here {
-			for other_id in others_iter {
-				if let Some(other) = world.agents_ordered.get(*other_id as usize) {
-					let other_borrowed = other.borrow();
-					if let Some(infection) = &other_borrowed.infection {
-						// We could add (self.home_id != other_borrowed.home_id) && here, to avoid
-						// double counting. The current setup gives people of the same household
-						// two chances to infect each other if they spend the day with each other.
-						if dist::with_probability(
-							infection.get_infectivity(&self, day)
-								* self.get_disease_succeptiblity(day, infection.escape_factor),
-							rng,
-						) {
-							infectors.push(other.clone());
+		if self.public_contact_mult > 0.0 {
+			let others_here = world.get_infected_agent_ids_at_location(&self.location);
+			if let Some(others_iter) = others_here {
+				for other_id in others_iter {
+					if let Some(other) = world.agents_ordered.get(*other_id as usize) {
+						let other_borrowed = other.borrow();
+						if let Some(infection) = &other_borrowed.infection {
+							// We could add (self.home_id != other_borrowed.home_id) && here, to avoid
+							// double counting. The current setup gives people of the same household
+							// two chances to infect each other if they spend the day with each other.
+							if dist::with_probability(
+								infection.get_infectivity(&self, day)
+									* self.public_contact_mult
+									* other_borrowed.public_contact_mult
+									* self.get_disease_succeptiblity(day, infection.escape_factor),
+								rng,
+							) {
+								infectors.push(other.clone());
+							}
 						}
 					}
 				}
 			}
 		}
-		let others_in_house = world.get_infected_agent_ids_in_house(self.home_id);
-		if let Some(others_iter) = others_in_house {
-			for other_id in others_iter {
-				if let Some(other) = world.agents_ordered.get(*other_id as usize) {
-					if let Some(infection) = &other.borrow().infection {
-						if dist::with_probability(
-							infection.get_infectivity(&self, day)
-								* self.get_disease_succeptiblity(day, infection.escape_factor),
-							rng,
-						) {
-							infectors.push(other.clone());
+		if self.family_contact_mult > 0.0 {
+			let others_in_house = world.get_infected_agent_ids_in_house(self.home_id);
+			if let Some(others_iter) = others_in_house {
+				for other_id in others_iter {
+					if let Some(other) = world.agents_ordered.get(*other_id as usize) {
+						let other_borrowed = other.borrow();
+						if let Some(infection) = &other_borrowed.infection {
+							if dist::with_probability(
+								infection.get_infectivity(&self, day)
+									* self.family_contact_mult
+									* other_borrowed.family_contact_mult
+									* self.get_disease_succeptiblity(day, infection.escape_factor),
+								rng,
+							) {
+								infectors.push(other.clone());
+							}
 						}
 					}
 				}

@@ -42,6 +42,7 @@ pub struct PolicyStage {
 pub struct Policy {
 	pub current_stage_index: u32,
 	pub current_stage: PolicyStage,
+	pub days_in_stage: u32,
 	stage_parameters: Vec<PolicyStage>,
 	rng: StdRng,
 }
@@ -94,6 +95,7 @@ impl Policy {
 		let policy = Policy {
 			current_stage_index: current_stage_index,
 			current_stage: stage_parameters.get(current_stage_index as usize).unwrap().clone(),
+			days_in_stage: 0,
 			stage_parameters: stage_parameters,
 			rng: rng,
 		};
@@ -101,7 +103,37 @@ impl Policy {
 	}
 
 	pub fn update_stage(self: &mut Self, observer: &Observer) {
-		// TODO
+		let current_status = observer.get_current_status();
+		let mut stage_direction: i32 = 0;
+		if self.days_in_stage >= self.current_stage.min_days {
+			if let Some(down_hosp) = self.current_stage.down_hosp {
+				if down_hosp > current_status.cur_hosp {
+					stage_direction = -1;
+				}
+			}
+			if let Some(down_track) = self.current_stage.down_track {
+				if down_track > current_status.cur_tracked {
+					stage_direction = -1;
+				}
+			}
+		}
+		if let Some(up_hosp) = self.current_stage.up_hosp {
+			if up_hosp <= current_status.cur_hosp {
+				stage_direction = 1;
+			}
+		}
+		if let Some(up_track) = self.current_stage.up_track {
+			if up_track <= current_status.cur_tracked {
+				stage_direction = 1;
+			}
+		}
+		if stage_direction != 0 {
+			self.current_stage_index = (self.current_stage_index as i32 + stage_direction) as u32;
+			self.current_stage = self.stage_parameters.get(self.current_stage_index as usize).unwrap().clone();
+			self.days_in_stage = 0;
+		} else {
+			self.days_in_stage += 1;
+		}
 	}
 
 	pub fn get_trace_mult(self: &Self) -> f64 {
@@ -110,17 +142,6 @@ impl Policy {
 
 	pub fn get_move_radius(self: &Self, agent: &Agent) -> f64 {
 		self.current_stage.move_radius * agent.speed
-	}
-
-	pub fn get_avoid_effect(self: &mut Self, agent: &Agent) -> f64 {
-		let mut avoid_prop = self.current_stage.avoid_prop;
-		if agent.avoid_modifier != 1.0 {
-			avoid_prop = util::odds_to_pr(util::pr_to_odds(avoid_prop) * agent.avoid_modifier);
-		}
-		if agent.avoid_prop < avoid_prop && dist::with_probability(self.current_stage.avoid_time, &mut self.rng) {
-			return 1.0
-		}
-		0.0
 	}
 
 	pub fn get_isolate_effect(self: &Self, agent: &Agent) -> f64 {
@@ -133,6 +154,17 @@ impl Policy {
 			if agent.isolate_prop < isolate_prop {
 				return self.current_stage.isolate_effect;
 			}
+		}
+		0.0
+	}
+
+	pub fn get_avoid_effect(self: &mut Self, agent: &Agent) -> f64 {
+		let mut avoid_prop = self.current_stage.avoid_prop;
+		if agent.avoid_modifier != 1.0 {
+			avoid_prop = util::odds_to_pr(util::pr_to_odds(avoid_prop) * agent.avoid_modifier);
+		}
+		if agent.avoid_prop < avoid_prop && dist::with_probability(self.current_stage.avoid_time, &mut self.rng) {
+			return 1.0
 		}
 		0.0
 	}

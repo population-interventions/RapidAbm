@@ -176,12 +176,13 @@ impl Simulation {
 
 		self.agents.shuffle(&mut self.rng);
 		let mut traces_remaining = dist::draw_normal_integer(
-			self.config.daily_trace_limit,
-			self.config.daily_trace_limit_std,
+			self.config.daily_trace_limit * self.policy.get_trace_mult(),
+			self.config.daily_trace_limit_std * self.policy.get_trace_mult(),
 			0,
-			(self.config.daily_trace_limit * 2.0) as i32,
+			(self.config.daily_trace_limit * self.policy.get_trace_mult() * 2.0) as i32,
 			&mut self.rng,
 		)? as u32;
+
 		for agent in &mut self.agents {
 			let mut agent_mut = agent.borrow_mut();
 			agent_mut.update_move(&mut world, &self.policy, &mut self.rng);
@@ -192,6 +193,11 @@ impl Simulation {
 				&mut traces_remaining,
 				&mut self.rng,
 			);
+		}
+
+		for agent in &mut self.agents {
+			let mut agent_mut = agent.borrow_mut();
+			agent_mut.update_avoid(&mut world, &mut self.policy, &mut self.rng);
 		}
 
 		for agent in &mut self.agents {
