@@ -44,7 +44,7 @@ pub struct PolicyParameters {
 	pub(crate) student_prop: f64,
 }
 
-#[derive(Default, FromMap, Debug, Deserialize, Clone)]
+#[derive(FromMap, Debug, Deserialize, Clone)]
 pub struct DiseaseParameters {
 	pub(crate) incubation_days: f64,
 	pub(crate) incubation_infective_time_prop: f64,
@@ -68,6 +68,62 @@ pub struct DiseaseParameters {
 	pub(crate) hosp_escape: f64,
 	pub(crate) fatality_escape: f64,
 	pub(crate) escape_factor: f64,
+}
+
+impl DiseaseParameters {
+	pub fn has_default(self: &Self) -> bool {
+		self.incubation_days == -100.0 ||
+		self.incubation_infective_time_prop == -100.0 ||
+		self.infectious_days == -100.0 ||
+		self.infectivity == -100.0 ||
+		self.asymptomatic_prop == -100.0 ||
+		self.asymptomatic_at_10 == -100.0 ||
+		self.asymptomatic_at_90 == -100.0 ||
+		self.asymptomatic_infectiousness == -100.0 ||
+		self.fatality_risk_at_10 == -100.0 ||
+		self.fatality_risk_at_90 == -100.0 ||
+		self.hosp_risk_at_10 == -100.0 ||
+		self.hosp_risk_at_90 == -100.0 ||
+		self.hosp_days == -100.0 ||
+		self.icu_hosp_risk == -100.0 ||
+		self.icu_days == -100.0 ||
+		self.incursion_day == -100.0 ||
+		self.replacement_chance == -100.0 ||
+		self.infectivity_escape == -100.0 ||
+		self.asymptomatic_escape == -100.0 ||
+		self.hosp_escape == -100.0 ||
+		self.fatality_escape == -100.0 ||
+		self.escape_factor == -100.0
+	}
+}
+
+impl Default for DiseaseParameters {
+	fn default() -> Self {
+		DiseaseParameters {
+			incubation_days: -100.0,
+			incubation_infective_time_prop: -100.0,
+			infectious_days: -100.0,
+			infectivity: -100.0,
+			asymptomatic_prop: -100.0,
+			asymptomatic_at_10: -100.0,
+			asymptomatic_at_90: -100.0,
+			asymptomatic_infectiousness: -100.0,
+			fatality_risk_at_10: -100.0,
+			fatality_risk_at_90: -100.0,
+			hosp_risk_at_10: -100.0,
+			hosp_risk_at_90: -100.0,
+			hosp_days: -100.0,
+			icu_hosp_risk: -100.0,
+			icu_days: -100.0,
+			incursion_day: -100.0,
+			replacement_chance: -100.0,
+			infectivity_escape: -100.0,
+			asymptomatic_escape: -100.0,
+			hosp_escape: -100.0,
+			fatality_escape: -100.0,
+			escape_factor: -100.0,
+		}
+	}
 }
 
 #[derive(Debug, Deserialize)]
@@ -253,6 +309,9 @@ pub fn read_disease_files_table(
 			);
 		}
 		let mut dis = DiseaseParameters::from_genericmap(map);
+		if dis.has_default() {
+			return error::error("Missing row in disease file");
+		}
 		if let Some(base) = &base_disease {
 			// Subsequent diseases are read as multipliers, mostly on the odds scale, to apply to the base diease.
 			// This is after the random values for the base disease have been drawn.
@@ -297,10 +356,13 @@ pub fn read_sim_parameters(
 				record.max,
 				&config.param_percentile,
 				rng,
-			)),
+			)?),
 		);
 	}
 	let dis = simulation::SimParameters::from_genericmap(map);
+	if dis.has_default() {
+		return error::error("Missing row in simulation parameter file");
+	}
 	Ok(dis)
 }
 
@@ -346,6 +408,9 @@ pub fn read_protection_files(
 			);
 		}
 		let mut dis = ProtectionParameters::from_genericmap(map);
+		if dis.has_default() {
+			return error::error("Missing row in protection file");
+		}
 		if let Some(base) = &base_prot {
 			// Waning is already on the log odds scale.
 			dis.infectivity_wane = dis.infectivity_wane * base.infectivity_wane;

@@ -10,7 +10,7 @@ pub struct Protection {
 	pub params: ProtectionParameters,
 }
 
-#[derive(Default, FromMap, Debug, Deserialize, Clone)]
+#[derive(FromMap, Debug, Deserialize, Clone)]
 pub struct ProtectionParameters {
 	pub(crate) infectivity: f64,
 	pub(crate) infectivity_wane: f64,
@@ -23,6 +23,40 @@ pub struct ProtectionParameters {
 	pub(crate) fatality: f64,
 	pub(crate) fatality_wane: f64,
 	pub(crate) escape_factor: f64,
+}
+
+impl ProtectionParameters {
+	pub fn has_default(self: &Self) -> bool {
+		self.infectivity == -100.0 ||
+		self.infectivity_wane == -100.0 ||
+		self.disease == -100.0 ||
+		self.disease_wane == -100.0 ||
+		self.symptomatic == -100.0 ||
+		self.symptomatic_wane == -100.0 ||
+		self.hosp == -100.0 ||
+		self.hosp_wane == -100.0 ||
+		self.fatality == -100.0 ||
+		self.fatality_wane == -100.0 ||
+		self.escape_factor == -100.0
+	}
+}
+
+impl Default for ProtectionParameters {
+	fn default() -> Self {
+		ProtectionParameters {
+			infectivity: -100.0,
+			infectivity_wane: -100.0,
+			disease: -100.0,
+			disease_wane: -100.0,
+			symptomatic: -100.0,
+			symptomatic_wane: -100.0,
+			hosp: -100.0,
+			hosp_wane: -100.0,
+			fatality: -100.0,
+			fatality_wane: -100.0,
+			escape_factor: -100.0,
+		}
+	}
 }
 
 impl Protection {

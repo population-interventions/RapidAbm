@@ -1,6 +1,6 @@
 parameter,mean,std,min,max,distribution
 infectivity,0.999,0,0,0,Fixed
-disease`,0.999,0,0,0,Fixed
+disease,0.999,0,0,0,Fixed
 symptomatic,0.999,0,0,0,Fixed
 hosp,0.999,0,0,0,Fixed
 fatality,0.999,0,0,0,Fixed

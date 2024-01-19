@@ -57,11 +57,29 @@ pub struct SimConfig {
 	pub(crate) output_gif: bool,
 }
 
-#[derive(Default, FromMap, Debug, Deserialize, Clone)]
+#[derive(FromMap, Debug, Deserialize, Clone)]
 pub struct SimParameters {
 	pub(crate) isolation_effect: f64,
 	pub(crate) bad_mask_effect: f64,
 	pub(crate) good_mask_effect: f64,
+}
+
+impl SimParameters {
+	pub fn has_default(self: &Self) -> bool {
+		self.isolation_effect == -100.0 ||
+		self.bad_mask_effect == -100.0 ||
+		self.good_mask_effect == -100.0
+	}
+}
+
+impl Default for SimParameters {
+	fn default() -> Self {
+		SimParameters {
+			isolation_effect: -100.0,
+			bad_mask_effect: -100.0,
+			good_mask_effect: -100.0,
+		}
+	}
 }
 
 impl Default for SimConfig {

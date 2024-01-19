@@ -27,7 +27,7 @@ extern crate structmap_derive;
 pub const MAX_AGE: i32 = 110;
 
 fn main() {
-	//env::set_var("RUST_BACKTRACE", "1");
+	env::set_var("RUST_BACKTRACE", "1");
 
 	match env::current_exe() {
 		Ok(exe_path) => println!("Path of this executable is: {}", exe_path.display()),
