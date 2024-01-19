@@ -3,6 +3,7 @@ use std::fs::File;
 use std::{cell::RefCell, rc::Rc};
 
 use agent::Agent;
+use world::World;
 
 pub struct Gif {
 	encoder: gif::Encoder<File>,
@@ -27,7 +28,7 @@ impl Gif {
 		}
 	}
 
-	pub fn add_frame(self: &mut Self, agents: &Vec<Rc<RefCell<Agent>>>) {
+	pub fn add_frame(self: &mut Self, world: &World, agents: &Vec<Rc<RefCell<Agent>>>) {
 		let mut pixels: Vec<u8> = vec![90; usize::from(self.width) * usize::from(self.height) * 3];
 		for ref_agent in agents.iter() {
 			let agent = &ref_agent.borrow();

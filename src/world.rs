@@ -18,47 +18,142 @@ pub struct Patch {
 	y: u32,
 }
 
-pub struct DistSearchable {
-	items: HashMap<Patch, HashSet<Patch>>,
-	resolution: u32,
-	leeway: f64,
+pub struct UsageTracker {
+	width: u32,
+	height: u32,
+	used_patches: HashSet<Patch>,
+	location_grids: Vec<LocationGrid>,
 }
 
-impl DistSearchable {
-	pub fn new(resolution: u32) -> Self {
-		DistSearchable {
-			items: HashMap::<Patch, HashSet::<Patch>>::new(),
-			resolution: resolution,
-			leeway: (resolution as f64) * 0.77,
+impl UsageTracker {
+	pub fn new(width: u32, height: u32) -> Self {
+		UsageTracker {
+			width: width,
+			height: height,
+			used_patches: HashSet::<Patch>::new(),
+			location_grids: Vec::new(),
 		}
 	}
 
-	pub fn insert(self: &mut Self, patch: Patch) {
-		let mut quad = patch.clone();
-		quad.x = quad.x - (quad.x % self.resolution) + self.resolution / 2;
-		quad.y = quad.y - (quad.y % self.resolution) + self.resolution / 2;
-		
-		let items_in_quad = self
-			.items
-			.entry(quad)
-			.or_insert(HashSet::new());
-		items_in_quad.insert(patch);
-	}
-
-	pub fn get_nearby(self: &Self, world: &World, origin: &Patch, radius: f64) -> Vec<Patch> {
-		let mut nearby: Vec<Patch> = Vec::new();
-		for (quad, set) in self.items.iter() {
-			if world.distance(origin, &quad) <= radius + self.leeway {
-				for patch in set.iter() {
-					if world.distance(origin, &patch) <= radius {
-						nearby.push(patch.clone());
-					}
-				}
+	pub fn occupied(self: &Self, patch: &Patch) -> bool {
+		for grid in self.location_grids.iter() {
+			if grid.at_location(patch) {
+				return true;
 			}
 		}
-		nearby
+		self.used_patches.contains(&patch)
 	}
 
+	pub fn add_grid(self: &mut Self, grid: &LocationGrid) {
+		self.location_grids.push(grid.clone());
+	}
+
+	pub fn add_patch(self: &mut Self, patch: &Patch) {
+		self.used_patches.insert(patch.clone());
+	}
+
+	pub fn get_and_use_free_patch(
+		self: &mut Self,
+		rng: &mut StdRng,
+	) -> Result<Patch, Box<error::ModelSpecError>> {
+		let mut new_patch = Patch { x: 0, y: 0 };
+		for _i in 0..80 {
+			new_patch.x = rng.gen_range(0..self.width);
+			new_patch.y = rng.gen_range(0..self.height);
+
+			if !self.occupied(&new_patch) {
+				self.add_patch(&new_patch);
+				return Ok(new_patch);
+			}
+		}
+		Err(Box::new(error::ModelSpecError {
+			source: String::from("could not find space for houses"),
+		}))
+	}
+}
+
+#[derive(Debug, PartialEq, Clone)]
+pub struct LocationGrid {
+	world_width: u32,
+	world_height: u32,
+	period_x: u32,
+	period_y: u32,
+	size_x: u32,
+	size_y: u32,
+	offset_x: u32,
+	offset_y: u32,
+}
+
+impl LocationGrid {
+	pub fn new(
+		count: u32,
+		world_width: u32,
+		world_height: u32,
+		used_patches: &mut UsageTracker,
+		rng: &mut StdRng,
+	) -> Result<Self, Box<error::ModelSpecError>> {
+		let grid_size = f64::floor(f64::sqrt(count as f64) + 0.5) as u32;
+		let period_x = world_width / grid_size;
+		let period_y = world_height / grid_size;
+		let (offset_x, offset_y) = {
+			let mut new_patch = Patch { x: 0, y: 0 };
+			let mut found = false;
+			for _i in 0..100 {
+				new_patch.x = rng.gen_range(0..period_x);
+				new_patch.y = rng.gen_range(0..period_y);
+				if !used_patches.occupied(&new_patch) {
+					found = true;
+					break;
+				}
+			}
+			if !found {
+				return Err(Box::new(error::ModelSpecError {
+					source: String::from("could not find space for houses"),
+				}));
+			}
+			(new_patch.x, new_patch.y)
+		};
+
+		let grid = LocationGrid {
+			world_width: world_width,
+			world_height: world_height,
+			period_x: period_x,
+			period_y: period_y,
+			size_x: grid_size,
+			size_y: grid_size,
+			offset_x: offset_x,
+			offset_y: offset_y,
+		};
+		used_patches.add_grid(&grid);
+		Ok(grid)
+	}
+
+	pub fn at_location(self: &Self, patch: &Patch) -> bool {
+		let norm_x = patch.x % self.period_x;
+		let norm_y = patch.y % self.period_y;
+		norm_x == self.offset_x && norm_y == self.offset_y
+	}
+
+	pub fn get_random_nearby(self: &Self, origin: &Patch, radius: f64, rng: &mut StdRng) -> Option<Patch> {
+		let cx = ((origin.x + self.period_x / 2) / self.period_x) as i32;
+		let cy = ((origin.y + self.period_y / 2) / self.period_y) as i32;
+		let ex = ((radius as u32) / self.period_x) as i32;
+		let ey = ((radius as u32) / self.period_y) as i32;
+		let rx = rng.gen_range((cx - ex)..(cx - ex + 1)).rem_euclid(self.size_x as i32) as u32;
+		let ry = rng.gen_range((cy - ey)..(cy - ey + 1)).rem_euclid(self.size_y as i32) as u32;
+		//print!("{:?}, {:?}\n", rx, ry);
+		Some(Patch {
+			x: rx * self.period_x + self.offset_x,
+			y: ry * self.period_y + self.offset_y,
+		})
+	}
+
+	pub fn get_random_global(self: &Self, rng: &mut StdRng) -> Option<Patch> {
+		Some(Patch {
+			x: rng.gen_range(0..self.size_x) * self.period_x + self.offset_x,
+			y: rng.gen_range(0..self.size_y) * self.period_y + self.offset_y,
+		})
+	}
 }
 
 impl Default for Patch {
@@ -104,15 +199,44 @@ pub struct World {
 	//infected_house_cache_array: [HashSet<u32>; MAX_HOUSEHOLDS as usize],
 	pub agents_ordered: Vec<Rc<RefCell<Agent>>>,
 	gather_location_vector: Vec<Patch>,
-	gather_locations: DistSearchable,
-	workplaces: DistSearchable,
-	essential_workplaces: DistSearchable,
-	schools: DistSearchable,
-	previously_used_patches: HashSet<Patch>,
+	gather_locations: LocationGrid,
+	workplaces: LocationGrid,
+	essential_workplaces: LocationGrid,
+	schools: LocationGrid,
+	usage_tracker: UsageTracker,
 }
 
 impl World {
-	pub fn init_world(config: &SimConfig, rng: StdRng) -> Result<World, Box<dyn Error>> {
+	pub fn init_world(config: &SimConfig, mut rng: StdRng) -> Result<World, Box<dyn Error>> {
+		let mut usage_tracker = UsageTracker::new(config.world_width, config.world_height);
+		let gather_locations = LocationGrid::new(
+			config.gather_location_count,
+			config.world_width,
+			config.world_height,
+			&mut usage_tracker,
+			&mut rng,
+		)?;
+		let workplaces = LocationGrid::new(
+			config.work_location_count,
+			config.world_width,
+			config.world_height,
+			&mut usage_tracker,
+			&mut rng,
+		)?;
+		let essential_workplaces = LocationGrid::new(
+			config.essential_location_count,
+			config.world_width,
+			config.world_height,
+			&mut usage_tracker,
+			&mut rng,
+		)?;
+		let schools = LocationGrid::new(
+			config.school_location_count,
+			config.world_width,
+			config.world_height,
+			&mut usage_tracker,
+			&mut rng,
+		)?;
 		let mut world = World {
 			width: config.world_width,
 			height: config.world_height,
@@ -123,29 +247,29 @@ impl World {
 			//infected_house_cache_array: [(); MAX_HOUSEHOLDS as usize].map(|_| HashSet::new()),
 			agents_ordered: Vec::new(),
 			gather_location_vector: Vec::<Patch>::new(),
-			gather_locations: DistSearchable::new(16),
-			workplaces: DistSearchable::new(16),
-			essential_workplaces: DistSearchable::new(16),
-			schools: DistSearchable::new(16),
-			previously_used_patches: HashSet::<Patch>::new(),
+			gather_locations: gather_locations,
+			workplaces: workplaces,
+			essential_workplaces: essential_workplaces,
+			schools: schools,
+			usage_tracker: usage_tracker,
 		};
-		for _i in 0..config.gather_location_count {
-			let free_patch = world.sample_and_use_unused_patch()?;
-			world.gather_locations.insert(free_patch.clone());
-			world.gather_location_vector.push(free_patch);
-		}
-		for _i in 0..config.work_location_count {
-			let free_patch = world.sample_and_use_unused_patch()?;
-			world.workplaces.insert(free_patch);
-		}
-		for _i in 0..config.essential_location_count {
-			let free_patch = world.sample_and_use_unused_patch()?;
-			world.essential_workplaces.insert(free_patch);
-		}
-		for _i in 0..config.school_location_count {
-			let free_patch = world.sample_and_use_unused_patch()?;
-			world.schools.insert(free_patch);
-		}
+		//for _i in 0..config.gather_location_count {
+		//	let free_patch = world.sample_and_use_unused_patch()?;
+		//	world.gather_locations.insert(free_patch.clone());
+		//	world.gather_location_vector.push(free_patch);
+		//}
+		//for _i in 0..config.work_location_count {
+		//	let free_patch = world.sample_and_use_unused_patch()?;
+		//	world.workplaces.insert(free_patch);
+		//}
+		//for _i in 0..config.essential_location_count {
+		//	let free_patch = world.sample_and_use_unused_patch()?;
+		//	world.essential_workplaces.insert(free_patch);
+		//}
+		//for _i in 0..config.school_location_count {
+		//	let free_patch = world.sample_and_use_unused_patch()?;
+		//	world.schools.insert(free_patch);
+		//}
 		Ok(world)
 	}
 
@@ -168,19 +292,7 @@ impl World {
 	}
 
 	pub fn sample_and_use_unused_patch(self: &mut Self) -> Result<Patch, Box<error::ModelSpecError>> {
-		for _i in 0..80 {
-			let new_patch = Patch {
-				x: self.rng.gen_range(0..self.width),
-				y: self.rng.gen_range(0..self.height),
-			};
-			if !self.previously_used_patches.contains(&new_patch) {
-				self.previously_used_patches.insert(new_patch.clone());
-				return Ok(new_patch);
-			}
-		}
-		Err(Box::new(error::ModelSpecError {
-			source: String::from("could not find space for houses"),
-		}))
+		self.usage_tracker.get_and_use_free_patch(&mut self.rng)
 	}
 
 	pub fn move_in_random_direction(self: &mut Self, loc: &Location, max_distance: &f64) -> Location {
@@ -248,7 +360,10 @@ impl World {
 			return;
 		}
 		if agent.in_infect_cache {
-			let agents_at_loc = self.infected_cache.entry(old_patch.clone()).or_insert(HashSet::new());
+			let agents_at_loc = self
+				.infected_cache
+				.entry(old_patch.clone())
+				.or_insert(HashSet::new());
 			agents_at_loc.remove(&agent.agent_id);
 			if agents_at_loc.is_empty() {
 				self.infected_cache.remove(&old_patch);
@@ -273,16 +388,11 @@ impl World {
 	}
 
 	pub fn get_nearby_gather_location(self: &mut Self, origin: &Patch, radius: f64) -> Option<Patch> {
-		let nearby = self.gather_locations.get_nearby(self, &origin, radius);
-		nearby.choose(&mut self.rng).to_owned().cloned()
+		self.gather_locations.get_random_nearby(&origin, radius, &mut self.rng)
 	}
 
-
 	pub fn get_any_gather_location(self: &mut Self) -> Option<Patch> {
-		self.gather_location_vector
-			.choose(&mut self.rng)
-			.to_owned()
-			.cloned()
+		self.gather_locations.get_random_global(&mut self.rng)
 	}
 
 	pub fn get_workplace(
@@ -291,7 +401,6 @@ impl World {
 		origin: &Patch,
 		radius: f64,
 	) -> Option<Patch> {
-		// TODO put a quadtree in this or something because it is very slow.
 		let locations = match work_type {
 			WorkType::Essential => &self.essential_workplaces,
 			WorkType::Gather => &self.gather_locations,
@@ -299,9 +408,7 @@ impl World {
 			WorkType::Worker => &self.workplaces,
 			WorkType::None => &self.gather_locations, // Not strictly correct
 		};
-		let nearby = locations.get_nearby(self, &origin, radius);
-		//print!("{:?}\n", nearby.len());
-		nearby.choose(&mut self.rng).to_owned().cloned()
+		locations.get_random_nearby(&origin, radius, &mut self.rng)
 	}
 
 	pub fn get_infected_agent_ids_at_location<'a>(

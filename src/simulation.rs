@@ -153,7 +153,7 @@ impl Simulation {
 				world.borrow().width as u16,
 				world.borrow().height as u16,
 			);
-			out_gif.add_frame(&agents);
+			out_gif.add_frame(&*world.borrow(), &agents);
 			Some(out_gif)
 		} else {
 			None
@@ -161,7 +161,7 @@ impl Simulation {
 
 		let state = Simulation {
 			world: world,
-			observer: Observer::new(&agents),
+			observer: Observer::new(&agents, &policy),
 			agents: agents,
 			config: config,
 			parameters: parameters,
@@ -201,7 +201,7 @@ impl Simulation {
 
 		for agent in &mut self.agents {
 			let mut agent_mut = agent.borrow_mut();
-			agent_mut.update_avoid(&mut world, &mut self.policy, &mut self.rng);
+			agent_mut.update_avoid(&mut world, &mut self.policy);
 		}
 
 		for agent in &mut self.agents {
@@ -215,13 +215,9 @@ impl Simulation {
 		}
 
 		if let Some(gif) = &mut self.out_gif {
-			gif.add_frame(&self.agents);
+			gif.add_frame(&*world, &self.agents);
 		}
-
-		if let Some(gif) = &mut self.out_gif {
-			gif.add_frame(&self.agents);
-		}
-		self.observer.update(day, &self.agents);
+		self.observer.update(day, &self.agents, &self.policy);
 		let observer_status = self.observer.get_current_status();
 		print!(
 			"{}, {}, {}, {}\n",

@@ -1,8 +1,7 @@
 use serde::Deserialize;
-use std::{cell::Ref, cell::RefCell, convert::AsRef, error::Error, ops::RangeBounds, rc::Rc, slice::Iter};
+use std::error::Error;
 
 use family::Person;
-use infection::{Infection, InfectionSelector};
 use protection::{Protection, ProtectionParameters};
 use rand::rngs::StdRng;
 use simulation::SimConfig;
@@ -33,7 +32,7 @@ impl VaccineRollout {
 	pub fn new(config: &SimConfig, mut rng: StdRng) -> Result<VaccineRollout, Box<dyn Error>> {
 		let vaccine_types =
 			input::read_protection_files(&config.vaccine_prot, &config.vaccine_percentile, &mut rng)?;
-		let waves = input::read_vaccine_waves(&config, &mut rng)?;
+		let waves = input::read_vaccine_waves(&config)?;
 		Ok(VaccineRollout {
 			waves: waves,
 			vaccine_types: vaccine_types,
@@ -44,7 +43,6 @@ impl VaccineRollout {
 	pub fn get_previous_immunity_and_future_vaccines(
 		self: &mut Self,
 		person: &Person,
-		config: &SimConfig,
 	) -> Result<(Option<u32>, Option<i32>, Option<Protection>, Vec<Protection>), Box<dyn Error>> {
 		let mut previous_vaccine = None;
 		let mut previous_infection_id = None;

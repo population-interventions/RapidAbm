@@ -9,9 +9,9 @@
 	"work_location_count" : 160000,
 	"essential_location_count" : 40000,
 	"school_location_count" : 40000,
-	"init_infections" : 10,
+	"init_infections" : 50,
 	"init_stage" : 0,
-	"infectivity_mult" : 0.5,
+	"infectivity_mult" : 0.7,
 	"disease_percentile" : 0.5,
 	"vaccine_percentile" : 0.5,
 	"param_percentile" : 0.5,
@@ -19,7 +19,7 @@
 	"daily_trace_limit" : 50,
 	"daily_trace_limit_std" : 3,
 	"seed" : 32,
-	"sim_days" : 20,
+	"sim_days" : 30,
 	"disease_parameters" : [
 		"data/test/disease_parameters.csv"
 	],

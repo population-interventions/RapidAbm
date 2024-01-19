@@ -3,6 +3,7 @@ use std::{cell::RefCell, rc::Rc};
 
 use agent::Agent;
 use infection::InfectStatus;
+use policy::Policy;
 
 use csv;
 use serde::Serialize;
@@ -11,7 +12,8 @@ use crate::simulation::SimConfig;
 
 #[derive(Default, Clone, Serialize)]
 pub struct DayData {
-	pub day: u32,
+	pub day: i32,
+	pub stage: u32,
 	pub cur_healthy: u32,
 	pub cur_infected: u32,
 	pub cur_symptomatic: u32,
@@ -69,9 +71,8 @@ impl From<CurData> for DayData {
 }
 
 impl DayData {
-	pub fn new(day: u32) -> DayData {
+	pub fn new() -> DayData {
 		DayData {
-			day: day + 1, // Data in day n+1 is for events that happened in day n.
 			..DayData::default()
 		}
 	}
@@ -101,13 +102,6 @@ impl DayData {
 	}
 }
 
-// daily_data holds the data as follows:
-// - The simulation starts on day 0. Day 0 is the first day.
-// - A cur_* field is the value at the _start_ of the day
-// - A new_* field is the number of events since the start of the _previous_ day.
-// - An agg_* field is the sum of the corresponding new_* field for all days.
-// Technically daily_data is updated at the _end_ of each day by adding the day index of the
-// next day. This means that its length is one more than the number of days in the simulation.
 pub struct Observer {
 	daily_data: Vec<DayData>,
 	events_today: DayData,
@@ -147,13 +141,22 @@ pub fn get_current_agent_states(agents: &Vec<Rc<RefCell<Agent>>>) -> CurData {
 }
 
 impl Observer {
-	pub fn new(agents: &Vec<Rc<RefCell<Agent>>>) -> Observer {
-		let day = 0;
+	pub fn new(agents: &Vec<Rc<RefCell<Agent>>>, policy: &Policy) -> Observer {
 		let mut daily_data = Vec::new();
-		daily_data.push(DayData::from(get_current_agent_states(agents)));
+		let mut init_data = DayData::from(get_current_agent_states(agents));
+		init_data.stage = policy.current_stage_index;
+		init_data.day = -1;
+		daily_data.push(init_data);
 		Observer {
 			daily_data: daily_data,
-			events_today: DayData::new(day),
+			events_today: DayData::new(),
+		}
+	}
+
+	pub fn new_fake() -> Observer {
+		Observer {
+			daily_data: Vec::new(),
+			events_today: DayData::new(),
 		}
 	}
 
@@ -215,14 +218,16 @@ impl Observer {
 		&self.daily_data.last().unwrap()
 	}
 
-	pub fn update(self: &mut Self, day: u32, agents: &Vec<Rc<RefCell<Agent>>>) {
+	pub fn update(self: &mut Self, day: u32, agents: &Vec<Rc<RefCell<Agent>>>, policy: &Policy) {
 		let mut day_data = self
 			.events_today
 			.clone()
 			.merge_with_cur_data(get_current_agent_states(agents));
 		day_data.increment_aggregates(self.daily_data.last().unwrap());
+		day_data.stage = policy.current_stage_index;
+		day_data.day = day as i32;
 		self.daily_data.push(day_data);
-		self.events_today = DayData::new(day);
+		self.events_today = DayData::new();
 	}
 
 	pub fn write_output(self: &Self, config: &SimConfig) -> Result<(), Box<dyn Error>> {

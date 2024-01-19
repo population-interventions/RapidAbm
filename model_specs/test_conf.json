@@ -11,7 +11,7 @@
 	"school_location_count" : 50,
 	"init_infections" : 10,
 	"init_stage" : 0,
-	"infectivity_mult" : 0.01,
+	"infectivity_mult" : 0.6,
 	"disease_percentile" : 0.5,
 	"vaccine_percentile" : 0.5,
 	"param_percentile" : 0.5,

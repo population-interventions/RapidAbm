@@ -1,14 +1,14 @@
-use std::error::Error;
 use rand::rngs::StdRng;
+use std::error::Error;
 
 use agent::{Agent, WorkType};
-use input::{self, PolicyParameters};
-use simulation::{SimConfig, SimParameters};
 use infection::InfectStatus;
+use input::{self, PolicyParameters};
 use observer::Observer;
+use simulation::{SimConfig, SimParameters};
 
-use util;
 use dist;
+use util;
 
 use crate::MAX_AGE;
 
@@ -24,6 +24,7 @@ pub struct PolicyStage {
 	pub(crate) notice_isolate: f64,
 	pub(crate) track_isolate: f64,
 	pub(crate) isolate_effect: f64,
+	pub(crate) iso_chance: f64,
 	pub(crate) bad_mask_effect: f64,
 	pub(crate) good_mask_effect: f64,
 	pub(crate) mask_wearning: [f64; MAX_AGE as usize],
@@ -52,8 +53,7 @@ impl PolicyStage {
 		let isolate_effect = parameters.isolation_effect;
 		let bad_mask_effect = parameters.bad_mask_effect;
 		let good_mask_effect = parameters.good_mask_effect;
-		let isolate_effect =
-			util::odds_to_pr(util::pr_to_odds(isolate_effect) * raw.isolate_effect_mult);
+		let isolate_effect = util::odds_to_pr(util::pr_to_odds(isolate_effect) * raw.isolate_effect_mult);
 
 		PolicyStage {
 			// There must be a better syntax for this.
@@ -67,6 +67,7 @@ impl PolicyStage {
 			notice_isolate: raw.notice_isolate,
 			track_isolate: raw.track_isolate,
 			isolate_effect: isolate_effect,
+			iso_chance: raw.iso_chance,
 			mask_wearning: util::generate_outcome_age_cache(1.0, raw.mask_10, raw.mask_90),
 			good_mask_prop: util::generate_outcome_age_cache(1.0, raw.gmask_10, raw.gmask_90),
 			bad_mask_effect: bad_mask_effect,
@@ -94,7 +95,10 @@ impl Policy {
 		let current_stage_index = config.init_stage;
 		let policy = Policy {
 			current_stage_index: current_stage_index,
-			current_stage: stage_parameters.get(current_stage_index as usize).unwrap().clone(),
+			current_stage: stage_parameters
+				.get(current_stage_index as usize)
+				.unwrap()
+				.clone(),
 			days_in_stage: 0,
 			stage_parameters: stage_parameters,
 			rng: rng,
@@ -129,7 +133,11 @@ impl Policy {
 		}
 		if stage_direction != 0 {
 			self.current_stage_index = (self.current_stage_index as i32 + stage_direction) as u32;
-			self.current_stage = self.stage_parameters.get(self.current_stage_index as usize).unwrap().clone();
+			self.current_stage = self
+				.stage_parameters
+				.get(self.current_stage_index as usize)
+				.unwrap()
+				.clone();
 			self.days_in_stage = 0;
 		} else {
 			self.days_in_stage += 1;
@@ -144,18 +152,18 @@ impl Policy {
 		self.current_stage.move_radius * agent.speed
 	}
 
-	pub fn get_isolate_effect(self: &Self, agent: &Agent) -> f64 {
+	pub fn get_isolate_effect(self: &mut Self, agent: &Agent) -> (f64, bool) {
 		if let Some(infection) = &agent.infection {
 			let isolate_prop = match infection.status {
 				InfectStatus::Noticed => self.current_stage.notice_isolate,
 				InfectStatus::Tracked => self.current_stage.track_isolate,
-				_ => 0.0
+				_ => 0.0,
 			};
-			if agent.isolate_prop < isolate_prop {
-				return self.current_stage.isolate_effect;
+			if agent.isolate_prop < isolate_prop && dist::with_probability(self.current_stage.iso_chance, &mut self.rng){
+				return (self.current_stage.isolate_effect, true);
 			}
 		}
-		0.0
+		(0.0, false)
 	}
 
 	pub fn get_avoid_effect(self: &mut Self, agent: &Agent) -> f64 {
@@ -163,8 +171,10 @@ impl Policy {
 		if agent.avoid_modifier != 1.0 {
 			avoid_prop = util::odds_to_pr(util::pr_to_odds(avoid_prop) * agent.avoid_modifier);
 		}
-		if agent.avoid_prop < avoid_prop && dist::with_probability(self.current_stage.avoid_time, &mut self.rng) {
-			return 1.0
+		if agent.avoid_prop < avoid_prop
+			&& dist::with_probability(self.current_stage.avoid_time, &mut self.rng)
+		{
+			return 1.0;
 		}
 		0.0
 	}
@@ -200,7 +210,7 @@ impl Policy {
 			WorkType::Student => self.current_stage.student_prop,
 			WorkType::Gather => self.current_stage.worker_prop,
 			WorkType::Worker => self.current_stage.worker_prop,
-			WorkType::None => self.current_stage.worker_prop,
+			WorkType::None => 0.0,
 		}
 	}
 }

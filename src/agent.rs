@@ -53,8 +53,9 @@ pub struct Agent {
 	pub isolate_prop: f64,
 	pub mask_prop: f64,
 	pub avoid_prop: f64,
-	pub family_contact_mult : f64,
-	pub public_contact_mult : f64,
+	pub family_contact_mult: f64,
+	pub public_contact_mult: f64,
+	pub is_isolating: bool,
 	pub in_infect_cache: bool,
 }
 
@@ -90,6 +91,7 @@ impl Agent {
 		worker_type_options: &Vec<dist::RandomItem<WorkType>>,
 		workplace_options: &HashMap<WorkType, Vec<dist::RandomItem<WorkType>>>,
 		infection_selector: &mut InfectionSelector,
+		fake_observer: &mut Observer,
 		agent_id: u32,
 		home_id: u32,
 		rng: &mut StdRng,
@@ -116,7 +118,7 @@ impl Agent {
 		}?;
 
 		let (prev_infection_id, prev_infection_day, previous_vaccine, future_vaccines) =
-			vaccine_schedule.get_previous_immunity_and_future_vaccines(&person_type, &config)?;
+			vaccine_schedule.get_previous_immunity_and_future_vaccines(&person_type)?;
 		let mut agent = Agent {
 			agent_id: agent_id,
 			person_type: person_type.clone(),
@@ -139,11 +141,12 @@ impl Agent {
 			avoid_prop: dist::draw_uniform(0.0, 1.0, rng),
 			family_contact_mult: 1.0,
 			public_contact_mult: 1.0,
+			is_isolating: false,
 			in_infect_cache: false,
 		};
 		if let Some(disease_id) = prev_infection_id {
 			if let Some(disease_day) = prev_infection_day {
-				agent.set_new_infection(world, infection_selector, None, None, disease_id, disease_day);
+				agent.init_with_prev_infection(world, fake_observer, infection_selector, disease_id, disease_day, rng);
 			}
 		}
 		Ok(agent)
@@ -200,6 +203,7 @@ impl Agent {
 
 		let workplace_matrix = input::get_workplace_matrix(&config.workplace_matrix_file)?;
 		let workplace_options = Self::generate_workerplace_options(&workplace_matrix);
+		let mut fake_observer = Observer::new_fake();
 
 		let mut agents: Vec<Rc<RefCell<Agent>>> = Vec::with_capacity(config.agent_count as usize);
 		let mut agent_index: u32 = 0;
@@ -219,6 +223,7 @@ impl Agent {
 						&worker_type_options[person.age as usize],
 						&workplace_options,
 						infection_selector,
+						&mut fake_observer,
 						agent_index,
 						home_index,
 						rng,
@@ -282,10 +287,11 @@ impl Agent {
 		day: i32,
 		rng: &mut StdRng,
 	) {
-		let had_infection = self.infection.is_some();
+		let mut had_infection = false;
 		// It would be nice to have progress_disease return Option(Infection)
 		// in a nice way, rather than this hack.
 		let end_infection = if let Some(infection) = &mut self.infection {
+			had_infection = true;
 			infection.progress_diease(self.home_id, world, observer, traces_remaining, rng)
 		} else {
 			false
@@ -306,12 +312,25 @@ impl Agent {
 		}
 	}
 
+	pub fn init_with_prev_infection(
+		self: &mut Self,
+		world: &mut World,
+		fake_observer: &mut Observer,
+		infection_selector: &mut InfectionSelector,
+		disease_id: u32,
+		disease_day: i32,
+		rng: &mut StdRng,
+	) {
+		let mut traces = 0;
+		self.set_new_infection(world, infection_selector, None, None, disease_id, disease_day - 1);
+		self.progress_infection(world, fake_observer, &mut traces, 0, rng);
+	}
+
 	pub fn update_move(self: &mut Self, world: &mut World, policy: &Policy, rng: &mut StdRng) {
 		if self.dead {
 			return;
 		}
-		// TODO, implement changing behaviour based on infection.status (tracked etc)
-		let new_location = if dist::with_probability(self.move_chance, rng) {
+		let new_location = if !self.is_isolating && dist::with_probability(self.move_chance, rng) {
 			let move_to_patch = {
 				if dist::with_probability(policy.super_spread_chance(), rng) {
 					world.get_any_gather_location()
@@ -325,7 +344,10 @@ impl Agent {
 			};
 			match move_to_patch {
 				Some(target_patch) => world.random_spot_on_patch(&target_patch),
-				None => world.move_in_random_direction(&Location::from(&self.home_patch), &policy.get_move_radius(&self)),
+				None => world.move_in_random_direction(
+					&Location::from(&self.home_patch),
+					&policy.get_move_radius(&self),
+				),
 			}
 		} else {
 			world.random_spot_on_patch(&self.home_patch)
@@ -333,20 +355,22 @@ impl Agent {
 		world.update_agent_location(self, new_location);
 	}
 
-	pub fn update_avoid(self: &mut Self, world: &mut World, policy: &mut Policy, rng: &mut StdRng) {
+	pub fn update_avoid(self: &mut Self, world: &mut World, policy: &mut Policy) {
 		let others_here = world.get_infected_agent_ids_at_location(&self.location);
 		let others_in_house = world.get_infected_agent_ids_in_house(self.home_id);
 		if others_here.is_none() && others_in_house.is_none() {
 			self.family_contact_mult = 0.0;
 			self.public_contact_mult = 0.0;
+			self.is_isolating = false;
 			return;
 		}
 		let mask_effect = policy.get_mask_effect(&self);
-		let isolate_effect = policy.get_isolate_effect(&self);
+		let (isolate_effect, is_isolating) = policy.get_isolate_effect(&self);
 		let avoid_effect = policy.get_avoid_effect(&self);
+		self.is_isolating = is_isolating;
 
 		self.family_contact_mult = 1.0 - isolate_effect;
-		self.public_contact_mult = (1.0 - mask_effect)*(1.0 - isolate_effect)*(1.0 - avoid_effect);
+		self.public_contact_mult = (1.0 - mask_effect) * (1.0 - isolate_effect) * (1.0 - avoid_effect);
 		//print!("{:?}, {:?}\n", self.family_contact_mult, self.public_contact_mult);
 	}
 
@@ -376,12 +400,7 @@ impl Agent {
 		self.vaccination = self.future_vaccines.pop();
 	}
 
-	fn do_i_get_infected(
-		self: &mut Self,
-		world: &mut World,
-		day: i32,
-		rng: &mut StdRng,
-	) -> Option<u32> {
+	fn do_i_get_infected(self: &mut Self, world: &mut World, day: i32, rng: &mut StdRng) -> Option<u32> {
 		if self.public_contact_mult > 0.0 {
 			let others_here = world.get_infected_agent_ids_at_location(&self.location);
 			if let Some(others_iter) = others_here {
@@ -394,8 +413,7 @@ impl Agent {
 							// two chances to infect each other if they spend the day with each other.
 							if dist::with_probability(
 								infection.get_infectivity(&self, day)
-									* self.public_contact_mult
-									* other_borrowed.public_contact_mult
+									* self.public_contact_mult * other_borrowed.public_contact_mult
 									* self.get_disease_succeptiblity(day, infection.escape_factor),
 								rng,
 							) {
@@ -417,8 +435,7 @@ impl Agent {
 						if let Some(infection) = &other_borrowed.infection {
 							if dist::with_probability(
 								infection.get_infectivity(&self, day)
-									* self.family_contact_mult
-									* other_borrowed.family_contact_mult
+									* self.family_contact_mult * other_borrowed.family_contact_mult
 									* self.get_disease_succeptiblity(day, infection.escape_factor),
 								rng,
 							) {

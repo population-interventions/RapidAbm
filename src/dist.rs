@@ -66,7 +66,13 @@ pub fn draw_log_uniform(lower: f64, upper: f64, rng: &mut StdRng) -> f64 {
 }
 
 pub fn with_probability(prob: f64, rng: &mut StdRng) -> bool {
-	draw_uniform(0.0, 1.0, rng) < prob
+	if prob == 0.0 {
+		false
+	} else if prob == 1.0 {
+		true
+	} else {
+		draw_uniform(0.0, 1.0, rng) < prob
+	}
 }
 
 pub fn draw_sex(male_chance: f64, rng: &mut StdRng) -> family::Sex {
@@ -107,7 +113,7 @@ pub fn draw_normal(
 	Ok(result)
 }
 
-pub fn beta(mean: f64, std: f64, lower:f64, upper: f64, rng: &mut StdRng) -> Result<f64, Box<dyn Error>> {
+pub fn beta(mean: f64, std: f64, lower: f64, upper: f64, rng: &mut StdRng) -> Result<f64, Box<dyn Error>> {
 	let mean = (mean - lower) / (upper - lower);
 	let std = std / (upper - lower);
 	let varn = f64::powf(std, 2.0);
@@ -170,9 +176,9 @@ pub fn draw_generic(
 		return match dist_type {
 			DistType::Beta => Ok((lower * (1.0 - percentile) + upper) * percentile),
 			DistType::Uniform => Ok((lower * (1.0 - percentile) + upper) * percentile),
-			DistType::LogUniform => {
-				Ok(f64::exp(f64::ln(lower) * (1.0 - percentile) + f64::ln(upper) * percentile))
-			}
+			DistType::LogUniform => Ok(f64::exp(
+				f64::ln(lower) * (1.0 - percentile) + f64::ln(upper) * percentile,
+			)),
 			DistType::LogOddsUniform => Ok(util::ln_odds_to_pr(
 				util::pr_to_ln_odds(lower) * (1.0 - percentile) + util::pr_to_ln_odds(upper) * percentile,
 			)),

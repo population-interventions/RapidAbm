@@ -8,9 +8,9 @@ use serde_json;
 use structmap::FromMap;
 use structmap_derive::FromMap;
 
-use error;
 use agent;
 use dist;
+use error;
 use protection::ProtectionParameters;
 use simulation;
 use util;
@@ -27,6 +27,7 @@ pub struct PolicyParameters {
 	pub(crate) trace_mult: f64,
 	pub(crate) notice_isolate: f64,
 	pub(crate) track_isolate: f64,
+	pub(crate) iso_chance: f64,
 	pub(crate) isolate_effect_mult: f64,
 	pub(crate) mask_10: f64,
 	pub(crate) mask_90: f64,
@@ -373,12 +374,11 @@ pub fn read_protection_files(
 
 pub fn read_vaccine_waves(
 	config: &simulation::SimConfig,
-	rng: &mut StdRng,
 ) -> Result<Vec<VaccineWave>, Box<dyn Error>> {
 	let rdr = csv::Reader::from_path(&*config.vaccine_schedule);
 	let mut wave_list: Vec<VaccineWave> = Vec::new();
 	for result in rdr?.deserialize() {
-		let mut record: VaccineWave = result?;
+		let record: VaccineWave = result?;
 		wave_list.push(record);
 	}
 	//print!("{:?}\n", &wave_list);
