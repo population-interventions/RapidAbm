@@ -203,28 +203,28 @@ impl InfectionType {
 
 		if let Some(prev_infection) = &reciever.previous_infection {
 			infectivity_mult = infectivity_mult
-				* prev_infection
+				* (1.0 - prev_infection
 					.post_immunity
-					.get_infectivity_reduction(day, self.escape_factor);
+					.get_infectivity_reduction(day, self.escape_factor));
 			symptomatic_chance = symptomatic_chance
-				* prev_infection
+				* (1.0 - prev_infection
 					.post_immunity
-					.get_symptomatic_resistance(day, self.escape_factor);
+					.get_symptomatic_resistance(day, self.escape_factor));
 			hosp_chance = hosp_chance
-				* prev_infection
+				* (1.0 - prev_infection
 					.post_immunity
-					.get_hosp_resistance(day, self.escape_factor);
+					.get_hosp_resistance(day, self.escape_factor));
 			fatal_chance = fatal_chance
-				* prev_infection
+				* (1.0 - prev_infection
 					.post_immunity
-					.get_fatality_resistance(day, self.escape_factor);
+					.get_fatality_resistance(day, self.escape_factor));
 		}
 		if let Some(vaccine) = &reciever.vaccination {
-			infectivity_mult = infectivity_mult * vaccine.get_infectivity_reduction(day, self.escape_factor);
+			infectivity_mult = infectivity_mult * (1.0 - vaccine.get_infectivity_reduction(day, self.escape_factor));
 			symptomatic_chance =
-				symptomatic_chance * vaccine.get_symptomatic_resistance(day, self.escape_factor);
-			hosp_chance = hosp_chance * vaccine.get_hosp_resistance(day, self.escape_factor);
-			fatal_chance = fatal_chance * vaccine.get_fatality_resistance(day, self.escape_factor);
+				symptomatic_chance * (1.0 - vaccine.get_symptomatic_resistance(day, self.escape_factor));
+			hosp_chance = hosp_chance * (1.0 - vaccine.get_hosp_resistance(day, self.escape_factor));
+			fatal_chance = fatal_chance * (1.0 - vaccine.get_fatality_resistance(day, self.escape_factor));
 		}
 
 		let is_symptomatic = dist::with_probability(symptomatic_chance, rng);

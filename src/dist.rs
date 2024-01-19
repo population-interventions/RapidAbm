@@ -174,7 +174,7 @@ pub fn draw_generic(
 ) -> Result<f64, Box<dyn Error>> {
 	if let Some(percentile) = draw_percentile {
 		return match dist_type {
-			DistType::Beta => Ok((lower * (1.0 - percentile) + upper) * percentile),
+			DistType::Beta => Ok(mean), // TODO IMPLEMENT BETA PERCENTILE
 			DistType::Uniform => Ok((lower * (1.0 - percentile) + upper) * percentile),
 			DistType::LogUniform => Ok(f64::exp(
 				f64::ln(lower) * (1.0 - percentile) + f64::ln(upper) * percentile,

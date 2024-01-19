@@ -1,11 +1,11 @@
 use std::collections::{HashMap, HashSet};
-use std::{cell::Ref, cell::RefCell, convert::AsRef, error::Error, rc::Rc, slice::Iter};
+use std::{cell::RefCell, error::Error, rc::Rc};
 
 use agent::{Agent, WorkType};
 use error;
 use simulation::SimConfig;
 
-use rand::{rngs::StdRng, seq::SliceRandom, Rng, SeedableRng};
+use rand::{rngs::StdRng, Rng};
 
 #[derive(Debug, PartialEq, Clone)]
 pub struct Location {
@@ -195,10 +195,7 @@ pub struct World {
 	pub rng: StdRng,
 	infected_cache: HashMap<Patch, HashSet<u32>>,
 	infected_house_cache: HashMap<u32, HashSet<u32>>,
-	//infected_cache_array: [HashSet<u32>; (MAX_DIMENSION * MAX_DIMENSION) as usize],
-	//infected_house_cache_array: [HashSet<u32>; MAX_HOUSEHOLDS as usize],
 	pub agents_ordered: Vec<Rc<RefCell<Agent>>>,
-	gather_location_vector: Vec<Patch>,
 	gather_locations: LocationGrid,
 	workplaces: LocationGrid,
 	essential_workplaces: LocationGrid,
@@ -237,39 +234,19 @@ impl World {
 			&mut usage_tracker,
 			&mut rng,
 		)?;
-		let mut world = World {
+		let world = World {
 			width: config.world_width,
 			height: config.world_height,
 			rng: rng,
 			infected_cache: HashMap::new(),
 			infected_house_cache: HashMap::new(),
-			//infected_cache_array: [(); (MAX_DIMENSION * MAX_DIMENSION) as usize].map(|_| HashSet::new()),
-			//infected_house_cache_array: [(); MAX_HOUSEHOLDS as usize].map(|_| HashSet::new()),
 			agents_ordered: Vec::new(),
-			gather_location_vector: Vec::<Patch>::new(),
 			gather_locations: gather_locations,
 			workplaces: workplaces,
 			essential_workplaces: essential_workplaces,
 			schools: schools,
 			usage_tracker: usage_tracker,
 		};
-		//for _i in 0..config.gather_location_count {
-		//	let free_patch = world.sample_and_use_unused_patch()?;
-		//	world.gather_locations.insert(free_patch.clone());
-		//	world.gather_location_vector.push(free_patch);
-		//}
-		//for _i in 0..config.work_location_count {
-		//	let free_patch = world.sample_and_use_unused_patch()?;
-		//	world.workplaces.insert(free_patch);
-		//}
-		//for _i in 0..config.essential_location_count {
-		//	let free_patch = world.sample_and_use_unused_patch()?;
-		//	world.essential_workplaces.insert(free_patch);
-		//}
-		//for _i in 0..config.school_location_count {
-		//	let free_patch = world.sample_and_use_unused_patch()?;
-		//	world.schools.insert(free_patch);
-		//}
 		Ok(world)
 	}
 
@@ -373,19 +350,19 @@ impl World {
 		}
 	}
 
-	pub fn distance(self: &Self, p1: &Patch, p2: &Patch) -> f64 {
-		let mut x = if p1.x > p2.x { p1.x - p2.x } else { p2.x - p1.x };
-		let mut y = if p1.y > p2.y { p1.y - p2.y } else { p2.y - p1.y };
-		if x > self.width / 2 {
-			x = self.width - x;
-		}
-		if y > self.height / 2 {
-			y = self.height - y;
-		}
-		let x = f64::from(x);
-		let y = f64::from(y);
-		(x * x + y * y).sqrt()
-	}
+	//pub fn distance(self: &Self, p1: &Patch, p2: &Patch) -> f64 {
+	//	let mut x = if p1.x > p2.x { p1.x - p2.x } else { p2.x - p1.x };
+	//	let mut y = if p1.y > p2.y { p1.y - p2.y } else { p2.y - p1.y };
+	//	if x > self.width / 2 {
+	//		x = self.width - x;
+	//	}
+	//	if y > self.height / 2 {
+	//		y = self.height - y;
+	//	}
+	//	let x = f64::from(x);
+	//	let y = f64::from(y);
+	//	(x * x + y * y).sqrt()
+	//}
 
 	pub fn get_nearby_gather_location(self: &mut Self, origin: &Patch, radius: f64) -> Option<Patch> {
 		self.gather_locations.get_random_nearby(&origin, radius, &mut self.rng)

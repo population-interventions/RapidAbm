@@ -108,7 +108,6 @@ pub struct Simulation {
 	agents: Vec<Rc<RefCell<Agent>>>,
 	rng: StdRng,
 	config: SimConfig,
-	parameters: SimParameters,
 	infection_selector: InfectionSelector,
 	policy: Policy,
 	out_gif: Option<Gif>,
@@ -130,7 +129,7 @@ impl Simulation {
 
 		let mut infection_selector = InfectionSelector::new(&config, infection_rng)?;
 		let mut vaccine_schedule = VaccineRollout::new(&config, vaccine_rng)?;
-		let mut policy = Policy::new(&config, &parameters, policy_rng)?;
+		let policy = Policy::new(&config, &parameters, policy_rng)?;
 		print!("Policy Initialized\n");
 
 		let (agents, agents_ordered) = Agent::generate_agents(
@@ -153,7 +152,7 @@ impl Simulation {
 				world.borrow().width as u16,
 				world.borrow().height as u16,
 			);
-			out_gif.add_frame(&*world.borrow(), &agents);
+			out_gif.add_frame(/*&*world.borrow(),*/ &agents);
 			Some(out_gif)
 		} else {
 			None
@@ -164,7 +163,6 @@ impl Simulation {
 			observer: Observer::new(&agents, &policy),
 			agents: agents,
 			config: config,
-			parameters: parameters,
 			infection_selector: infection_selector,
 			rng: master_rng,
 			policy: policy,
@@ -215,7 +213,7 @@ impl Simulation {
 		}
 
 		if let Some(gif) = &mut self.out_gif {
-			gif.add_frame(&*world, &self.agents);
+			gif.add_frame(/*&*world,*/ &self.agents);
 		}
 		self.observer.update(day, &self.agents, &self.policy);
 		let observer_status = self.observer.get_current_status();
