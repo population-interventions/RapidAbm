@@ -1,5 +1,6 @@
 use std::collections::{HashMap, HashSet};
 use std::{cell::RefCell, error::Error, rc::Rc};
+use ahash::{AHasher, RandomState};
 
 use agent::{Agent, WorkType};
 use error;
@@ -21,7 +22,7 @@ pub struct Patch {
 pub struct UsageTracker {
 	width: u32,
 	height: u32,
-	used_patches: HashSet<Patch>,
+	used_patches: HashSet<Patch, RandomState>,
 	location_grids: Vec<LocationGrid>,
 }
 
@@ -30,7 +31,7 @@ impl UsageTracker {
 		UsageTracker {
 			width: width,
 			height: height,
-			used_patches: HashSet::<Patch>::new(),
+			used_patches: HashSet::default(),
 			location_grids: Vec::new(),
 		}
 	}
@@ -193,8 +194,8 @@ pub struct World {
 	pub width: u32,
 	pub height: u32,
 	pub rng: StdRng,
-	infected_cache: HashMap<Patch, HashSet<u32>>,
-	infected_house_cache: HashMap<u32, HashSet<u32>>,
+	infected_cache: HashMap<Patch, HashSet<u32, RandomState>, RandomState>,
+	infected_house_cache: HashMap<u32, HashSet<u32, RandomState>, RandomState>,
 	pub agents_ordered: Vec<Rc<RefCell<Agent>>>,
 	gather_locations: LocationGrid,
 	workplaces: LocationGrid,
@@ -238,8 +239,8 @@ impl World {
 			width: config.world_width,
 			height: config.world_height,
 			rng: rng,
-			infected_cache: HashMap::new(),
-			infected_house_cache: HashMap::new(),
+			infected_cache: HashMap::default(),
+			infected_house_cache: HashMap::default(),
 			agents_ordered: Vec::new(),
 			gather_locations: gather_locations,
 			workplaces: workplaces,
@@ -281,16 +282,16 @@ impl World {
 		}
 	}
 
-	pub fn update_infection_caches(self: &mut Self, agent: &mut Agent, day: i32) {
+	pub fn update_infection_caches(self: &mut Self, agent: &mut Agent) {
 		let mut add_infection = false;
 		let mut remove_infection = false;
 		if let Some(infection) = &mut agent.infection {
 			if agent.in_infect_cache {
-				if !infection.has_any_chance_of_infection(day) {
+				if !infection.has_any_chance_of_infection() {
 					remove_infection = true;
 				}
 			} else {
-				if infection.has_any_chance_of_infection(day) {
+				if infection.has_any_chance_of_infection() {
 					add_infection = true;
 				}
 			}
@@ -300,11 +301,11 @@ impl World {
 
 		if add_infection || remove_infection {
 			let patch = Patch::from(&agent.location);
-			let agents_at_loc = self.infected_cache.entry(patch.clone()).or_insert(HashSet::new());
+			let agents_at_loc = self.infected_cache.entry(patch.clone()).or_insert(HashSet::default());
 			let agents_in_house = self
 				.infected_house_cache
 				.entry(agent.home_id)
-				.or_insert(HashSet::new());
+				.or_insert(HashSet::default());
 
 			if add_infection {
 				agents_at_loc.insert(agent.agent_id);
@@ -340,12 +341,12 @@ impl World {
 			let agents_at_loc = self
 				.infected_cache
 				.entry(old_patch.clone())
-				.or_insert(HashSet::new());
+				.or_insert(HashSet::default());
 			agents_at_loc.remove(&agent.agent_id);
 			if agents_at_loc.is_empty() {
 				self.infected_cache.remove(&old_patch);
 			}
-			let agents_at_loc = self.infected_cache.entry(new_patch).or_insert(HashSet::new());
+			let agents_at_loc = self.infected_cache.entry(new_patch).or_insert(HashSet::default());
 			agents_at_loc.insert(agent.agent_id);
 		}
 	}

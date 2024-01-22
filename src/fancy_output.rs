@@ -3,7 +3,6 @@ use std::fs::File;
 use std::{cell::RefCell, rc::Rc};
 
 use agent::Agent;
-use world::World;
 
 pub struct Gif {
 	encoder: gif::Encoder<File>,

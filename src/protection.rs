@@ -2,7 +2,6 @@ use serde::Deserialize;
 use structmap::FromMap;
 use structmap_derive::FromMap;
 
-use dist;
 use util;
 
 pub struct Protection {

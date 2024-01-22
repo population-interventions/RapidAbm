@@ -276,7 +276,7 @@ impl Agent {
 	) {
 		self.infection =
 			Some(infection_selector.new_infection(source, &self, opt_obs, default_disease_id, day));
-		world.update_infection_caches(self, day);
+		world.update_infection_caches(self);
 	}
 
 	pub fn progress_infection(
@@ -284,7 +284,6 @@ impl Agent {
 		world: &mut World,
 		observer: &mut Observer,
 		traces_remaining: &mut u32,
-		day: i32,
 		rng: &mut StdRng,
 	) {
 		let mut had_infection = false;
@@ -308,7 +307,7 @@ impl Agent {
 			std::mem::swap(&mut self.infection, &mut self.previous_infection);
 		}
 		if had_infection {
-			world.update_infection_caches(self, day);
+			world.update_infection_caches(self);
 		}
 	}
 
@@ -323,7 +322,7 @@ impl Agent {
 	) {
 		let mut traces = 0;
 		self.set_new_infection(world, infection_selector, None, None, disease_id, disease_day - 1);
-		self.progress_infection(world, fake_observer, &mut traces, 0, rng);
+		self.progress_infection(world, fake_observer, &mut traces, rng);
 	}
 
 	pub fn update_move(self: &mut Self, world: &mut World, policy: &Policy, rng: &mut StdRng) {

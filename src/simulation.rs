@@ -228,7 +228,6 @@ impl Simulation {
 				&mut world,
 				&mut self.observer,
 				&mut traces_remaining,
-				day as i32,
 				&mut self.rng,
 			);
 		}

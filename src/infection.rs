@@ -1,5 +1,5 @@
-use rand::{rngs::StdRng, seq::SliceRandom, Rng, SeedableRng};
-use std::{cell::Ref, cell::RefCell, convert::AsRef, error::Error, ops::RangeBounds, rc::Rc, slice::Iter};
+use rand::rngs::StdRng;
+use std::{cell::RefCell, error::Error, rc::Rc};
 
 use crate::MAX_AGE;
 use agent::Agent;
@@ -87,7 +87,6 @@ impl InfectionSelector {
 				&protection_parameters.get(id).unwrap(),
 				config,
 				id as u32,
-				&mut rng,
 			)?);
 		}
 		let infection_selector = InfectionSelector {
@@ -140,7 +139,6 @@ impl InfectionType {
 		protection_params: &ProtectionParameters,
 		config: &SimConfig,
 		disease_type_id: u32,
-		rng: &mut StdRng,
 	) -> Result<InfectionType, Box<dyn Error>> {
 		let gen = InfectionType {
 			non_infectious_period: parameters.non_infectious_period,
@@ -391,7 +389,7 @@ impl Infection {
 		false
 	}
 
-	pub fn has_any_chance_of_infection(self: &Self, day: i32) -> bool {
+	pub fn has_any_chance_of_infection(self: &Self) -> bool {
 		let days = f64::from(self.days);
 		if days <= self.non_infectious_period || days >= self.infection_end_day {
 			return false;
@@ -403,11 +401,10 @@ impl Infection {
 	}
 
 	pub fn get_infectivity(self: &Self, agent: &Agent, day: i32) -> f64 {
-		let days = f64::from(self.days);
-		if !self.has_any_chance_of_infection(day) {
+		if !self.has_any_chance_of_infection() {
 			return 0.0;
 		}
-
+		let days = f64::from(self.days);
 		let mut strength = self.peak_strength
 			* if days < self.peak_day {
 				1.0 - (days - self.non_infectious_period) / (self.peak_day - self.non_infectious_period)
