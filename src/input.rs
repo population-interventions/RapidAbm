@@ -46,9 +46,9 @@ pub struct PolicyParameters {
 
 #[derive(FromMap, Debug, Deserialize, Clone)]
 pub struct DiseaseParameters {
-	pub(crate) incubation_days: f64,
-	pub(crate) incubation_infective_time_prop: f64,
-	pub(crate) infectious_days: f64,
+	pub(crate) non_infectious_period: f64,
+	pub(crate) infectious_period: f64,
+	pub(crate) infectious_peak_prop: f64,
 	pub(crate) infectivity: f64,
 	pub(crate) asymptomatic_prop: f64,
 	pub(crate) asymptomatic_at_10: f64,
@@ -72,9 +72,9 @@ pub struct DiseaseParameters {
 
 impl DiseaseParameters {
 	pub fn has_default(self: &Self) -> bool {
-		self.incubation_days == -100.0 ||
-		self.incubation_infective_time_prop == -100.0 ||
-		self.infectious_days == -100.0 ||
+		self.non_infectious_period == -100.0 ||
+		self.infectious_period == -100.0 ||
+		self.infectious_peak_prop == -100.0 ||
 		self.infectivity == -100.0 ||
 		self.asymptomatic_prop == -100.0 ||
 		self.asymptomatic_at_10 == -100.0 ||
@@ -100,9 +100,9 @@ impl DiseaseParameters {
 impl Default for DiseaseParameters {
 	fn default() -> Self {
 		DiseaseParameters {
-			incubation_days: -100.0,
-			incubation_infective_time_prop: -100.0,
-			infectious_days: -100.0,
+			non_infectious_period: -100.0,
+			infectious_period: -100.0,
+			infectious_peak_prop: -100.0,
 			infectivity: -100.0,
 			asymptomatic_prop: -100.0,
 			asymptomatic_at_10: -100.0,
@@ -240,6 +240,15 @@ pub fn read_model_spec(model_name: String) -> Result<simulation::SimConfig, Box<
 		daily_trace_limit_std: serde_json::from_value(raw_config["daily_trace_limit_std"].clone()).unwrap(),
 		seed: serde_json::from_value(raw_config["seed"].clone()).unwrap(),
 		sim_days: serde_json::from_value(raw_config["sim_days"].clone()).unwrap(),
+		hosp_admit_time_prop: serde_json::from_value(raw_config["hosp_admit_time_prop"].clone()).unwrap(),
+		asymptomatic_track_mult: serde_json::from_value(raw_config["asymptomatic_track_mult"].clone()).unwrap(),
+		notice_chance: serde_json::from_value(raw_config["notice_chance"].clone()).unwrap(),
+		asymptomatic_notice_mult: serde_json::from_value(raw_config["asymptomatic_notice_mult"].clone()).unwrap(),
+		notice_time_prop: serde_json::from_value(raw_config["notice_time_prop"].clone()).unwrap(),
+		track_from_notice_chance: serde_json::from_value(raw_config["track_from_notice_chance"].clone()).unwrap(),
+		track_attempts: serde_json::from_value(raw_config["track_attempts"].clone()).unwrap(),
+		track_chance: serde_json::from_value(raw_config["track_chance"].clone()).unwrap(),
+		hosp_duration: serde_json::from_value(raw_config["hosp_duration"].clone()).unwrap(),
 		default_disease_id: value_to_u32_option(raw_config["disease_percentile"].clone()),
 		disease_files: disease_files,
 		post_disease_prot: post_disease_prot,
@@ -315,21 +324,21 @@ pub fn read_disease_files_table(
 		if let Some(base) = &base_disease {
 			// Subsequent diseases are read as multipliers, mostly on the odds scale, to apply to the base diease.
 			// This is after the random values for the base disease have been drawn.
-			dis.incubation_days                = dis.incubation_days * base.incubation_days;
-			dis.hosp_days                      = dis.hosp_days       * base.hosp_days;
-			dis.icu_days                       = dis.icu_days        * base.icu_days;
-			dis.infectivity                    = dis.infectivity     * base.infectivity;
-			dis.incubation_infective_time_prop = util::odds_to_pr(util::pr_to_odds(dis.incubation_infective_time_prop) * base.incubation_infective_time_prop);
-			dis.infectious_days                = util::odds_to_pr(util::pr_to_odds(dis.infectious_days               ) * base.infectious_days);
-			dis.asymptomatic_prop              = util::odds_to_pr(util::pr_to_odds(dis.asymptomatic_prop             ) * base.asymptomatic_prop);
-			dis.asymptomatic_at_10             = util::odds_to_pr(util::pr_to_odds(dis.asymptomatic_at_10            ) * base.asymptomatic_at_10);
-			dis.asymptomatic_at_90             = util::odds_to_pr(util::pr_to_odds(dis.asymptomatic_at_90            ) * base.asymptomatic_at_90);
-			dis.asymptomatic_infectiousness    = util::odds_to_pr(util::pr_to_odds(dis.asymptomatic_infectiousness   ) * base.asymptomatic_infectiousness);
-			dis.fatality_risk_at_10            = util::odds_to_pr(util::pr_to_odds(dis.fatality_risk_at_10           ) * base.fatality_risk_at_10);
-			dis.fatality_risk_at_90            = util::odds_to_pr(util::pr_to_odds(dis.fatality_risk_at_90           ) * base.fatality_risk_at_90);
-			dis.hosp_risk_at_10                = util::odds_to_pr(util::pr_to_odds(dis.hosp_risk_at_10               ) * base.hosp_risk_at_10);
-			dis.hosp_risk_at_90                = util::odds_to_pr(util::pr_to_odds(dis.hosp_risk_at_90               ) * base.hosp_risk_at_90);
-			dis.icu_hosp_risk                  = util::odds_to_pr(util::pr_to_odds(dis.icu_hosp_risk                 ) * base.icu_hosp_risk);
+			dis.non_infectious_period          = dis.non_infectious_period * base.non_infectious_period;
+			dis.infectious_period              = dis.infectious_period     * base.infectious_period;
+			dis.hosp_days                      = dis.hosp_days             * base.hosp_days;
+			dis.icu_days                       = dis.icu_days              * base.icu_days;
+			dis.infectivity                    = dis.infectivity           * base.infectivity;
+			dis.infectious_peak_prop           = util::odds_to_pr(util::pr_to_odds(dis.infectious_peak_prop       ) * base.infectious_peak_prop);
+			dis.asymptomatic_prop              = util::odds_to_pr(util::pr_to_odds(dis.asymptomatic_prop          ) * base.asymptomatic_prop);
+			dis.asymptomatic_at_10             = util::odds_to_pr(util::pr_to_odds(dis.asymptomatic_at_10         ) * base.asymptomatic_at_10);
+			dis.asymptomatic_at_90             = util::odds_to_pr(util::pr_to_odds(dis.asymptomatic_at_90         ) * base.asymptomatic_at_90);
+			dis.asymptomatic_infectiousness    = util::odds_to_pr(util::pr_to_odds(dis.asymptomatic_infectiousness) * base.asymptomatic_infectiousness);
+			dis.fatality_risk_at_10            = util::odds_to_pr(util::pr_to_odds(dis.fatality_risk_at_10        ) * base.fatality_risk_at_10);
+			dis.fatality_risk_at_90            = util::odds_to_pr(util::pr_to_odds(dis.fatality_risk_at_90        ) * base.fatality_risk_at_90);
+			dis.hosp_risk_at_10                = util::odds_to_pr(util::pr_to_odds(dis.hosp_risk_at_10            ) * base.hosp_risk_at_10);
+			dis.hosp_risk_at_90                = util::odds_to_pr(util::pr_to_odds(dis.hosp_risk_at_90            ) * base.hosp_risk_at_90);
+			dis.icu_hosp_risk                  = util::odds_to_pr(util::pr_to_odds(dis.icu_hosp_risk              ) * base.icu_hosp_risk);
 		} else {
 			base_disease = Some(dis.clone());
 		}

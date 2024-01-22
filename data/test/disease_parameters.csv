@@ -1,8 +1,8 @@
 parameter,mean,std,min,max,distribution
-incubation_days,0,0,2,14,LogUniform
-incubation_infective_time_prop,0,0,0,0.5,Uniform
+non_infectious_period,0,0,2,14,LogUniform
+infectious_period,0,0,2,14,LogUniform
+infectious_peak_prop,0,0,0.2,0.5,LogUniform
 infectivity,1,0,0,0,Fixed
-infectious_days,0,0,2,14,LogUniform
 asymptomatic_prop,0,0,0.02,0.8,LogOddsUniform
 asymptomatic_at_10,0,0,0.1,10,LogOddsUniform
 asymptomatic_at_90,0,0,0.1,10,LogOddsUniform

@@ -46,17 +46,17 @@ pub struct Infection {
 
 pub struct InfectionType {
 	non_infectious_period: f64,
-	peak_day: f64,
-	infection_end_day: f64,
+	infectious_period: f64,
+	infectious_peak_prop: f64,
 	peak_strength: f64,
-	hosp_admit_prop: f64,
+	hosp_admit_time_prop: f64,
 	hosp_duration: u32,
 	track_attempts: u32,
 	track_chance: f64,
 	asymptomatic_track_mult: f64,
 	notice_chance: f64,
 	asymptomatic_notice_mult: f64,
-	notice_day: u32,
+	notice_time_prop: f64,
 	track_from_notice_chance: f64,
 	asymptomatic_chance: [f64; MAX_AGE as usize],
 	hosp_chance: [f64; MAX_AGE as usize],
@@ -142,24 +142,20 @@ impl InfectionType {
 		disease_type_id: u32,
 		rng: &mut StdRng,
 	) -> Result<InfectionType, Box<dyn Error>> {
-		let infection_end_day = parameters.incubation_days + parameters.infectious_days;
-		let peak_day = parameters.incubation_days;
-		let non_infectious_period = parameters.incubation_days * parameters.incubation_infective_time_prop;
-
 		let gen = InfectionType {
-			non_infectious_period: non_infectious_period,
-			peak_day: peak_day,
-			infection_end_day: infection_end_day,
+			non_infectious_period: parameters.non_infectious_period,
+			infectious_period: parameters.infectious_period,
+			infectious_peak_prop: parameters.infectious_peak_prop,
 			peak_strength: config.infectivity_mult * parameters.infectivity,
-			hosp_admit_prop: 0.6,          // TODO, read these from config or parameters
-			track_attempts: 3,             // TODO, read these from config or parameters
-			track_chance: 0.8,             // TODO, read these from config or parameters
-			asymptomatic_track_mult: 0.5,  // TODO, read these from config or parameters
-			notice_chance: 0.2,            // TODO, read these from config or parameters
-			asymptomatic_notice_mult: 0.5, // TODO, read these from config or parameters
-			notice_day: 9,                 // TODO, read these from config or parameters
-			track_from_notice_chance: 0.5, // TODO, read these from config or parameters
-			hosp_duration: 10,             // TODO, read these from config or parameters
+			hosp_admit_time_prop: config.hosp_admit_time_prop,
+			asymptomatic_track_mult: config.asymptomatic_track_mult,
+			notice_chance: config.notice_chance,
+			asymptomatic_notice_mult: config.asymptomatic_notice_mult,
+			notice_time_prop: config.notice_time_prop,
+			track_from_notice_chance: config.track_from_notice_chance,
+			track_attempts: config.track_attempts,
+			track_chance: config.track_chance,
+			hosp_duration: config.hosp_duration,
 			post_immunity_params: protection_params.clone(),
 			asymptomatic_chance: util::generate_outcome_age_cache(
 				parameters.asymptomatic_prop,
@@ -238,13 +234,10 @@ impl InfectionType {
 		// - Reduces back to zero at  to peak at infection_end_day
 		// The area of these triangles are each multiplied by infectivity_mult by reducing the base
 		// by sqrt(infectivity_mult) and the height by sqrt(infectivity_mult).
-		let duration_or_peak_mult = f64::sqrt(infectivity_mult);
-		let mut peak_strength = self.peak_strength * duration_or_peak_mult;
-		let peak_day =
-			self.non_infectious_period + (self.peak_day - self.non_infectious_period) * duration_or_peak_mult;
-		let infection_end_day = self.non_infectious_period
-			+ self.peak_day
-			+ (self.infection_end_day - self.peak_day - self.non_infectious_period) * duration_or_peak_mult;
+		let duration_and_peak_mult = f64::sqrt(infectivity_mult);
+		let mut peak_strength = self.peak_strength * duration_and_peak_mult;
+		let peak_day = self.non_infectious_period + self.infectious_period * self.infectious_peak_prop * duration_and_peak_mult;
+		let infection_end_day = self.non_infectious_period + self.infectious_period * duration_and_peak_mult;
 
 		// Asymptomatic infection only reduces peak infectivity, not duration.
 		if !is_symptomatic {
@@ -255,19 +248,19 @@ impl InfectionType {
 
 		let notice_tracks = dist::with_probability(self.track_from_notice_chance, rng);
 		let notice_day = if dist::with_probability(notice_chance, rng) {
-			Some(self.notice_day)
+			Some(f64::floor(self.notice_time_prop * (infection_end_day - self.non_infectious_period)+ self.non_infectious_period) as u32)
 		} else {
 			None
 		};
 
 		let hosp_day = if dist::with_probability(hosp_chance, rng) {
-			Some(f64::floor(self.hosp_admit_prop * infection_end_day) as u32)
+			Some(f64::floor(self.hosp_admit_time_prop * (infection_end_day - self.non_infectious_period) + self.non_infectious_period) as u32)
 		} else {
 			None
 		};
 
 		let icu_day = if hosp_day.is_some() && dist::with_probability(self.icu_given_hosp_chance, rng) {
-			Some(f64::floor(self.hosp_admit_prop * infection_end_day) as u32)
+			Some(f64::floor(self.hosp_admit_time_prop * (infection_end_day - self.non_infectious_period)+ self.non_infectious_period) as u32)
 		} else {
 			None
 		};

@@ -20,6 +20,15 @@
 	"daily_trace_limit_std" : 3,
 	"seed" : 32,
 	"sim_days" : 20,
+	"hosp_admit_time_prop": 0.8,
+	"asymptomatic_track_mult": 0.5,
+	"notice_chance": 0.2,
+	"asymptomatic_notice_mult": 0.5,
+	"notice_time_prop": 0.4,
+	"track_from_notice_chance": 0.5,
+	"track_attempts": 3,
+	"track_chance": 0.8,
+	"hosp_duration": 10,
 	"disease_parameters" : [
 		"data/test/disease_parameters.csv"
 	],
