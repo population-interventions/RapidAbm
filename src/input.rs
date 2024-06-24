@@ -3,7 +3,7 @@ use std::collections::HashMap;
 use std::{self, error::Error, path::Path, path::PathBuf};
 
 use csv;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use serde_json;
 use structmap::FromMap;
 use structmap_derive::FromMap;
@@ -15,6 +15,20 @@ use protection::ProtectionParameters;
 use simulation;
 use util;
 use vaccine::VaccineWave;
+
+#[derive(Default, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct TrackConfig {
+	pub(crate) daily_trace_limit: f64,
+	pub(crate) daily_trace_limit_std: f64,
+	pub(crate) asymptomatic_track_mult: f64,
+	pub(crate) notice_chance: f64,
+	pub(crate) notice_time_prop: f64,
+	pub(crate) asymptomatic_notice_mult: f64,
+	pub(crate) track_chance: f64,
+	pub(crate) track_from_notice_chance: f64,
+	pub(crate) track_attempts: u32,
+}
 
 #[derive(Default, Debug, Deserialize, Clone)]
 pub struct PolicyParameters {
@@ -236,18 +250,9 @@ pub fn read_model_spec(model_name: String) -> Result<simulation::SimConfig, Box<
 		init_infections: serde_json::from_value(raw_config["init_infections"].clone()).unwrap(),
 		init_stage: serde_json::from_value(raw_config["init_stage"].clone()).unwrap(),
 		infectivity_mult: serde_json::from_value(raw_config["infectivity_mult"].clone()).unwrap(),
-		daily_trace_limit: serde_json::from_value(raw_config["daily_trace_limit"].clone()).unwrap(),
-		daily_trace_limit_std: serde_json::from_value(raw_config["daily_trace_limit_std"].clone()).unwrap(),
 		seed: serde_json::from_value(raw_config["seed"].clone()).unwrap(),
 		sim_days: serde_json::from_value(raw_config["sim_days"].clone()).unwrap(),
 		hosp_admit_time_prop: serde_json::from_value(raw_config["hosp_admit_time_prop"].clone()).unwrap(),
-		asymptomatic_track_mult: serde_json::from_value(raw_config["asymptomatic_track_mult"].clone()).unwrap(),
-		notice_chance: serde_json::from_value(raw_config["notice_chance"].clone()).unwrap(),
-		asymptomatic_notice_mult: serde_json::from_value(raw_config["asymptomatic_notice_mult"].clone()).unwrap(),
-		notice_time_prop: serde_json::from_value(raw_config["notice_time_prop"].clone()).unwrap(),
-		track_from_notice_chance: serde_json::from_value(raw_config["track_from_notice_chance"].clone()).unwrap(),
-		track_attempts: serde_json::from_value(raw_config["track_attempts"].clone()).unwrap(),
-		track_chance: serde_json::from_value(raw_config["track_chance"].clone()).unwrap(),
 		hosp_duration: serde_json::from_value(raw_config["hosp_duration"].clone()).unwrap(),
 		default_disease_id: value_to_u32_option(raw_config["disease_percentile"].clone()),
 		disease_files: disease_files,
@@ -263,6 +268,9 @@ pub fn read_model_spec(model_name: String) -> Result<simulation::SimConfig, Box<
 		workplace_matrix_file: value_to_path(raw_config["workplace_matrix_file"].clone())?,
 		output_file: value_to_path_option(raw_config["output_file"].clone()),
 		output_gif: serde_json::from_value(raw_config["output_gif"].clone()).unwrap(),
+
+		
+		track: serde_json::from_value::<TrackConfig>(raw_config["contact_tracing"].clone()).unwrap(),
 	};
 
 	//print!("{:?}\n", &config);

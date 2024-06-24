@@ -282,6 +282,16 @@ impl World {
 		}
 	}
 
+	pub fn get_random_point_in_radius(self: &mut Self, loc: &Location, max_distance: &f64) -> Location {
+		let draw = self.rng.gen::<f64>();
+		let distance = draw * draw * max_distance;
+		let angle = self.rng.gen::<f64>() * std::f64::consts::PI;
+		Location {
+			x: (loc.x + distance * angle.cos()).rem_euclid(f64::from(self.width)),
+			y: (loc.y + distance * angle.sin()).rem_euclid(f64::from(self.height)),
+		}
+	}
+
 	pub fn update_infection_caches(self: &mut Self, agent: &mut Agent) {
 		let mut add_infection = false;
 		let mut remove_infection = false;

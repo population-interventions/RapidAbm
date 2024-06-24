@@ -109,7 +109,7 @@ impl Agent {
 				if let Some(patch) = work_patch {
 					Ok(patch)
 				} else {
-					Ok(Patch::from(world.move_in_random_direction(
+					Ok(Patch::from(world.get_random_point_in_radius(
 						&Location::from(&home_patch),
 						&config.work_radius,
 					)))
