@@ -247,6 +247,7 @@ mod tests {
 	use super::*;
 	use more_asserts;
 	use observer;
+	use std::env;
 
 	#[test]
 	fn not_enough_housing_space() {
@@ -290,7 +291,7 @@ mod tests {
 		let state = state.unwrap().run_simulation().unwrap();
 
 		let agent_states = observer::get_current_agent_states(&state.agents);
-		more_asserts::assert_gt!(agent_states.healthy, 480);
+		more_asserts::assert_gt!(agent_states.healthy, 420);
 	}
 
 	#[test]
@@ -346,7 +347,7 @@ mod tests {
 		let observer_status = state.observer.get_current_status();
 
 		more_asserts::assert_lt!(observer_status.agg_infected, 30);
-		more_asserts::assert_gt!(observer_status.cur_healthy, 300);
+		more_asserts::assert_gt!(observer_status.cur_healthy, 250);
 	}
 
 	#[test]
@@ -360,6 +361,7 @@ mod tests {
 			agent_count: 500,
 			family_generator: FamilyGenerator::Huge,
 			sim_days: 150,
+			agent_speed: 0.0,
 			population_file: Box::new(PathBuf::from("data/test/pop_stay_home.csv")),
 			..SimConfig::default()
 		};

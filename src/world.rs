@@ -73,7 +73,7 @@ impl UsageTracker {
 	}
 }
 
-#[derive(Debug, PartialEq, Clone)]
+#[derive(Default, Debug, PartialEq, Clone)]
 pub struct LocationGrid {
 	world_width: u32,
 	world_height: u32,

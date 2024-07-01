@@ -16,7 +16,7 @@ use simulation;
 use util;
 use vaccine::VaccineWave;
 
-#[derive(Default, Debug, Serialize, Deserialize)]
+#[derive(Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct TrackConfig {
 	pub(crate) daily_trace_limit: f64,
@@ -28,6 +28,22 @@ pub struct TrackConfig {
 	pub(crate) track_chance: f64,
 	pub(crate) track_from_notice_chance: f64,
 	pub(crate) track_attempts: u32,
+}
+
+impl Default for TrackConfig {
+	fn default() -> Self {
+		TrackConfig {
+			daily_trace_limit: 50.0,
+			daily_trace_limit_std: 3.0,
+			asymptomatic_track_mult: 0.5,
+			notice_chance: 0.2,
+			asymptomatic_notice_mult: 0.5,
+			notice_time_prop: 0.4,
+			track_from_notice_chance: 0.5,
+			track_attempts: 3,
+			track_chance: 0.8,
+		}
+	}
 }
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -47,10 +63,10 @@ impl Default for WorldConfig {
 		WorldConfig {
 			world_width: 60,
 			world_height: 60,
-			gather_location_count: 0,
-			work_location_count: 0,
-			essential_location_count: 0,
-			school_location_count: 0,
+			gather_location_count: 5,
+			work_location_count: 5,
+			essential_location_count: 5,
+			school_location_count: 5,
 			work_radius: 15.0,
 		}
 	}
