@@ -30,6 +30,32 @@ pub struct TrackConfig {
 	pub(crate) track_attempts: u32,
 }
 
+#[derive(Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct WorldConfig {
+	pub(crate) world_width: u32,
+	pub(crate) world_height: u32,
+	pub(crate) gather_location_count: u32,
+	pub(crate) work_location_count: u32,
+	pub(crate) essential_location_count: u32,
+	pub(crate) school_location_count: u32,
+	pub(crate) work_radius: f64,
+}
+
+impl Default for WorldConfig {
+	fn default() -> Self {
+		WorldConfig {
+			world_width: 60,
+			world_height: 60,
+			gather_location_count: 0,
+			work_location_count: 0,
+			essential_location_count: 0,
+			school_location_count: 0,
+			work_radius: 15.0,
+		}
+	}
+}
+
 #[derive(Default, Debug, Deserialize, Clone)]
 pub struct PolicyParameters {
 	pub(crate) stage: u32,
@@ -86,28 +112,28 @@ pub struct DiseaseParameters {
 
 impl DiseaseParameters {
 	pub fn has_default(self: &Self) -> bool {
-		self.non_infectious_period == -100.0 ||
-		self.infectious_period == -100.0 ||
-		self.infectious_peak_prop == -100.0 ||
-		self.infectivity == -100.0 ||
-		self.asymptomatic_prop == -100.0 ||
-		self.asymptomatic_at_10 == -100.0 ||
-		self.asymptomatic_at_90 == -100.0 ||
-		self.asymptomatic_infectiousness == -100.0 ||
-		self.fatality_risk_at_10 == -100.0 ||
-		self.fatality_risk_at_90 == -100.0 ||
-		self.hosp_risk_at_10 == -100.0 ||
-		self.hosp_risk_at_90 == -100.0 ||
-		self.hosp_days == -100.0 ||
-		self.icu_hosp_risk == -100.0 ||
-		self.icu_days == -100.0 ||
-		self.incursion_day == -100.0 ||
-		self.replacement_chance == -100.0 ||
-		self.infectivity_escape == -100.0 ||
-		self.asymptomatic_escape == -100.0 ||
-		self.hosp_escape == -100.0 ||
-		self.fatality_escape == -100.0 ||
-		self.escape_factor == -100.0
+		self.non_infectious_period == -100.0
+			|| self.infectious_period == -100.0
+			|| self.infectious_peak_prop == -100.0
+			|| self.infectivity == -100.0
+			|| self.asymptomatic_prop == -100.0
+			|| self.asymptomatic_at_10 == -100.0
+			|| self.asymptomatic_at_90 == -100.0
+			|| self.asymptomatic_infectiousness == -100.0
+			|| self.fatality_risk_at_10 == -100.0
+			|| self.fatality_risk_at_90 == -100.0
+			|| self.hosp_risk_at_10 == -100.0
+			|| self.hosp_risk_at_90 == -100.0
+			|| self.hosp_days == -100.0
+			|| self.icu_hosp_risk == -100.0
+			|| self.icu_days == -100.0
+			|| self.incursion_day == -100.0
+			|| self.replacement_chance == -100.0
+			|| self.infectivity_escape == -100.0
+			|| self.asymptomatic_escape == -100.0
+			|| self.hosp_escape == -100.0
+			|| self.fatality_escape == -100.0
+			|| self.escape_factor == -100.0
 	}
 }
 
@@ -236,17 +262,9 @@ pub fn read_model_spec(model_name: String) -> Result<simulation::SimConfig, Box<
 	}
 
 	let config = simulation::SimConfig {
-		world_width: serde_json::from_value(raw_config["world_width"].clone()).unwrap(),
-		world_height: serde_json::from_value(raw_config["world_height"].clone()).unwrap(),
 		family_generator: serde_json::from_value(raw_config["family_generator"].clone()).unwrap(),
 		agent_count: serde_json::from_value(raw_config["agent_count"].clone()).unwrap(),
 		agent_speed: serde_json::from_value(raw_config["agent_speed"].clone()).unwrap(),
-		work_radius: serde_json::from_value(raw_config["work_radius"].clone()).unwrap(),
-		gather_location_count: serde_json::from_value(raw_config["gather_location_count"].clone()).unwrap(),
-		work_location_count: serde_json::from_value(raw_config["work_location_count"].clone()).unwrap(),
-		essential_location_count: serde_json::from_value(raw_config["essential_location_count"].clone())
-			.unwrap(),
-		school_location_count: serde_json::from_value(raw_config["school_location_count"].clone()).unwrap(),
 		init_infections: serde_json::from_value(raw_config["init_infections"].clone()).unwrap(),
 		init_stage: serde_json::from_value(raw_config["init_stage"].clone()).unwrap(),
 		infectivity_mult: serde_json::from_value(raw_config["infectivity_mult"].clone()).unwrap(),
@@ -269,8 +287,8 @@ pub fn read_model_spec(model_name: String) -> Result<simulation::SimConfig, Box<
 		output_file: value_to_path_option(raw_config["output_file"].clone()),
 		output_gif: serde_json::from_value(raw_config["output_gif"].clone()).unwrap(),
 
-		
 		track: serde_json::from_value::<TrackConfig>(raw_config["contact_tracing"].clone()).unwrap(),
+		world: serde_json::from_value::<WorldConfig>(raw_config["world_params"].clone()).unwrap(),
 	};
 
 	//print!("{:?}\n", &config);
@@ -454,9 +472,7 @@ pub fn read_protection_files(
 	Ok(prot_list)
 }
 
-pub fn read_vaccine_waves(
-	config: &simulation::SimConfig,
-) -> Result<Vec<VaccineWave>, Box<dyn Error>> {
+pub fn read_vaccine_waves(config: &simulation::SimConfig) -> Result<Vec<VaccineWave>, Box<dyn Error>> {
 	let rdr = csv::Reader::from_path(&*config.vaccine_schedule);
 	let mut wave_list: Vec<VaccineWave> = Vec::new();
 	for result in rdr?.deserialize() {

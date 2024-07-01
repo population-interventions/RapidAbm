@@ -26,17 +26,17 @@ pub struct ProtectionParameters {
 
 impl ProtectionParameters {
 	pub fn has_default(self: &Self) -> bool {
-		self.infectivity == -100.0 ||
-		self.infectivity_wane == -100.0 ||
-		self.disease == -100.0 ||
-		self.disease_wane == -100.0 ||
-		self.symptomatic == -100.0 ||
-		self.symptomatic_wane == -100.0 ||
-		self.hosp == -100.0 ||
-		self.hosp_wane == -100.0 ||
-		self.fatality == -100.0 ||
-		self.fatality_wane == -100.0 ||
-		self.escape_factor == -100.0
+		self.infectivity == -100.0
+			|| self.infectivity_wane == -100.0
+			|| self.disease == -100.0
+			|| self.disease_wane == -100.0
+			|| self.symptomatic == -100.0
+			|| self.symptomatic_wane == -100.0
+			|| self.hosp == -100.0
+			|| self.hosp_wane == -100.0
+			|| self.fatality == -100.0
+			|| self.fatality_wane == -100.0
+			|| self.escape_factor == -100.0
 	}
 }
 

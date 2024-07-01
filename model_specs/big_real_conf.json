@@ -1,14 +1,7 @@
 {
-	"world_width" : 2000,
-	"world_height" : 2000,
 	"family_generator" : "Normal",
 	"agent_count" : 5000000,
 	"agent_speed" : 1,
-	"work_radius" : 15.0,
-	"gather_location_count" : 40000,
-	"work_location_count" : 160000,
-	"essential_location_count" : 40000,
-	"school_location_count" : 40000,
 	"init_infections" : 50,
 	"init_stage" : 0,
 	"infectivity_mult" : 0.7,
@@ -22,6 +15,15 @@
 	"track_chance": 0.8,
 	"hosp_duration": 10,
 	
+	"world_params" : {
+		"world_width" : 2000,
+		"world_height" : 2000,
+		"work_radius" : 15.0,
+		"gather_location_count" : 40000,
+		"work_location_count" : 160000,
+		"essential_location_count" : 40000,
+		"school_location_count" : 40000
+	},
 	"contact_tracing" : {
 		"daily_trace_limit" : 50,
 		"daily_trace_limit_std" : 3,

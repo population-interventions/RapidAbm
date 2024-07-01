@@ -101,10 +101,12 @@ The model is configured by a specification file found in \path{model_specs}. The
 	\path{daily_trace_limit_std} & $\textbf{f64}$ & The standard deviation of traces per day, drawn each day around the mean. \\ \hline
 	\path{seed} & $\textbf{u64}$ & The random seed used in the model, for repeatability. \\ \hline
 	\path{sim_days} & $\textbf{u32}$ & The number of days to run the model. \\ \hline
+	
+	
 	\path{hosp_admit_time_prop} & $\textbf{f64}$ & People are admitted to hospital on $\lfloor \text{\path{hosp_admit_time_prop}} * \text{\path{infection duration}}\rfloor + \text{\path{non-infective period}}$. \\ \hline
-	\path{asymptomatic_track_mult} & $\textbf{f64}$ &  \\ \hline
-	\path{notice_chance} & $\textbf{f64}$ &  \\ \hline
-	\path{asymptomatic_notice_mult} & $\textbf{f64}$ &  \\ \hline
+	\path{asymptomatic_track_mult} & $\textbf{f64}$ & Multiplies the daily chance of being tracked for asymptomatic people. \\ \hline
+	\path{notice_chance} & $\textbf{f64}$ & The daily c. \\ \hline
+	\path{asymptomatic_notice_mult} & $\textbf{f64}$  & Multiplies the chance of self-noticing infection for asymptomatic people. \\ \hline
 	\path{notice_time_prop} & $\textbf{f64}$ &  \\ \hline
 	\path{track_from_notice_chance} & $\textbf{f64}$ &  \\ \hline
 	\path{track_attempts} & $\textbf{u32}$ &  \\ \hline

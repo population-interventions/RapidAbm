@@ -1,6 +1,6 @@
+use ahash::{AHasher, RandomState};
 use std::collections::{HashMap, HashSet};
 use std::{cell::RefCell, error::Error, rc::Rc};
-use ahash::{AHasher, RandomState};
 
 use agent::{Agent, WorkType};
 use error;
@@ -140,8 +140,12 @@ impl LocationGrid {
 		let cy = ((origin.y + self.period_y / 2) / self.period_y) as i32;
 		let ex = ((radius as u32) / self.period_x) as i32;
 		let ey = ((radius as u32) / self.period_y) as i32;
-		let rx = rng.gen_range((cx - ex)..(cx - ex + 1)).rem_euclid(self.size_x as i32) as u32;
-		let ry = rng.gen_range((cy - ey)..(cy - ey + 1)).rem_euclid(self.size_y as i32) as u32;
+		let rx = rng
+			.gen_range((cx - ex)..(cx - ex + 1))
+			.rem_euclid(self.size_x as i32) as u32;
+		let ry = rng
+			.gen_range((cy - ey)..(cy - ey + 1))
+			.rem_euclid(self.size_y as i32) as u32;
 		//print!("{:?}, {:?}\n", rx, ry);
 		Some(Patch {
 			x: rx * self.period_x + self.offset_x,
@@ -206,38 +210,38 @@ pub struct World {
 
 impl World {
 	pub fn init_world(config: &SimConfig, mut rng: StdRng) -> Result<World, Box<dyn Error>> {
-		let mut usage_tracker = UsageTracker::new(config.world_width, config.world_height);
+		let mut usage_tracker = UsageTracker::new(config.world.world_width, config.world.world_height);
 		let gather_locations = LocationGrid::new(
-			config.gather_location_count,
-			config.world_width,
-			config.world_height,
+			config.world.gather_location_count,
+			config.world.world_width,
+			config.world.world_height,
 			&mut usage_tracker,
 			&mut rng,
 		)?;
 		let workplaces = LocationGrid::new(
-			config.work_location_count,
-			config.world_width,
-			config.world_height,
+			config.world.work_location_count,
+			config.world.world_width,
+			config.world.world_height,
 			&mut usage_tracker,
 			&mut rng,
 		)?;
 		let essential_workplaces = LocationGrid::new(
-			config.essential_location_count,
-			config.world_width,
-			config.world_height,
+			config.world.essential_location_count,
+			config.world.world_width,
+			config.world.world_height,
 			&mut usage_tracker,
 			&mut rng,
 		)?;
 		let schools = LocationGrid::new(
-			config.school_location_count,
-			config.world_width,
-			config.world_height,
+			config.world.school_location_count,
+			config.world.world_width,
+			config.world.world_height,
 			&mut usage_tracker,
 			&mut rng,
 		)?;
 		let world = World {
-			width: config.world_width,
-			height: config.world_height,
+			width: config.world.world_width,
+			height: config.world.world_height,
 			rng: rng,
 			infected_cache: HashMap::default(),
 			infected_house_cache: HashMap::default(),
@@ -311,7 +315,10 @@ impl World {
 
 		if add_infection || remove_infection {
 			let patch = Patch::from(&agent.location);
-			let agents_at_loc = self.infected_cache.entry(patch.clone()).or_insert(HashSet::default());
+			let agents_at_loc = self
+				.infected_cache
+				.entry(patch.clone())
+				.or_insert(HashSet::default());
 			let agents_in_house = self
 				.infected_house_cache
 				.entry(agent.home_id)
@@ -376,7 +383,8 @@ impl World {
 	//}
 
 	pub fn get_nearby_gather_location(self: &mut Self, origin: &Patch, radius: f64) -> Option<Patch> {
-		self.gather_locations.get_random_nearby(&origin, radius, &mut self.rng)
+		self.gather_locations
+			.get_random_nearby(&origin, radius, &mut self.rng)
 	}
 
 	pub fn get_any_gather_location(self: &mut Self) -> Option<Patch> {

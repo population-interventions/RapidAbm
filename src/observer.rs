@@ -72,9 +72,7 @@ impl From<CurData> for DayData {
 
 impl DayData {
 	pub fn new() -> DayData {
-		DayData {
-			..DayData::default()
-		}
+		DayData { ..DayData::default() }
 	}
 
 	pub fn merge_with_cur_data(mut self: Self, cur: CurData) -> Self {

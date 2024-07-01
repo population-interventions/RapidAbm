@@ -24,18 +24,13 @@ pub enum FamilyGenerator {
 
 #[derive(Debug)]
 pub struct SimConfig {
-	pub(crate) world_width: u32,
-	pub(crate) world_height: u32,
-	pub(crate) gather_location_count: u32,
-	pub(crate) work_location_count: u32,
-	pub(crate) essential_location_count: u32,
-	pub(crate) school_location_count: u32,
+	pub(crate) world: input::WorldConfig,
+
 	pub(crate) family_generator: FamilyGenerator,
 	pub(crate) agent_count: u32,
 	pub(crate) init_infections: u32,
 	pub(crate) init_stage: u32,
 	pub(crate) agent_speed: f64,
-	pub(crate) work_radius: f64,
 	pub(crate) infectivity_mult: f64,
 	pub(crate) seed: u64,
 	pub(crate) sim_days: u32,
@@ -67,9 +62,7 @@ pub struct SimParameters {
 
 impl SimParameters {
 	pub fn has_default(self: &Self) -> bool {
-		self.isolation_effect == -100.0 ||
-		self.bad_mask_effect == -100.0 ||
-		self.good_mask_effect == -100.0
+		self.isolation_effect == -100.0 || self.bad_mask_effect == -100.0 || self.good_mask_effect == -100.0
 	}
 }
 
@@ -86,16 +79,9 @@ impl Default for SimParameters {
 impl Default for SimConfig {
 	fn default() -> Self {
 		SimConfig {
-			world_width: 60,
-			world_height: 60,
-			gather_location_count: 0,
-			work_location_count: 0,
-			essential_location_count: 0,
-			school_location_count: 0,
 			family_generator: FamilyGenerator::Normal,
 			agent_count: 50,
 			agent_speed: 1.5,
-			work_radius: 15.0,
 			init_infections: 1,
 			init_stage: 0,
 			infectivity_mult: 0.5,
@@ -103,6 +89,7 @@ impl Default for SimConfig {
 			sim_days: 30,
 			hosp_admit_time_prop: 0.8,
 			hosp_duration: 10,
+			world: input::WorldConfig::default(),
 			track: input::TrackConfig::default(),
 			default_disease_id: Some(0),
 			disease_files: vec![Box::new(PathBuf::from("data/test/disease_parameters.csv"))],
@@ -264,8 +251,11 @@ mod tests {
 	#[test]
 	fn not_enough_housing_space() {
 		let test_conf = SimConfig {
-			world_width: 3,
-			world_height: 3,
+			world: input::WorldConfig {
+				world_width: 3,
+				world_height: 3,
+				..input::WorldConfig::default()
+			},
 			agent_count: 2000,
 			..SimConfig::default()
 		};
@@ -286,8 +276,11 @@ mod tests {
 	#[test]
 	fn everyone_stays_home() {
 		let test_conf = SimConfig {
-			world_width: 20,
-			world_height: 20,
+			world: input::WorldConfig {
+				world_width: 20,
+				world_height: 20,
+				..input::WorldConfig::default()
+			},
 			agent_count: 500,
 			sim_days: 150,
 			population_file: Box::new(PathBuf::from("data/test/pop_stay_home.csv")),
@@ -303,14 +296,17 @@ mod tests {
 	#[test]
 	fn infect_everyone() {
 		let test_conf = SimConfig {
-			world_width: 18,
-			world_height: 18,
+			world: input::WorldConfig {
+				world_width: 18,
+				world_height: 18,
+				work_radius: 100.0,
+				gather_location_count: 10,
+				work_location_count: 10,
+				essential_location_count: 10,
+				school_location_count: 10,
+				..input::WorldConfig::default()
+			},
 			agent_count: 500,
-			work_radius: 100.0,
-			gather_location_count: 10,
-			work_location_count: 10,
-			essential_location_count: 10,
-			school_location_count: 10,
 			init_infections: 10,
 			sim_days: 150,
 			population_file: Box::new(PathBuf::from("data/test/pop.csv")),
@@ -328,14 +324,17 @@ mod tests {
 	#[test]
 	fn vaccinate_everyone() {
 		let test_conf = SimConfig {
-			world_width: 18,
-			world_height: 18,
+			world: input::WorldConfig {
+				world_width: 18,
+				world_height: 18,
+				work_radius: 100.0,
+				gather_location_count: 10,
+				work_location_count: 10,
+				essential_location_count: 10,
+				school_location_count: 10,
+				..input::WorldConfig::default()
+			},
 			agent_count: 500,
-			work_radius: 100.0,
-			gather_location_count: 10,
-			work_location_count: 10,
-			essential_location_count: 10,
-			school_location_count: 10,
 			init_infections: 10,
 			sim_days: 150,
 			population_file: Box::new(PathBuf::from("data/test/pop.csv")),
@@ -353,8 +352,11 @@ mod tests {
 	#[test]
 	fn infect_half_huge_house() {
 		let test_conf = SimConfig {
-			world_width: 200,
-			world_height: 200,
+			world: input::WorldConfig {
+				world_width: 200,
+				world_height: 200,
+				..input::WorldConfig::default()
+			},
 			agent_count: 500,
 			family_generator: FamilyGenerator::Huge,
 			sim_days: 150,

@@ -105,13 +105,13 @@ impl Agent {
 			}),
 			other => {
 				let workplace_type = dist::pick_random_option(workplace_options.get(other).unwrap(), rng)?;
-				let work_patch = world.get_workplace(&workplace_type, &home_patch, config.work_radius);
+				let work_patch = world.get_workplace(&workplace_type, &home_patch, config.world.work_radius);
 				if let Some(patch) = work_patch {
 					Ok(patch)
 				} else {
 					Ok(Patch::from(world.get_random_point_in_radius(
 						&Location::from(&home_patch),
-						&config.work_radius,
+						&config.world.work_radius,
 					)))
 				}
 			}
@@ -146,7 +146,14 @@ impl Agent {
 		};
 		if let Some(disease_id) = prev_infection_id {
 			if let Some(disease_day) = prev_infection_day {
-				agent.init_with_prev_infection(world, fake_observer, infection_selector, disease_id, disease_day, rng);
+				agent.init_with_prev_infection(
+					world,
+					fake_observer,
+					infection_selector,
+					disease_id,
+					disease_day,
+					rng,
+				);
 			}
 		}
 		Ok(agent)

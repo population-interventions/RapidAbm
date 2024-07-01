@@ -159,7 +159,9 @@ impl Policy {
 				InfectStatus::Tracked => self.current_stage.track_isolate,
 				_ => 0.0,
 			};
-			if agent.isolate_prop < isolate_prop && dist::with_probability(self.current_stage.iso_chance, &mut self.rng){
+			if agent.isolate_prop < isolate_prop
+				&& dist::with_probability(self.current_stage.iso_chance, &mut self.rng)
+			{
 				return (self.current_stage.isolate_effect, true);
 			}
 		}

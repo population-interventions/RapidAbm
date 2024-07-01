@@ -197,24 +197,29 @@ impl InfectionType {
 
 		if let Some(prev_infection) = &reciever.previous_infection {
 			infectivity_mult = infectivity_mult
-				* (1.0 - prev_infection
-					.post_immunity
-					.get_infectivity_reduction(day, self.escape_factor));
+				* (1.0
+					- prev_infection
+						.post_immunity
+						.get_infectivity_reduction(day, self.escape_factor));
 			symptomatic_chance = symptomatic_chance
-				* (1.0 - prev_infection
-					.post_immunity
-					.get_symptomatic_resistance(day, self.escape_factor));
+				* (1.0
+					- prev_infection
+						.post_immunity
+						.get_symptomatic_resistance(day, self.escape_factor));
 			hosp_chance = hosp_chance
-				* (1.0 - prev_infection
-					.post_immunity
-					.get_hosp_resistance(day, self.escape_factor));
+				* (1.0
+					- prev_infection
+						.post_immunity
+						.get_hosp_resistance(day, self.escape_factor));
 			fatal_chance = fatal_chance
-				* (1.0 - prev_infection
-					.post_immunity
-					.get_fatality_resistance(day, self.escape_factor));
+				* (1.0
+					- prev_infection
+						.post_immunity
+						.get_fatality_resistance(day, self.escape_factor));
 		}
 		if let Some(vaccine) = &reciever.vaccination {
-			infectivity_mult = infectivity_mult * (1.0 - vaccine.get_infectivity_reduction(day, self.escape_factor));
+			infectivity_mult =
+				infectivity_mult * (1.0 - vaccine.get_infectivity_reduction(day, self.escape_factor));
 			symptomatic_chance =
 				symptomatic_chance * (1.0 - vaccine.get_symptomatic_resistance(day, self.escape_factor));
 			hosp_chance = hosp_chance * (1.0 - vaccine.get_hosp_resistance(day, self.escape_factor));
@@ -234,7 +239,8 @@ impl InfectionType {
 		// by sqrt(infectivity_mult) and the height by sqrt(infectivity_mult).
 		let duration_and_peak_mult = f64::sqrt(infectivity_mult);
 		let mut peak_strength = self.peak_strength * duration_and_peak_mult;
-		let peak_day = self.non_infectious_period + self.infectious_period * self.infectious_peak_prop * duration_and_peak_mult;
+		let peak_day = self.non_infectious_period
+			+ self.infectious_period * self.infectious_peak_prop * duration_and_peak_mult;
 		let infection_end_day = self.non_infectious_period + self.infectious_period * duration_and_peak_mult;
 
 		// Asymptomatic infection only reduces peak infectivity, not duration.
@@ -246,19 +252,28 @@ impl InfectionType {
 
 		let notice_tracks = dist::with_probability(self.track_from_notice_chance, rng);
 		let notice_day = if dist::with_probability(notice_chance, rng) {
-			Some(f64::floor(self.notice_time_prop * (infection_end_day - self.non_infectious_period)+ self.non_infectious_period) as u32)
+			Some(f64::floor(
+				self.notice_time_prop * (infection_end_day - self.non_infectious_period)
+					+ self.non_infectious_period,
+			) as u32)
 		} else {
 			None
 		};
 
 		let hosp_day = if dist::with_probability(hosp_chance, rng) {
-			Some(f64::floor(self.hosp_admit_time_prop * (infection_end_day - self.non_infectious_period) + self.non_infectious_period) as u32)
+			Some(f64::floor(
+				self.hosp_admit_time_prop * (infection_end_day - self.non_infectious_period)
+					+ self.non_infectious_period,
+			) as u32)
 		} else {
 			None
 		};
 
 		let icu_day = if hosp_day.is_some() && dist::with_probability(self.icu_given_hosp_chance, rng) {
-			Some(f64::floor(self.hosp_admit_time_prop * (infection_end_day - self.non_infectious_period)+ self.non_infectious_period) as u32)
+			Some(f64::floor(
+				self.hosp_admit_time_prop * (infection_end_day - self.non_infectious_period)
+					+ self.non_infectious_period,
+			) as u32)
 		} else {
 			None
 		};
