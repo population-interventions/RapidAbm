@@ -94,6 +94,22 @@ impl Default for AgentConfig {
 	}
 }
 
+#[derive(Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct VaccineConfig {
+	pub(crate) vaccine_schedule: Box<PathBuf>,
+	pub(crate) vaccine_prot: Vec<Box<PathBuf>>,
+}
+
+impl Default for VaccineConfig {
+	fn default() -> Self {
+		VaccineConfig {
+			vaccine_schedule: Box::new(PathBuf::from("data/test/vaccine_schedule.csv")),
+			vaccine_prot: vec![Box::new(PathBuf::from("data/test/base_vaccine.csv"))],
+		}
+	}
+}
+
 #[derive(Default, Debug, Deserialize, Clone)]
 pub struct PolicyParameters {
 	pub(crate) stage: u32,
@@ -294,10 +310,6 @@ pub fn read_model_spec(model_name: String) -> Result<simulation::SimConfig, Box<
 	for value in serde_json::from_value::<Vec<String>>(raw_config["post_disease_prot"].clone())?.iter() {
 		post_disease_prot.push(Box::new(PathBuf::from(value)));
 	}
-	let mut vaccine_prot = Vec::new();
-	for value in serde_json::from_value::<Vec<String>>(raw_config["vaccine_prot"].clone())?.iter() {
-		vaccine_prot.push(Box::new(PathBuf::from(value)));
-	}
 
 	let config = simulation::SimConfig {
 		init_stage: serde_json::from_value(raw_config["init_stage"].clone()).unwrap(),
@@ -309,11 +321,9 @@ pub fn read_model_spec(model_name: String) -> Result<simulation::SimConfig, Box<
 		default_disease_id: value_to_u32_option(raw_config["disease_percentile"].clone()),
 		disease_files: disease_files,
 		post_disease_prot: post_disease_prot,
-		vaccine_prot: vaccine_prot,
 		disease_percentile: value_to_number_option(raw_config["disease_percentile"].clone()),
 		vaccine_percentile: value_to_number_option(raw_config["vaccine_percentile"].clone()),
 		param_percentile: value_to_number_option(raw_config["param_percentile"].clone()),
-		vaccine_schedule: value_to_path(raw_config["vaccine_schedule"].clone())?,
 		parameter_file: value_to_path(raw_config["parameter_file"].clone())?,
 		policy_file: value_to_path(raw_config["policy_file"].clone())?,
 		workplace_matrix_file: value_to_path(raw_config["workplace_matrix_file"].clone())?,
@@ -323,6 +333,7 @@ pub fn read_model_spec(model_name: String) -> Result<simulation::SimConfig, Box<
 		track: serde_json::from_value::<TrackConfig>(raw_config["contact_tracing"].clone()).unwrap(),
 		world: serde_json::from_value::<WorldConfig>(raw_config["world_params"].clone()).unwrap(),
 		agent: serde_json::from_value::<AgentConfig>(raw_config["agent_params"].clone()).unwrap(),
+		vaccine: serde_json::from_value::<VaccineConfig>(raw_config["vaccine_params"].clone()).unwrap(),
 	};
 
 	//print!("{:?}\n", &config);
@@ -507,7 +518,7 @@ pub fn read_protection_files(
 }
 
 pub fn read_vaccine_waves(config: &simulation::SimConfig) -> Result<Vec<VaccineWave>, Box<dyn Error>> {
-	let rdr = csv::Reader::from_path(&*config.vaccine_schedule);
+	let rdr = csv::Reader::from_path(&*config.vaccine.vaccine_schedule);
 	let mut wave_list: Vec<VaccineWave> = Vec::new();
 	for result in rdr?.deserialize() {
 		let record: VaccineWave = result?;

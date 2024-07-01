@@ -16,6 +16,12 @@
 		"init_infections" : 50,
 		"population_file" : "data/test/pop.csv"
 	},
+	"vaccine_params" : {
+	"vaccine_schedule" : "data/test/vaccine_schedule.csv",
+		"vaccine_prot" : [
+			"data/test/base_vaccine.csv"
+		]
+	},
 	"world_params" : {
 		"world_width" : 2000,
 		"world_height" : 2000,
@@ -42,10 +48,6 @@
 	"post_disease_prot" : [
 		"data/test/post_infection_immunity.csv"
 	],
-	"vaccine_prot" : [
-		"data/test/base_vaccine.csv"
-	],
-	"vaccine_schedule" : "data/test/vaccine_schedule.csv",
 	"policy_file" : "data/test/policy.csv",
 	"parameter_file" : "data/test/sim_parameters.csv",
 	"workplace_matrix_file" : "data/test/workplace_matrix.csv",
