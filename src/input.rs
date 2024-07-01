@@ -72,6 +72,28 @@ impl Default for WorldConfig {
 	}
 }
 
+#[derive(Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AgentConfig {
+	pub(crate) family_generator: simulation::FamilyGenerator,
+	pub(crate) agent_count: u32,
+	pub(crate) init_infections: u32,
+	pub(crate) agent_speed: f64,
+	pub(crate) population_file: Box<PathBuf>,
+}
+
+impl Default for AgentConfig {
+	fn default() -> Self {
+		AgentConfig {
+			family_generator: simulation::FamilyGenerator::Normal,
+			agent_count: 50,
+			init_infections: 1,
+			agent_speed: 1.5,
+			population_file: Box::new(PathBuf::from("data/test/pop.csv")),
+		}
+	}
+}
+
 #[derive(Default, Debug, Deserialize, Clone)]
 pub struct PolicyParameters {
 	pub(crate) stage: u32,
@@ -278,10 +300,6 @@ pub fn read_model_spec(model_name: String) -> Result<simulation::SimConfig, Box<
 	}
 
 	let config = simulation::SimConfig {
-		family_generator: serde_json::from_value(raw_config["family_generator"].clone()).unwrap(),
-		agent_count: serde_json::from_value(raw_config["agent_count"].clone()).unwrap(),
-		agent_speed: serde_json::from_value(raw_config["agent_speed"].clone()).unwrap(),
-		init_infections: serde_json::from_value(raw_config["init_infections"].clone()).unwrap(),
 		init_stage: serde_json::from_value(raw_config["init_stage"].clone()).unwrap(),
 		infectivity_mult: serde_json::from_value(raw_config["infectivity_mult"].clone()).unwrap(),
 		seed: serde_json::from_value(raw_config["seed"].clone()).unwrap(),
@@ -296,7 +314,6 @@ pub fn read_model_spec(model_name: String) -> Result<simulation::SimConfig, Box<
 		vaccine_percentile: value_to_number_option(raw_config["vaccine_percentile"].clone()),
 		param_percentile: value_to_number_option(raw_config["param_percentile"].clone()),
 		vaccine_schedule: value_to_path(raw_config["vaccine_schedule"].clone())?,
-		population_file: value_to_path(raw_config["population_file"].clone())?,
 		parameter_file: value_to_path(raw_config["parameter_file"].clone())?,
 		policy_file: value_to_path(raw_config["policy_file"].clone())?,
 		workplace_matrix_file: value_to_path(raw_config["workplace_matrix_file"].clone())?,
@@ -305,6 +322,7 @@ pub fn read_model_spec(model_name: String) -> Result<simulation::SimConfig, Box<
 
 		track: serde_json::from_value::<TrackConfig>(raw_config["contact_tracing"].clone()).unwrap(),
 		world: serde_json::from_value::<WorldConfig>(raw_config["world_params"].clone()).unwrap(),
+		agent: serde_json::from_value::<AgentConfig>(raw_config["agent_params"].clone()).unwrap(),
 	};
 
 	//print!("{:?}\n", &config);

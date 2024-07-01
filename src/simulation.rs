@@ -1,5 +1,5 @@
 use rand::{rngs::StdRng, seq::SliceRandom, RngCore, SeedableRng};
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use std::{cell::RefCell, default::Default, error::Error, path::PathBuf, rc::Rc};
 use structmap::FromMap;
 use structmap_derive::FromMap;
@@ -16,7 +16,7 @@ use world::World;
 use dist;
 use input;
 
-#[derive(PartialEq, Debug, Clone, Deserialize)]
+#[derive(PartialEq, Debug, Clone, Serialize, Deserialize)]
 pub enum FamilyGenerator {
 	Normal,
 	Huge,
@@ -25,17 +25,14 @@ pub enum FamilyGenerator {
 #[derive(Debug)]
 pub struct SimConfig {
 	pub(crate) world: input::WorldConfig,
+	pub(crate) track: input::TrackConfig,
+	pub(crate) agent: input::AgentConfig,
 
-	pub(crate) family_generator: FamilyGenerator,
-	pub(crate) agent_count: u32,
-	pub(crate) init_infections: u32,
 	pub(crate) init_stage: u32,
-	pub(crate) agent_speed: f64,
 	pub(crate) infectivity_mult: f64,
 	pub(crate) seed: u64,
 	pub(crate) sim_days: u32,
 	pub(crate) hosp_admit_time_prop: f64,
-	pub(crate) track: input::TrackConfig,
 	pub(crate) hosp_duration: u32,
 	pub(crate) default_disease_id: Option<u32>,
 	pub(crate) disease_files: Vec<Box<PathBuf>>,
@@ -44,7 +41,6 @@ pub struct SimConfig {
 	pub(crate) vaccine_prot: Vec<Box<PathBuf>>,
 	pub(crate) vaccine_percentile: Option<f64>,
 	pub(crate) vaccine_schedule: Box<PathBuf>,
-	pub(crate) population_file: Box<PathBuf>,
 	pub(crate) parameter_file: Box<PathBuf>,
 	pub(crate) param_percentile: Option<f64>,
 	pub(crate) policy_file: Box<PathBuf>,
@@ -79,18 +75,15 @@ impl Default for SimParameters {
 impl Default for SimConfig {
 	fn default() -> Self {
 		SimConfig {
-			family_generator: FamilyGenerator::Normal,
-			agent_count: 50,
-			agent_speed: 1.5,
-			init_infections: 1,
+			world: input::WorldConfig::default(),
+			track: input::TrackConfig::default(),
+			agent: input::AgentConfig::default(),
 			init_stage: 0,
 			infectivity_mult: 0.5,
 			seed: 32,
 			sim_days: 30,
 			hosp_admit_time_prop: 0.8,
 			hosp_duration: 10,
-			world: input::WorldConfig::default(),
-			track: input::TrackConfig::default(),
 			default_disease_id: Some(0),
 			disease_files: vec![Box::new(PathBuf::from("data/test/disease_parameters.csv"))],
 			post_disease_prot: vec![Box::new(PathBuf::from("data/test/post_infection_immunity.csv"))],
@@ -98,7 +91,6 @@ impl Default for SimConfig {
 			vaccine_prot: vec![Box::new(PathBuf::from("data/test/base_vaccine.csv"))],
 			vaccine_percentile: None,
 			vaccine_schedule: Box::new(PathBuf::from("data/test/vaccine_schedule.csv")),
-			population_file: Box::new(PathBuf::from("data/test/pop.csv")),
 			parameter_file: Box::new(PathBuf::from("data/test/sim_parameters.csv")),
 			param_percentile: None,
 			policy_file: Box::new(PathBuf::from("data/test/policy.csv")),
@@ -144,7 +136,7 @@ impl Simulation {
 			&mut world.borrow_mut(),
 			&mut vaccine_schedule,
 			&mut infection_selector,
-			match config.family_generator {
+			match config.agent.family_generator {
 				FamilyGenerator::Normal => &Family::get_random_family,
 				FamilyGenerator::Huge => &Family::get_huge_family,
 			},
@@ -257,7 +249,10 @@ mod tests {
 				world_height: 3,
 				..input::WorldConfig::default()
 			},
-			agent_count: 2000,
+			agent: input::AgentConfig {
+				agent_count: 2000,
+				..input::AgentConfig::default()
+			},
 			..SimConfig::default()
 		};
 		let state = Simulation::init_simulation(test_conf);
@@ -282,9 +277,12 @@ mod tests {
 				world_height: 20,
 				..input::WorldConfig::default()
 			},
-			agent_count: 500,
+			agent: input::AgentConfig {
+				agent_count: 500,
+				population_file: Box::new(PathBuf::from("data/test/pop_stay_home.csv")),
+				..input::AgentConfig::default()
+			},
 			sim_days: 150,
-			population_file: Box::new(PathBuf::from("data/test/pop_stay_home.csv")),
 			..SimConfig::default()
 		};
 		let state = Simulation::init_simulation(test_conf);
@@ -307,10 +305,12 @@ mod tests {
 				school_location_count: 10,
 				..input::WorldConfig::default()
 			},
-			agent_count: 500,
-			init_infections: 10,
+			agent: input::AgentConfig {
+				init_infections: 10,
+				agent_count: 500,
+				..input::AgentConfig::default()
+			},
 			sim_days: 150,
-			population_file: Box::new(PathBuf::from("data/test/pop.csv")),
 			infectivity_mult: 3.0,
 			..SimConfig::default()
 		};
@@ -335,10 +335,12 @@ mod tests {
 				school_location_count: 10,
 				..input::WorldConfig::default()
 			},
-			agent_count: 500,
-			init_infections: 10,
+			agent: input::AgentConfig {
+				init_infections: 10,
+				agent_count: 500,
+				..input::AgentConfig::default()
+			},
 			sim_days: 150,
-			population_file: Box::new(PathBuf::from("data/test/pop.csv")),
 			infectivity_mult: 3.0,
 			..SimConfig::default()
 		};
@@ -358,11 +360,14 @@ mod tests {
 				world_height: 200,
 				..input::WorldConfig::default()
 			},
-			agent_count: 500,
-			family_generator: FamilyGenerator::Huge,
+			agent: input::AgentConfig {
+				agent_count: 500,
+				family_generator: FamilyGenerator::Huge,
+				agent_speed: 0.0,
+				population_file: Box::new(PathBuf::from("data/test/pop_stay_home.csv")),
+				..input::AgentConfig::default()
+			},
 			sim_days: 150,
-			agent_speed: 0.0,
-			population_file: Box::new(PathBuf::from("data/test/pop_stay_home.csv")),
 			..SimConfig::default()
 		};
 		let state = Simulation::init_simulation(test_conf);

@@ -123,7 +123,7 @@ impl Agent {
 			agent_id: agent_id,
 			person_type: person_type.clone(),
 			location: loc,
-			speed: config.agent_speed * age_cohort.speed_mult,
+			speed: config.agent.agent_speed * age_cohort.speed_mult,
 			susceptibility: age_cohort.susceptibility,
 			avoid_modifier: age_cohort.avoid_modifier,
 			infection: None,
@@ -205,21 +205,21 @@ impl Agent {
 		get_random_family: &dyn Fn(&HomeType, &mut StdRng) -> Result<family::Family, Box<dyn Error>>,
 		rng: &mut StdRng,
 	) -> Result<(Vec<Rc<RefCell<Agent>>>, Vec<Rc<RefCell<Agent>>>), Box<dyn Error>> {
-		let population_structure = input::get_population_structure(&config.population_file)?;
+		let population_structure = input::get_population_structure(&config.agent.population_file)?;
 		let worker_type_options = Self::generate_worker_type_options(&population_structure);
 
 		let workplace_matrix = input::get_workplace_matrix(&config.workplace_matrix_file)?;
 		let workplace_options = Self::generate_workerplace_options(&workplace_matrix);
 		let mut fake_observer = Observer::new_fake();
 
-		let mut agents: Vec<Rc<RefCell<Agent>>> = Vec::with_capacity(config.agent_count as usize);
+		let mut agents: Vec<Rc<RefCell<Agent>>> = Vec::with_capacity(config.agent.agent_count as usize);
 		let mut agent_index: u32 = 0;
 		let mut home_index: u32 = 0;
-		while agent_index < config.agent_count {
+		while agent_index < config.agent.agent_count {
 			let family = get_random_family(&HomeType::Basic, rng)?;
 			let home_patch: Patch = world.sample_and_use_unused_patch()?;
 			for person in family.members.iter() {
-				if agent_index < config.agent_count {
+				if agent_index < config.agent.agent_count {
 					let agent = Rc::new(RefCell::new(Agent::init_agent(
 						world,
 						config,
@@ -248,7 +248,7 @@ impl Agent {
 
 		let agents_ordered: Vec<Rc<RefCell<Agent>>> = agents.clone();
 		agents.shuffle(rng);
-		let mut infections_remaining = config.init_infections;
+		let mut infections_remaining = config.agent.init_infections;
 		if infections_remaining > 0 {
 			for agent in agents.iter() {
 				let mut agent_borrow = agent.borrow_mut();
