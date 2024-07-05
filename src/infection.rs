@@ -78,8 +78,11 @@ pub struct InfectionSelector {
 impl InfectionSelector {
 	pub fn new(config: &SimConfig, mut rng: StdRng) -> Result<InfectionSelector, Box<dyn Error>> {
 		let parameters = input::read_disease_files_table(&config, &mut rng)?;
-		let protection_parameters =
-			input::read_protection_files(&config.post_disease_prot, &config.disease_percentile, &mut rng)?;
+		let protection_parameters = input::read_protection_files(
+			&config.disease.post_disease_prot,
+			&config.disease_percentile,
+			&mut rng,
+		)?;
 		let mut disease_list = Vec::new();
 		for (id, parameter) in parameters.iter().enumerate() {
 			disease_list.push(InfectionType::new(
@@ -144,8 +147,8 @@ impl InfectionType {
 			non_infectious_period: parameters.non_infectious_period,
 			infectious_period: parameters.infectious_period,
 			infectious_peak_prop: parameters.infectious_peak_prop,
-			peak_strength: config.infectivity_mult * parameters.infectivity,
-			hosp_admit_time_prop: config.hosp_admit_time_prop,
+			peak_strength: config.disease.infectivity_mult * parameters.infectivity,
+			hosp_admit_time_prop: config.disease.hosp_admit_time_prop,
 			asymptomatic_track_mult: config.track.asymptomatic_track_mult,
 			notice_chance: config.track.notice_chance,
 			asymptomatic_notice_mult: config.track.asymptomatic_notice_mult,
@@ -153,7 +156,7 @@ impl InfectionType {
 			track_from_notice_chance: config.track.track_from_notice_chance,
 			track_attempts: config.track.track_attempts,
 			track_chance: config.track.track_chance,
-			hosp_duration: config.hosp_duration,
+			hosp_duration: config.disease.hosp_duration,
 			post_immunity_params: protection_params.clone(),
 			asymptomatic_chance: util::generate_outcome_age_cache(
 				parameters.asymptomatic_prop,

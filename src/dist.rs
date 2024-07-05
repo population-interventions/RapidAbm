@@ -1,6 +1,6 @@
 use rand::{rngs::StdRng, Rng, SeedableRng};
 use rand_distr::{Beta, Distribution, Normal};
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use std::{error::Error, fmt};
 
 use family;
@@ -11,7 +11,7 @@ pub struct UncertaintySpecifiationError {
 	pub details: String,
 }
 
-#[derive(PartialEq, Deserialize, Debug, std::cmp::Eq, Hash, Clone)]
+#[derive(PartialEq, Serialize, Deserialize, Debug, std::cmp::Eq, Hash, Clone)]
 pub enum DistType {
 	Beta,
 	Uniform,
@@ -86,16 +86,18 @@ pub fn draw_sex(male_chance: f64, rng: &mut StdRng) -> family::Sex {
 pub fn draw_normal_integer(
 	mean: f64,
 	std: f64,
-	lower: i32,
-	upper: i32,
+	lower: f64,
+	upper: f64,
 	rng: &mut StdRng,
 ) -> Result<i32, Box<dyn Error>> {
-	let normal = Normal::new(mean + 0.5, std)?;
-	let mut result = normal.sample(rng).floor() as i32;
+	let normal = Normal::new(mean, std)?;
+	let lower: f64 = lower - 0.5;
+	let upper: f64 = upper - 0.5;
+	let mut result = normal.sample(rng);
 	while result < lower || result >= upper {
-		result = normal.sample(rng).floor() as i32;
+		result = normal.sample(rng);
 	}
-	Ok(result)
+	Ok((result + 0.5).floor() as i32)
 }
 
 pub fn draw_normal(

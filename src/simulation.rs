@@ -28,22 +28,16 @@ pub struct SimConfig {
 	pub(crate) track: input::TrackConfig,
 	pub(crate) agent: input::AgentConfig,
 	pub(crate) vaccine: input::VaccineConfig,
+	pub(crate) disease: input::DiseaseConfig,
 
 	pub(crate) init_stage: u32,
-	pub(crate) infectivity_mult: f64,
 	pub(crate) seed: u64,
 	pub(crate) sim_days: u32,
-	pub(crate) hosp_admit_time_prop: f64,
-	pub(crate) hosp_duration: u32,
-	pub(crate) default_disease_id: Option<u32>,
-	pub(crate) disease_files: Vec<Box<PathBuf>>,
-	pub(crate) post_disease_prot: Vec<Box<PathBuf>>,
 	pub(crate) disease_percentile: Option<f64>,
 	pub(crate) vaccine_percentile: Option<f64>,
 	pub(crate) parameter_file: Box<PathBuf>,
 	pub(crate) param_percentile: Option<f64>,
 	pub(crate) policy_file: Box<PathBuf>,
-	pub(crate) workplace_matrix_file: Box<PathBuf>,
 	pub(crate) output_file: Option<Box<PathBuf>>,
 	pub(crate) output_gif: bool,
 }
@@ -78,21 +72,15 @@ impl Default for SimConfig {
 			track: input::TrackConfig::default(),
 			agent: input::AgentConfig::default(),
 			vaccine: input::VaccineConfig::default(),
+			disease: input::DiseaseConfig::default(),
 			init_stage: 0,
-			infectivity_mult: 0.5,
 			seed: 32,
 			sim_days: 30,
-			hosp_admit_time_prop: 0.8,
-			hosp_duration: 10,
-			default_disease_id: Some(0),
-			disease_files: vec![Box::new(PathBuf::from("data/test/disease_parameters.csv"))],
-			post_disease_prot: vec![Box::new(PathBuf::from("data/test/post_infection_immunity.csv"))],
 			disease_percentile: None,
 			vaccine_percentile: None,
 			parameter_file: Box::new(PathBuf::from("data/test/sim_parameters.csv")),
 			param_percentile: None,
 			policy_file: Box::new(PathBuf::from("data/test/policy.csv")),
-			workplace_matrix_file: Box::new(PathBuf::from("data/test/workplace_matrix.csv")),
 			output_file: None,
 			output_gif: false,
 		}
@@ -135,7 +123,7 @@ impl Simulation {
 			&mut vaccine_schedule,
 			&mut infection_selector,
 			match config.agent.family_generator {
-				FamilyGenerator::Normal => &Family::get_random_family,
+				FamilyGenerator::Normal => &Family::generate_basic_family,
 				FamilyGenerator::Huge => &Family::get_huge_family,
 			},
 			&mut master_rng,
@@ -176,8 +164,8 @@ impl Simulation {
 		let mut traces_remaining = dist::draw_normal_integer(
 			self.config.track.daily_trace_limit * self.policy.get_trace_mult(),
 			self.config.track.daily_trace_limit_std * self.policy.get_trace_mult(),
-			0,
-			(self.config.track.daily_trace_limit * self.policy.get_trace_mult() * 2.0) as i32,
+			0.0,
+			(self.config.track.daily_trace_limit * self.policy.get_trace_mult() * 2.0),
 			&mut self.rng,
 		)? as u32;
 
@@ -296,7 +284,6 @@ mod tests {
 			world: input::WorldConfig {
 				world_width: 18,
 				world_height: 18,
-				work_radius: 100.0,
 				gather_location_count: 10,
 				work_location_count: 10,
 				essential_location_count: 10,
@@ -306,10 +293,14 @@ mod tests {
 			agent: input::AgentConfig {
 				init_infections: 10,
 				agent_count: 500,
+				work_radius: 100.0,
 				..input::AgentConfig::default()
 			},
+			disease: input::DiseaseConfig {
+				infectivity_mult: 3.0,
+				..input::DiseaseConfig::default()
+			},
 			sim_days: 150,
-			infectivity_mult: 3.0,
 			..SimConfig::default()
 		};
 		let state = Simulation::init_simulation(test_conf);
@@ -326,7 +317,6 @@ mod tests {
 			world: input::WorldConfig {
 				world_width: 18,
 				world_height: 18,
-				work_radius: 100.0,
 				gather_location_count: 10,
 				work_location_count: 10,
 				essential_location_count: 10,
@@ -336,10 +326,14 @@ mod tests {
 			agent: input::AgentConfig {
 				init_infections: 10,
 				agent_count: 500,
+				work_radius: 100.0,
 				..input::AgentConfig::default()
 			},
+			disease: input::DiseaseConfig {
+				infectivity_mult: 3.0,
+				..input::DiseaseConfig::default()
+			},
 			sim_days: 150,
-			infectivity_mult: 3.0,
 			..SimConfig::default()
 		};
 		let state = Simulation::init_simulation(test_conf);

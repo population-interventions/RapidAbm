@@ -21,7 +21,12 @@ use crate::MAX_AGE;
 
 #[derive(PartialEq, Debug, Clone)]
 pub enum HomeType {
-	Basic,
+	Single,
+	Couple,
+	SingleFamily,
+	CoupleFamily,
+	Group,
+	AgedCare,
 }
 
 #[derive(PartialEq, Deserialize, Debug, std::cmp::Eq, Hash, Clone)]
@@ -105,13 +110,13 @@ impl Agent {
 			}),
 			other => {
 				let workplace_type = dist::pick_random_option(workplace_options.get(other).unwrap(), rng)?;
-				let work_patch = world.get_workplace(&workplace_type, &home_patch, config.world.work_radius);
+				let work_patch = world.get_workplace(&workplace_type, &home_patch, config.agent.work_radius);
 				if let Some(patch) = work_patch {
 					Ok(patch)
 				} else {
 					Ok(Patch::from(world.get_random_point_in_radius(
 						&Location::from(&home_patch),
-						&config.world.work_radius,
+						&config.agent.work_radius,
 					)))
 				}
 			}
@@ -202,13 +207,13 @@ impl Agent {
 		world: &mut World,
 		vaccine_schedule: &mut VaccineRollout,
 		infection_selector: &mut InfectionSelector,
-		get_random_family: &dyn Fn(&HomeType, &mut StdRng) -> Result<family::Family, Box<dyn Error>>,
+		get_random_family: &dyn Fn(&mut StdRng) -> Result<family::Family, Box<dyn Error>>,
 		rng: &mut StdRng,
 	) -> Result<(Vec<Rc<RefCell<Agent>>>, Vec<Rc<RefCell<Agent>>>), Box<dyn Error>> {
 		let population_structure = input::get_population_structure(&config.agent.population_file)?;
 		let worker_type_options = Self::generate_worker_type_options(&population_structure);
 
-		let workplace_matrix = input::get_workplace_matrix(&config.workplace_matrix_file)?;
+		let workplace_matrix = input::get_workplace_matrix(&config.agent.workplace_matrix_file)?;
 		let workplace_options = Self::generate_workerplace_options(&workplace_matrix);
 		let mut fake_observer = Observer::new_fake();
 
@@ -216,7 +221,7 @@ impl Agent {
 		let mut agent_index: u32 = 0;
 		let mut home_index: u32 = 0;
 		while agent_index < config.agent.agent_count {
-			let family = get_random_family(&HomeType::Basic, rng)?;
+			let family = get_random_family(rng)?;
 			let home_patch: Patch = world.sample_and_use_unused_patch()?;
 			for person in family.members.iter() {
 				if agent_index < config.agent.agent_count {
@@ -258,7 +263,7 @@ impl Agent {
 						infection_selector,
 						None,
 						None,
-						config.default_disease_id.or(Some(0)).unwrap(),
+						config.disease.default_disease_id.or(Some(0)).unwrap(),
 						0,
 					);
 				}

@@ -25,7 +25,7 @@ extern crate serde_json;
 extern crate structmap;
 extern crate structmap_derive;
 
-pub const MAX_AGE: i32 = 110;
+pub const MAX_AGE: f64 = 105.0;
 
 fn main() {
 	//env::set_var("RUST_BACKTRACE", "1");

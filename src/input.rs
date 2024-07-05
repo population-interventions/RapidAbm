@@ -55,7 +55,6 @@ pub struct WorldConfig {
 	pub(crate) work_location_count: u32,
 	pub(crate) essential_location_count: u32,
 	pub(crate) school_location_count: u32,
-	pub(crate) work_radius: f64,
 }
 
 impl Default for WorldConfig {
@@ -67,7 +66,6 @@ impl Default for WorldConfig {
 			work_location_count: 5,
 			essential_location_count: 5,
 			school_location_count: 5,
-			work_radius: 15.0,
 		}
 	}
 }
@@ -80,6 +78,8 @@ pub struct AgentConfig {
 	pub(crate) init_infections: u32,
 	pub(crate) agent_speed: f64,
 	pub(crate) population_file: Box<PathBuf>,
+	pub(crate) work_radius: f64,
+	pub(crate) workplace_matrix_file: Box<PathBuf>,
 }
 
 impl Default for AgentConfig {
@@ -90,6 +90,8 @@ impl Default for AgentConfig {
 			init_infections: 1,
 			agent_speed: 1.5,
 			population_file: Box::new(PathBuf::from("data/test/pop.csv")),
+			work_radius: 15.0,
+			workplace_matrix_file: Box::new(PathBuf::from("data/test/workplace_matrix.csv")),
 		}
 	}
 }
@@ -106,6 +108,30 @@ impl Default for VaccineConfig {
 		VaccineConfig {
 			vaccine_schedule: Box::new(PathBuf::from("data/test/vaccine_schedule.csv")),
 			vaccine_prot: vec![Box::new(PathBuf::from("data/test/base_vaccine.csv"))],
+		}
+	}
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct DiseaseConfig {
+	pub(crate) hosp_admit_time_prop: f64,
+	pub(crate) hosp_duration: u32,
+	pub(crate) default_disease_id: Option<u32>,
+	pub(crate) disease_variants: Vec<Box<PathBuf>>,
+	pub(crate) post_disease_prot: Vec<Box<PathBuf>>,
+	pub(crate) infectivity_mult: f64,
+}
+
+impl Default for DiseaseConfig {
+	fn default() -> Self {
+		DiseaseConfig {
+			infectivity_mult: 0.5,
+			hosp_admit_time_prop: 0.8,
+			hosp_duration: 10,
+			default_disease_id: Some(0),
+			disease_variants: vec![Box::new(PathBuf::from("data/test/disease_parameters.csv"))],
+			post_disease_prot: vec![Box::new(PathBuf::from("data/test/post_infection_immunity.csv"))],
 		}
 	}
 }
@@ -302,31 +328,15 @@ pub fn read_model_spec(model_name: String) -> Result<simulation::SimConfig, Box<
 	let reader = std::io::BufReader::new(file);
 	let raw_config: serde_json::Value = serde_json::from_reader(reader)?;
 
-	let mut disease_files = Vec::new();
-	for value in serde_json::from_value::<Vec<String>>(raw_config["disease_parameters"].clone())?.iter() {
-		disease_files.push(Box::new(PathBuf::from(value)));
-	}
-	let mut post_disease_prot = Vec::new();
-	for value in serde_json::from_value::<Vec<String>>(raw_config["post_disease_prot"].clone())?.iter() {
-		post_disease_prot.push(Box::new(PathBuf::from(value)));
-	}
-
 	let config = simulation::SimConfig {
 		init_stage: serde_json::from_value(raw_config["init_stage"].clone()).unwrap(),
-		infectivity_mult: serde_json::from_value(raw_config["infectivity_mult"].clone()).unwrap(),
 		seed: serde_json::from_value(raw_config["seed"].clone()).unwrap(),
 		sim_days: serde_json::from_value(raw_config["sim_days"].clone()).unwrap(),
-		hosp_admit_time_prop: serde_json::from_value(raw_config["hosp_admit_time_prop"].clone()).unwrap(),
-		hosp_duration: serde_json::from_value(raw_config["hosp_duration"].clone()).unwrap(),
-		default_disease_id: value_to_u32_option(raw_config["disease_percentile"].clone()),
-		disease_files: disease_files,
-		post_disease_prot: post_disease_prot,
 		disease_percentile: value_to_number_option(raw_config["disease_percentile"].clone()),
 		vaccine_percentile: value_to_number_option(raw_config["vaccine_percentile"].clone()),
 		param_percentile: value_to_number_option(raw_config["param_percentile"].clone()),
 		parameter_file: value_to_path(raw_config["parameter_file"].clone())?,
 		policy_file: value_to_path(raw_config["policy_file"].clone())?,
-		workplace_matrix_file: value_to_path(raw_config["workplace_matrix_file"].clone())?,
 		output_file: value_to_path_option(raw_config["output_file"].clone()),
 		output_gif: serde_json::from_value(raw_config["output_gif"].clone()).unwrap(),
 
@@ -334,6 +344,7 @@ pub fn read_model_spec(model_name: String) -> Result<simulation::SimConfig, Box<
 		world: serde_json::from_value::<WorldConfig>(raw_config["world_params"].clone()).unwrap(),
 		agent: serde_json::from_value::<AgentConfig>(raw_config["agent_params"].clone()).unwrap(),
 		vaccine: serde_json::from_value::<VaccineConfig>(raw_config["vaccine_params"].clone()).unwrap(),
+		disease: serde_json::from_value::<DiseaseConfig>(raw_config["disease_params"].clone()).unwrap(),
 	};
 
 	//print!("{:?}\n", &config);
@@ -370,7 +381,7 @@ pub fn read_disease_files_table(
 ) -> Result<Vec<DiseaseParameters>, Box<dyn Error>> {
 	let mut disease_list = Vec::new();
 	let mut base_disease: Option<DiseaseParameters> = None;
-	for path in config.disease_files.iter() {
+	for path in config.disease.disease_variants.iter() {
 		let rdr = csv::Reader::from_path(path.as_path());
 		let mut map = structmap::GenericMap::new();
 		for result in rdr?.deserialize() {
