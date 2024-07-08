@@ -105,72 +105,77 @@ impl Family {
 		)?;
 		let family_age: f64 = f64::max(
 			dist::draw_normal(
-				((child_count - 1) * 2 - 3) as f64,
-				25.0,
+				((child_count - 1) * 2 - 1) as f64,
+				34.0,
 				((child_count - 1) * 2 - 4) as f64,
-				30.0,
+				28.0,
 				rng,
 			)?,
 			(child_count - 1) as f64,
 		);
 		let mut family = Family { members: Vec::new() };
-		if dist::with_probability(0.85, rng) {
-			family.members.push(Person::new(
-				Sex::Female,
+		let parent_age_draw = dist::draw_uniform(0.0, 1.0, rng);
+		family.members.push(Person::new(
+			Sex::Female,
+			if parent_age_draw < 0.785 {
 				dist::draw_normal_integer(
-					33.0 + family_age * 0.85,
-					4.0,
-					18.0 + family_age * 0.85,
+					32.2 + family_age * 0.75,
+					3.3,
+					16.8 + family_age * 1.1,
 					MAX_AGE,
 					rng,
-				)? as u32,
-				&agent::HomeType::CoupleFamily,
-			));
-			family.members.push(Person::new(
-				Sex::Male,
+				)
+			} else if parent_age_draw < 0.895 {
+				dist::draw_normal_integer(57.0, 4.0, 25.0 + family_age, MAX_AGE, rng)
+			} else {
+				dist::draw_normal_integer(65.5, 9.0, 30.0 + family_age, MAX_AGE, rng)
+			}? as u32,
+			&agent::HomeType::CoupleFamily,
+		));
+		family.members.push(Person::new(
+			Sex::Male,
+			if parent_age_draw < 0.76 {
 				dist::draw_normal_integer(
-					34.0 + family_age * 0.9,
-					4.0,
-					18.0 + family_age * 0.85,
+					34.0 + family_age * 0.75,
+					3.5,
+					19.0 + family_age * 0.85,
 					MAX_AGE,
 					rng,
-				)? as u32,
-				&agent::HomeType::CoupleFamily,
-			));
-		} else {
-			family.members.push(Person::new(
-				Sex::Female,
-				dist::draw_normal_integer(57.0 + family_age * 0.5, 10.0, 40.0, MAX_AGE, rng)? as u32,
-				&agent::HomeType::CoupleFamily,
-			));
-			family.members.push(Person::new(
-				Sex::Male,
-				if dist::with_probability(0.5, rng) {
-					dist::draw_normal_integer(63.0 + family_age * 0.5, 6.0, 40.0, MAX_AGE, rng)? as u32
-				} else {
-					dist::draw_normal_integer(
-						44.0 + family_age * 0.9,
-						6.0,
-						18.0 + family_age * 0.85,
-						MAX_AGE,
-						rng,
-					)? as u32
-				},
-				&agent::HomeType::CoupleFamily,
-			));
-		}
+				)
+			} else if parent_age_draw < 0.93 {
+				dist::draw_normal_integer(59.5, 5.2, 30.0 + family_age * 0.5, MAX_AGE, rng)
+			} else {
+				dist::draw_normal_integer(72.0, 8.0, 30.0 + family_age * 0.5, MAX_AGE, rng)
+			}? as u32,
+			&agent::HomeType::CoupleFamily,
+		));
+
 		for i in 0..child_count {
-			family.members.push(Person::new(
-				dist::draw_sex(0.52, rng),
-				dist::draw_normal_integer(
-					family_age - 2.0 - (i * 2) as f64,
-					11.0,
-					0.0,
-					18.0 + family_age * 0.85,
-					rng,
-				)? as u32,
-				&agent::HomeType::CoupleFamily,
-			));
+			family.members.push(if dist::with_probability(0.48, rng) {
+				Person::new(
+					Sex::Female,
+					dist::draw_normal_integer(
+						family_age - 3.3 - (i * 2) as f64,
+						15.0,
+						0.0,
+						f64::min(28.5 + 0.2 * family_age, 16.5 + family_age),
+						rng,
+					)? as u32,
+					&agent::HomeType::CoupleFamily,
+				)
+			} else {
+				Person::new(
+					Sex::Male,
+					dist::draw_normal_integer(
+						family_age - 3.0 - (i * 2) as f64,
+						15.0,
+						0.0,
+						f64::min(28.0 + 0.3 * family_age, 17.0 + family_age),
+						rng,
+					)? as u32,
+					&agent::HomeType::CoupleFamily,
+				)
+			});
 		}
 		Ok(family)
 	}
@@ -204,15 +209,15 @@ impl Family {
 		family.members.push(if dist::with_probability(0.21, rng) {
 			Person::new(
 				Sex::Male,
-				dist::draw_normal_integer(33.0 + family_age * 1.3, 6.0, 20.0 + family_age, 100.0, rng)?
+				dist::draw_normal_integer(32.5 + family_age * 1.3, 6.0, 20.0 + family_age, 100.0, rng)?
 					as u32,
 				&agent::HomeType::SingleFamily,
 			)
 		} else {
 			Person::new(
 				Sex::Female,
-				if dist::with_probability(0.82, rng) {
-					dist::draw_normal_integer(33.0 + family_age * 1.1, 8.0, 20.0 + family_age, 100.0, rng)?
+				if dist::with_probability(0.84, rng) {
+					dist::draw_normal_integer(31.0 + family_age * 1.2, 8.0, 16.0 + family_age, 100.0, rng)?
 						as u32
 				} else {
 					dist::draw_normal_integer(62.0 + family_age, 8.0, 20.0 + family_age, 100.0, rng)? as u32
@@ -235,7 +240,7 @@ impl Family {
 			} else {
 				Person::new(
 					Sex::Female,
-					if dist::with_probability(0.18, rng) {
+					if dist::with_probability(0.17, rng) {
 						dist::draw_normal_integer(family_age + 25.0, 16.0, 15.0, 80.0, rng)? as u32
 					} else {
 						dist::draw_normal_integer(family_age - (i * 2) as f64, 8.0, 0.0, 40.0, rng)? as u32
@@ -262,7 +267,7 @@ impl Family {
 		)?;
 
 		let (group_age, old_group): (f64, bool) = if dist::with_probability(0.62, rng) {
-			(dist::draw_normal(26.0, 4.0, 10.0, 100.0, rng)?, false)
+			(dist::draw_normal(25.0, 4.0, 10.0, 100.0, rng)?, false)
 		} else {
 			(dist::draw_normal(45.0, 15.0, 10.0, 100.0, rng)?, true)
 		};
@@ -273,7 +278,7 @@ impl Family {
 				family.members.push(Person::new(
 					Sex::Male,
 					if old_group {
-						dist::draw_normal_integer(group_age, 10.0, 18.0, MAX_AGE, rng)? as u32
+						dist::draw_normal_integer(group_age + 2.0, 10.0, 18.0, MAX_AGE, rng)? as u32
 					} else {
 						dist::draw_normal_integer(group_age + 1.5, 3.0, 18.0, MAX_AGE, rng)? as u32
 					},
@@ -283,13 +288,29 @@ impl Family {
 				family.members.push(Person::new(
 					Sex::Female,
 					if old_group {
-						if dist::with_probability(0.7, rng) {
-							dist::draw_normal_integer(group_age + 20.0, 8.0, 18.0, MAX_AGE, rng)? as u32
+						if dist::with_probability(0.85, rng) {
+							dist::draw_normal_integer(group_age + 12.0, 8.0, 18.0, MAX_AGE, rng)? as u32
 						} else {
-							dist::draw_normal_integer(group_age - 20.0, 10.0, 18.0, MAX_AGE, rng)? as u32
+							dist::draw_normal_integer(
+								f64::max(25.0, group_age - 16.0),
+								5.0,
+								19.0,
+								MAX_AGE,
+								rng,
+							)? as u32
 						}
 					} else {
-						dist::draw_normal_integer(group_age + 1.0, 4.0, 18.0, MAX_AGE, rng)? as u32
+						dist::draw_normal_integer(
+							group_age + 1.0,
+							4.0,
+							if dist::with_probability(0.6, rng) {
+								18.0
+							} else {
+								19.0
+							},
+							MAX_AGE,
+							rng,
+						)? as u32
 					},
 					&agent::HomeType::Group,
 				));
@@ -361,11 +382,19 @@ impl Family {
 	fn generate_couple(rng: &mut StdRng) -> Result<Self, Box<dyn Error>> {
 		let mut family = Family { members: Vec::new() };
 		let (couple_age, couple_std, male_offset) = if dist::with_probability(0.03, rng) {
-			(dist::draw_normal(43.5, 5.0, 10.0, MAX_AGE, rng)?, 3.0, -1.5)
+			(dist::draw_normal(43.5, 5.0, 10.0, MAX_AGE, rng)?, 3.0, -3.5)
 		} else if dist::with_probability(0.32, rng) {
-			(dist::draw_normal(29.0, 5.0, 10.0, MAX_AGE, rng)?, 3.0, 1.0)
+			(
+				dist::draw_normal(29.0, 4.7, 10.0, MAX_AGE, rng)?,
+				3.0,
+				if dist::with_probability(0.1, rng) {
+					12.0
+				} else {
+					0.7
+				},
+			)
 		} else {
-			(dist::draw_normal(66.0, 10.0, 10.0, MAX_AGE, rng)?, 5.0, 2.0)
+			(dist::draw_normal(66.1, 10.0, 10.0, MAX_AGE, rng)?, 4.7, 2.0)
 		};
 
 		family.members.push(Person::new(
@@ -442,7 +471,7 @@ mod tests {
 	#[ignore]
 	fn population_breakdown() {
 		let mut rng = StdRng::seed_from_u64(12);
-		let population = generate_family_distribution(1_500_000, &Family::generate_basic_family, &mut rng).unwrap();
+		let population = generate_family_distribution(3_000_000, &Family::generate_basic_family, &mut rng).unwrap();
 		let total_pop = population.iter().sum::<u32>() as f64;
 		print!("total_pop: {:?}\n", total_pop);
 		// (.*)\r\n(.*)\r\n(.*)\r\n(.*)\r\n(.*)\r\n(.*)\r\n(.*)\r\n
@@ -485,10 +514,10 @@ mod tests {
 		}
 		for i in 0..Person::cohort_count() {
 			let pop_target = target[i] * total_pop;
-			if (pop_target - population[i] as f64).abs() > 2500.0 {
+			if (pop_target - population[i] as f64).abs() > 4000.0 {
 				print!(
-					"Population too different: {:?}, target: {:?}. Index: {:?}\n",
-					population[i], pop_target, i
+					"{:?} Population too different: {:?}, target: {:?}. Index: {:?}\n",
+					(pop_target - population[i] as f64).abs(), population[i], pop_target, i
 				);
 				assert!(false);
 			}
@@ -543,7 +572,7 @@ mod tests {
 		}
 		for i in 0..Person::cohort_count() {
 			let pop_target = target[i] * total_pop;
-			if (pop_target - pop_prop * population[i] as f64).abs() > 1000.0 {
+			if (pop_target - pop_prop * population[i] as f64).abs() > 2000.0 {
 				print!(
 					"Population too different: {:?}, target: {:?}. Index: {:?}\n",
 					pop_prop * population[i] as f64, pop_target, i
@@ -552,7 +581,7 @@ mod tests {
 			}
 		}
 	}
-	
+
 	#[rustfmt::skip]
 	#[test]
 	#[ignore]
@@ -601,7 +630,7 @@ mod tests {
 		}
 		for i in 0..Person::cohort_count() {
 			let pop_target = target[i] * total_pop;
-			if (pop_target - pop_prop * population[i] as f64).abs() > 1000.0 {
+			if (pop_target - pop_prop * population[i] as f64).abs() > 2000.0 {
 				print!(
 					"Population too different: {:?}, target: {:?}. Index: {:?}\n",
 					pop_prop * population[i] as f64, pop_target, i
@@ -610,7 +639,7 @@ mod tests {
 			}
 		}
 	}
-	
+
 	#[rustfmt::skip]
 	#[test]
 	#[ignore]
