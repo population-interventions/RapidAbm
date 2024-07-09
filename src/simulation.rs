@@ -171,6 +171,11 @@ impl Simulation {
 
 		for agent in &mut self.agents {
 			let mut agent_mut = agent.borrow_mut();
+			agent_mut.update_avoid(&mut self.policy);
+		}
+
+		for agent in &mut self.agents {
+			let mut agent_mut = agent.borrow_mut();
 			agent_mut.update_move(&mut world, &self.policy, &mut self.rng);
 			agent_mut.update_vaccine(&(day as i32));
 			agent_mut.progress_infection(
@@ -179,11 +184,6 @@ impl Simulation {
 				&mut traces_remaining,
 				&mut self.rng,
 			);
-		}
-
-		for agent in &mut self.agents {
-			let mut agent_mut = agent.borrow_mut();
-			agent_mut.update_avoid(&mut world, &mut self.policy);
 		}
 
 		for agent in &mut self.agents {

@@ -366,15 +366,7 @@ impl Agent {
 		world.update_agent_location(self, new_location);
 	}
 
-	pub fn update_avoid(self: &mut Self, world: &mut World, policy: &mut Policy) {
-		let others_here = world.get_infected_agent_ids_at_location(&self.location);
-		let others_in_house = world.get_infected_agent_ids_in_house(self.home_id);
-		if others_here.is_none() && others_in_house.is_none() {
-			self.family_contact_mult = 0.0;
-			self.public_contact_mult = 0.0;
-			self.is_isolating = false;
-			return;
-		}
+	pub fn update_avoid(self: &mut Self, policy: &mut Policy) {
 		let mask_effect = policy.get_mask_effect(&self);
 		let (isolate_effect, is_isolating) = policy.get_isolate_effect(&self);
 		let avoid_effect = policy.get_avoid_effect(&self);
