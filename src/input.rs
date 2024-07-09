@@ -317,7 +317,7 @@ fn value_to_u32_option(value: serde_json::Value) -> Option<u32> {
 	}
 }
 
-pub fn read_model_spec(model_name: String) -> Result<simulation::SimConfig, Box<dyn Error>> {
+pub fn read_model_spec(model_name: String, seed: Option<u64>) -> Result<simulation::SimConfig, Box<dyn Error>> {
 	// This function is extremely silly. I had unsolveable lifetime and ownership problems with
 	// using a strongly typed json reader. Also, reading the config may end up having complicated
 	// optional branches.
@@ -330,7 +330,7 @@ pub fn read_model_spec(model_name: String) -> Result<simulation::SimConfig, Box<
 
 	let config = simulation::SimConfig {
 		init_stage: serde_json::from_value(raw_config["init_stage"].clone()).unwrap(),
-		seed: serde_json::from_value(raw_config["seed"].clone()).unwrap(),
+		seed: seed.unwrap_or_else(|| serde_json::from_value(raw_config["seed"].clone()).unwrap()),
 		sim_days: serde_json::from_value(raw_config["sim_days"].clone()).unwrap(),
 		disease_percentile: value_to_number_option(raw_config["disease_percentile"].clone()),
 		vaccine_percentile: value_to_number_option(raw_config["vaccine_percentile"].clone()),

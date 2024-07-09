@@ -30,18 +30,18 @@ pub const MAX_AGE: f64 = 105.0;
 
 fn main() {
 	let args: Vec<String> = env::args().collect();
-	dbg!(args);
-
-	//env::set_var("RUST_BACKTRACE", "1");
 
 	match env::current_exe() {
 		Ok(exe_path) => println!("Path of this executable is: {}", exe_path.display()),
 		Err(e) => println!("failed to get current exe path: {e}"),
 	};
-	let init_start = Instant::now();
 
-	//let config = input::read_model_spec(String::from("test_conf")).expect("Error reading model spec");
-	let config = input::read_model_spec(String::from("big_real_conf")).expect("Error reading model spec");
+	let init_start = Instant::now();
+	let model_spec = if args.len() > 1 {String::from(&args[1])} else {String::from("default_conf")};
+	let model_seed: Option<u64> = if args.len() > 2 {args[2].trim().parse::<u64>().ok()} else {None};
+	println!("Running {} with seed {:?}", model_spec, model_seed);
+
+	let config = input::read_model_spec(model_spec, model_seed).expect("Error reading model spec");
 	let state = simulation::Simulation::init_simulation(config);
 	let init_elapsed = init_start.elapsed();
 
