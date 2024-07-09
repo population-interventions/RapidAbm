@@ -1,0 +1,5 @@
+sinteractive -t 3:00:00 --mem-per-cpu 8000
+module load Rust/1.78.0
+cargo run --release
+
+Default memory is 4000

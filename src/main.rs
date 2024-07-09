@@ -29,6 +29,9 @@ extern crate structmap_derive;
 pub const MAX_AGE: f64 = 105.0;
 
 fn main() {
+	let args: Vec<String> = env::args().collect();
+	dbg!(args);
+
 	//env::set_var("RUST_BACKTRACE", "1");
 
 	match env::current_exe() {
