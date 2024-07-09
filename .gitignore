@@ -4,3 +4,4 @@
 /docs/abmSpec.log
 /docs/abmSpec.synctex.gz
 /docs/abmSpec.toc
+/python/source/include/__pycache__/*.pyc
