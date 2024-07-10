@@ -5,3 +5,4 @@
 /docs/abmSpec.synctex.gz
 /docs/abmSpec.toc
 /python/source/include/__pycache__/*.pyc
+/wrapper/source/include/__pycache__/*.pyc
