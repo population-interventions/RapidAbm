@@ -12,12 +12,85 @@ pub struct UncertaintySpecifiationError {
 }
 
 #[derive(PartialEq, Serialize, Deserialize, Debug, std::cmp::Eq, Hash, Clone)]
-pub enum DistType {
+pub enum InputDistType {
 	Beta,
 	Uniform,
 	LogUniform,
 	LogOddsUniform,
 	Fixed,
+}
+
+pub enum DistType {
+	Beta { dist: Beta<f64>, scale: f64, offset: f64},
+	Uniform { lower: f64, upper: f64},
+	LogUniform { lower: f64, upper: f64},
+	LogOddsUniform { lower: f64, upper: f64},
+	Fixed { value: f64},
+}
+
+impl DistType {
+	pub fn get_distribution(
+		distribution: InputDistType,
+		mean: f64,
+		std: f64,
+		lower: f64,
+		upper: f64,
+		) -> Result<DistType, Box<dyn Error>> {
+		Ok(match distribution {
+			InputDistType::Beta => DistType::get_beta_parameters(mean, std, lower, upper)?,
+			InputDistType::Uniform => DistType::Uniform{lower: lower, upper: upper},
+			InputDistType::LogUniform => DistType::LogUniform{lower: lower, upper: upper},
+			InputDistType::LogOddsUniform => DistType::LogOddsUniform{lower: lower, upper: upper},
+			InputDistType::Fixed => DistType::Fixed{value: mean},
+		})
+	}
+
+	fn get_beta_parameters(mean: f64, std: f64, lower: f64, upper: f64) -> Result<DistType, Box<dyn Error>> {
+		let mean = (mean - lower) / (upper - lower);
+		let std = std / (upper - lower);
+		let varn = f64::powf(std, 2.0);
+		let nu = mean * (1.0 - mean) / varn;
+		let alpha = mean * nu;
+		let beta = (1.0 - mean) * nu;
+		Ok(DistType::Beta {
+			dist: Beta::new(alpha, beta)?,
+			scale: (upper - lower),
+			offset: lower,
+		})
+	}
+
+	fn beta_draw(beta_dist: &Beta<f64>, scale: &f64, offset: &f64, rng: &mut StdRng) -> f64 {
+		let result = beta_dist.sample(rng);
+		let result = result * scale + offset;
+		result
+	}
+
+	pub fn draw(
+		self: &Self,
+		draw_percentile: &Option<f64>,
+		rng: &mut StdRng,
+	) -> Result<f64, Box<dyn Error>> {
+		if let Some(percentile) = draw_percentile {
+			return match self {
+				DistType::Beta{dist, scale, offset} => Ok(DistType::beta_draw(dist, scale, offset, rng)), // TODO IMPLEMENT BETA PERCENTILE
+				DistType::Uniform{lower, upper} => Ok((lower * (1.0 - percentile) + upper) * percentile),
+				DistType::LogUniform{lower, upper} => Ok(f64::exp(
+					f64::ln(*lower) * (1.0 - percentile) + f64::ln(*upper) * percentile,
+				)),
+				DistType::LogOddsUniform{lower, upper} => Ok(util::ln_odds_to_pr(
+					util::pr_to_ln_odds(*lower) * (1.0 - percentile) + util::pr_to_ln_odds(*upper) * percentile,
+				)),
+				DistType::Fixed{value} => Ok(*value),
+			};
+		}
+		match self {
+			DistType::Beta{dist, scale, offset}  => Ok(DistType::beta_draw(dist, scale, offset, rng)),
+			DistType::Uniform{lower, upper} => Ok(draw_uniform(*lower, *upper, rng)),
+			DistType::LogUniform{lower, upper} => Ok(draw_log_uniform(*lower, *upper, rng)),
+			DistType::LogOddsUniform{lower, upper} => Ok(util::odds_to_pr(draw_log_uniform(*lower, *upper, rng))),
+			DistType::Fixed{value} => Ok(*value),
+		}
+	}
 }
 
 impl fmt::Display for UncertaintySpecifiationError {
@@ -163,37 +236,6 @@ pub fn draw_beta_integer(
 		lower,
 		u32::min(upper, f64::max(0.0, result).floor() as u32),
 	))
-}
-
-pub fn draw_generic(
-	dist_type: &DistType,
-	mean: f64,
-	std: f64,
-	lower: f64,
-	upper: f64,
-	draw_percentile: &Option<f64>,
-	rng: &mut StdRng,
-) -> Result<f64, Box<dyn Error>> {
-	if let Some(percentile) = draw_percentile {
-		return match dist_type {
-			DistType::Beta => Ok(mean), // TODO IMPLEMENT BETA PERCENTILE
-			DistType::Uniform => Ok((lower * (1.0 - percentile) + upper) * percentile),
-			DistType::LogUniform => Ok(f64::exp(
-				f64::ln(lower) * (1.0 - percentile) + f64::ln(upper) * percentile,
-			)),
-			DistType::LogOddsUniform => Ok(util::ln_odds_to_pr(
-				util::pr_to_ln_odds(lower) * (1.0 - percentile) + util::pr_to_ln_odds(upper) * percentile,
-			)),
-			DistType::Fixed => Ok(mean),
-		};
-	}
-	match dist_type {
-		DistType::Beta => beta(mean, std, lower, upper, rng),
-		DistType::Uniform => Ok(draw_uniform(lower, upper, rng)),
-		DistType::LogUniform => Ok(draw_log_uniform(lower, upper, rng)),
-		DistType::LogOddsUniform => Ok(util::odds_to_pr(draw_log_uniform(lower, upper, rng))),
-		DistType::Fixed => Ok(mean),
-	}
 }
 
 pub fn pick_random_option<T: Clone>(

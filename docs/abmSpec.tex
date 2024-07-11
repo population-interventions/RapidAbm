@@ -83,20 +83,18 @@ The model is configured by a specification file found in \path{model_specs}. The
 	\path{seed} & $\textbf{Integer}$ & The random seed used to draw model parameters and to run the model. \\ \hline
 	\path{sim_days} & $\textbf{Integer}$ & The number of days that the model is run for. \\ \hline
 	\path{parameter_file} & $\textbf{path[csv]}$ & Global simulation parameters that should be drawn. See Section \ref{conf:parameter_file}. \\ \hline
-	\path{policy_params} & $\textbf{Table}$ & Global simulation parameters that should be drawn. See Section \ref{conf:policy_params}. \\ \hline
-	\path{agent_params} & $\textbf{Table}$ & Configuration for agent initialisation and behaviour. See Section \ref{conf:agent_params}. \\ \hline
-	\path{vaccine_params} & $\textbf{Table}$ & Configuration for vaccines and the vaccine rollout. See Section \ref{conf:vaccine_params}. \\ \hline
-	\path{disease_params} & $\textbf{Table}$ & Configuration for diseases. See Section \ref{conf:disease_params}. \\ \hline
 	\path{world_params} & $\textbf{Table}$ & Configuration for the world size and location density. See Section \ref{conf:world_params}. \\ \hline
+	\path{agent_params} & $\textbf{Table}$ & Configuration for agent initialisation and behaviour. See Section \ref{conf:agent_params}. \\ \hline
+	\path{disease_params} & $\textbf{Table}$ & Configuration for diseases. See Section \ref{conf:disease_params}. \\ \hline
+	\path{vaccine_params} & $\textbf{Table}$ & Configuration for vaccines and the vaccine rollout. See Section \ref{conf:vaccine_params}. \\ \hline
+	\path{policy_params} & $\textbf{Table}$ & Global simulation parameters that should be drawn. See Section \ref{conf:policy_params}. \\ \hline
 	\path{contact_tracing} & $\textbf{Table}$ & Configuration of the infection noticing and tracing system. See Section \ref{conf:contact_tracing}. \\ \hline
 	\path{output} & $\textbf{Table}$ & Configuration of the outputs of the model. See Section \ref{conf:output}. \\ \hline
 \end{xltabular}
 
-\subsection{Input Files}
+\subsection{Input Files}\label{sec:inputFile}
 
-Model parameters of type $\textbf{path[csv]}$ refer to standalone csv tables. These files have a particular format with the following six columns; \path{parameter}, \path{mean}, \path{std}, \path{min}, \path{max} and \path{distribution}.
-
-Each file has a specific list of parameters that must be specified, which are set in the \path{parameter} columns. The remaining columns determine the distribution from which the parameter is drawn. The interpretation of the numeric columns depends on the \path{distribution}. The following distributions are available.
+Model parameters of type $\textbf{path[csv]}$ refer to standalone csv tables. Many of these files share the same format consisting of the following six columns; \path{parameter}, \path{mean}, \path{std}, \path{min}, \path{max} and \path{distribution}. The \path{parameter} indexes the parameters being specified. The remaining columns determine the distribution from which the parameter is drawn. The interpretation of the numeric columns depends on the \path{distribution}. The following distributions are available.
 
 \begin{xltabular}{\linewidth}{| l | X |} \hline
 	Type & Description \\ \hline 
@@ -107,35 +105,123 @@ Each file has a specific list of parameters that must be specified, which are se
 	\path{Beta} & A beta distribution that is rescaled and shifted to range from \path{lower} to \path{upper}. The resulting distribution has mean and standard deviation \path{mean} and \path{std}. \\ \hline
 \end{xltabular}
 
-\subsection{General Parameters}\label{conf:parameter_file}
+Each parameter is specified in rows of the form above, however, not all parameters are interpreted the same way. Some parameters can only range between zero and one, or are truncated to be an integer. These restrictions are notated by $\textbf{Frac}$ and $\textbf{Integer}$ respectively. Parameters of type $\textbf{Number}$ are assumed to be non-negative.
 
-\subsection{Policy}\label{conf:policy_params}
-
-\subsection{Agents}\label{conf:agent_params}
-
-\subsection{Vaccine}\label{conf:vaccine_params}
-
-\subsection{Disease}\label{conf:disease_params}
-
+\subsection{Global Parameters}\label{conf:parameter_file}
+The global model parameters are set by \path{parameter_file} with rows formatted as in Section \ref{sec:inputFile}.
 \begin{xltabular}{\linewidth}{| l | l | X |} \hline
-	Name & Type & Description \\ \hline 
-	\path{default_disease_id*} & $\textbf{u32}$ & The disease ID of the disease used to initialise the model. Defaults to 0. \\ \hline
-	\path{infectivity_mult} & $\textbf{f64}$ & A global multiplier on the peak infectivity of diseases in the model. \\ \hline
-	\path{hosp_admit_time_prop} & $\textbf{f64}$ & People are admitted to hospital on $\lfloor \text{\path{hosp_admit_time_prop}} * \text{\path{infection duration}}\rfloor + \text{\path{non-infective period}}$. \\ \hline
-	\path{hosp_duration} & $\textbf{f64}$ &  \\ \hline
+	Name & Type &Description \\ \hline
+	\path{isolation_effect} & $\textbf{Frac}$ & A global multiplier on the effectiveness of isolation. The infectivity of an isolating agent is reduced by this fraction. \\ \hline
+	\path{bad_mask_effect} & $\textbf{Frac}$ & The reduction in transmission achieved by an individual wearing the bad type of mask. \\ \hline
+	\path{good_mask_effect} & $\textbf{Frac}$ & The reduction in transmission achieved by an individual wearing the good type of mask. \\ \hline
+	\path{infectivity_draw} & $\textbf{Number}$ & A global multiplier on peak infectivity. \\ \hline
 \end{xltabular}
 
 \subsection{World}\label{conf:world_params}
+The world parameters are set in the \path{world_params} table in the model specification.
+\begin{xltabular}{\linewidth}{| l | l | X |} \hline
+	Name & Type & Description \\ \hline 
+	\path{world_width} & $\textbf{Integer}$ & The width of the world in grid cells. \\ \hline
+	\path{worth_height} & $\textbf{Integer}$ & The height of the world in grid cells. \\ \hline
+	\path{gather_location_count} & $\textbf{Integer}$ & The number of shopping centre-like gathering locations. Everyone has a chance to go to these, and some people work at them. \\ \hline
+	\path{work_location_count} & $\textbf{Integer}$ & The number of ordinary workplaces. Most people will work at a work location, but others will work at gather locations, schools, or essential workplaces. \\ \hline
+	\path{essential_location_count} & $\textbf{Integer}$ & The number of workplaces predominantly staffed by essential workers. \\ \hline
+	\path{school_location_count} & $\textbf{Integer}$ & The number of workplaces that represent schools. Children will tend to `work' at these. \\ \hline
+\end{xltabular}
+
+\subsection{Agents}\label{conf:agent_params}
+The agent parameters are set in the \path{agent_params} table in the model specification.
+\begin{xltabular}{\linewidth}{| l | l | X |} \hline
+	Name & Type & Description \\ \hline 
+	\path{family_generator} & $\textbf{Option}$ & The distribution from which to draw families. There are two options \path{Victoria} and \path{Huge}, with the latter being for testing. \\ \hline
+	\path{agent_count} & $\textbf{Integer}$ & The number of agents to generate for. \\ \hline
+	\path{agent_speed} & $\textbf{Number}$ & A global multiplier for agent speed. \\ \hline
+	\path{init_infections} & $\textbf{Number}$ & How many infections to seed the model with. \\ \hline
+	\path{population_file} & $\textbf{path[csv]}$ & A file that specifies per-age agent parameters. \\ \hline
+	\path{workplace_matrix_file} & $\textbf{path[csv]}$ & A file that specifies where different types of workers work. \\ \hline
+	\path{work_radius} & $\textbf{Number}$ & The distance agents search to set their workplace. This happens once at the start of the model. if no workplace is found within this radius, then they will claim a random location in this circle as their workplace. \\ \hline
+\end{xltabular}
+
+The rows of \path{population_file} set age-specific parameters from ages 0 to 104 inclusive. The columns are as follows.
+\begin{xltabular}{\linewidth}{| l | l | X |} \hline
+	Name & Type & Description \\ \hline 
+	\path{age} & $\textbf{Integer}$ & The index of the row. \\ \hline
+	\path{essential_prop} & $\textbf{Frac}$ & Proportion of cohort with essential work. \\ \hline
+	\path{worker_prop} & $\textbf{Frac}$ & Proportion of cohort with non-essential work. \\ \hline
+	\path{student_prop} & $\textbf{Frac}$ & Proportion of cohort with `student work'. \\ \hline
+	\path{non_work_prop} & $\textbf{Frac}$ & Proportion of non-workers in cohort. \\ \hline
+	\path{succept_mult} & $\textbf{Number}$ & Multiplier for susceptibility to disease. \\ \hline
+	\path{speed_mult} & $\textbf{Number}$ & Multiplier for distance moved per day. \\ \hline
+	\path{move_mean} & $\textbf{Number}$ & Mean of draw for chance of moving per day. \\ \hline
+	\path{move_std} & $\textbf{Number}$ & Standard deviation of the above. \\ \hline
+	\path{work_radius_mult} & $\textbf{Number}$ & Multiplier for work radius. \\ \hline
+\end{xltabular}
+
+The workplace matrix determines the proportion of each type of worker that works at each type of work location. Note that gather locations are locations where all agents tend to congregate. These represent places such as shopping centres. The workplace matrix file has the following form, and all rows must sum to 1.
+\begin{xltabular}{\linewidth}{| l | l | l | l | l |} \hline
+	\path{work_type} & \path{place_essential} & \path{place_school} & \path{place_work} & \path{place_gather} \\ \hline 
+	\path{Essential} & $0.8$ & $0.05$ & $0.1$ & $0.05$ \\ \hline
+	\path{Student} & $0$ & $1$ & $0$ & $0$ \\ \hline
+	\path{Worker} & $0.1$ & $0.05$ & $0.8$ & $0.05$ \\ \hline
+\end{xltabular}
+
+\subsection{Disease}\label{conf:disease_params}
+The disease parameters are set in the \path{disease_params} table in the model specification.
 
 \begin{xltabular}{\linewidth}{| l | l | X |} \hline
 	Name & Type & Description \\ \hline 
-	\path{world_width} & $\textbf{u32}$ & The width of the world in grid cells. \\ \hline
-	\path{worth_height} & $\textbf{u32}$ & The height of the world in grid cells. \\ \hline
-	\path{gather_location_count} & $\textbf{u32}$ & The number of shopping centre-like gathering locations. Everyone has a chance to go to these, and some people work at them. \\ \hline
-	\path{work_location_count} & $\textbf{u32}$ & The number of ordinary workplaces. Most people will work at a work location, but others will work at gather locations, schools, or essential workplaces. \\ \hline
-	\path{essential_location_count} & $\textbf{u32}$ & The number of workplaces predominantly staffed by essential workers. \\ \hline
-	\path{school_location_count} & $\textbf{u32}$ & The number of workplaces that represent schools. Children will tend to `work' at these. \\ \hline
+	\path{default_disease_id*} & $\textbf{Integer}$ & The disease ID used to initialise the model. Defaults to 0. \\ \hline
+	\path{infectivity_mult} & $\textbf{Number}$ & A global multiplier on peak infectivity of diseases. \\ \hline
+	\path{hosp_admit_time_prop} & $\textbf{Frac}$ & The proportion of infective time at which someone is admitted to hospital. \\ \hline
+	\path{hosp_duration} & $\textbf{Integer}$ & How many days someone is in hospital. \\ \hline
+	\path{disease_variants} & $\textbf{list[path[csv]]}$ & A list of disease specification files. The position in the list is the disease ID of the disease, starting at zero. \\ \hline
+	\path{post_disease_prot} & $\textbf{list[path[csv]]}$ & A list of disease vaccinations that each disease ID confers after the agent recovers. \\ \hline
+	\path{disease_percentile*} & $\textbf{Frac}$ & Percentile to use for disease parameter draws \\ \hline
 \end{xltabular}
+
+Each disease file in \path{disease_variants} has the following rows, and is formatted as in Section \ref{sec:inputFile}.
+\begin{xltabular}{\linewidth}{| l | l | X |} \hline
+	Name & Type & Description \\ \hline 
+	\path{non_infectious_period} & $\textbf{Number}$ &  \\ \hline
+	\path{infectious_period} & $\textbf{Frac}$ &  \\ \hline
+	\path{infectious_peak_prop} & $\textbf{Frac}$ &  \\ \hline
+	\path{infectivity} & $\textbf{Frac}$ &  \\ \hline
+	\path{asymptomatic_prop} & $\textbf{Frac}$ &  \\ \hline
+	\path{asymptomatic_at_10} & $\textbf{Frac}$ &  \\ \hline
+	\path{asymptomatic_at_90} & $\textbf{Frac}$ &  \\ \hline
+	\path{asymptomatic_infectiousness} & $\textbf{Frac}$ &  \\ \hline
+	\path{fatality_risk_at_10} & $\textbf{Frac}$ &  \\ \hline
+	\path{fatality_risk_at_90} & $\textbf{Frac}$ &  \\ \hline
+	\path{hosp_risk_at_10} & $\textbf{Frac}$ &  \\ \hline
+	\path{hosp_risk_at_90} & $\textbf{Frac}$ &  \\ \hline
+	\path{hosp_days} & $\textbf{Frac}$ &  \\ \hline
+	\path{icu_hosp_risk} & $\textbf{Frac}$ &  \\ \hline
+	\path{icu_days} & $\textbf{Frac}$ &  \\ \hline
+	\path{incursion_day} & $\textbf{Frac}$ &  \\ \hline
+	\path{replacement_chance} & $\textbf{Frac}$ &  \\ \hline
+	\path{infectivity_escape} & $\textbf{Frac}$ &  \\ \hline
+	\path{asymptomatic_escape} & $\textbf{Frac}$ &  \\ \hline
+	\path{hosp_escape} & $\textbf{Frac}$ &  \\ \hline
+	\path{fatality_escape} & $\textbf{Frac}$ &  \\ \hline
+	\path{escape_factor} & $\textbf{Frac}$ &  \\ \hline
+\end{xltabular}
+
+People are admitted to hospital on $\lfloor \text{\path{hosp_admit_time_prop}} * \text{\path{infection duration}}\rfloor + \text{\path{non-infective period}}$
+
+\subsection{Policy}\label{conf:policy_params}
+
+\begin{xltabular}{\linewidth}{| l | l | X |} \hline
+	Name & Type & Description \\ \hline 
+	\path{family_generator} & $\textbf{Option}$ & \\ \hline
+	\path{family_generator} & $\textbf{Option}$ & \\ \hline
+	\path{family_generator} & $\textbf{Option}$ & \\ \hline
+	\path{family_generator} & $\textbf{Option}$ & \\ \hline
+	\path{family_generator} & $\textbf{Option}$ & \\ \hline
+	\path{family_generator} & $\textbf{Option}$ & \\ \hline
+	\path{family_generator} & $\textbf{Option}$ & \\ \hline
+	
+\end{xltabular}
+\subsection{Vaccine}\label{conf:vaccine_params}
 
 \subsection{Contact Tracing}\label{conf:contact_tracing}
 

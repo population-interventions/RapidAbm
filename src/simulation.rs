@@ -18,7 +18,7 @@ use input;
 
 #[derive(PartialEq, Debug, Clone, Serialize, Deserialize)]
 pub enum FamilyGenerator {
-	Normal,
+	Victoria,
 	Huge,
 }
 
@@ -110,7 +110,7 @@ impl Simulation {
 			&mut vaccine_schedule,
 			&mut infection_selector,
 			match config.agent.family_generator {
-				FamilyGenerator::Normal => &Family::generate_basic_family,
+				FamilyGenerator::Victoria => &Family::generate_basic_family,
 				FamilyGenerator::Huge => &Family::get_huge_family,
 			},
 			&mut master_rng,

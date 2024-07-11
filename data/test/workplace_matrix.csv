@@ -1,4 +1,4 @@
-work_type,workplace_essential,workplace_school,workplace_work,workplace_gather
+work_type,place_essential,place_school,place_work,place_gather
 Essential,0.8,0.05,0.1,0.05
 Student,0,1,0,0
 Worker,0.1,0.05,0.8,0.05

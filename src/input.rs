@@ -85,7 +85,7 @@ pub struct AgentConfig {
 impl Default for AgentConfig {
 	fn default() -> Self {
 		AgentConfig {
-			family_generator: simulation::FamilyGenerator::Normal,
+			family_generator: simulation::FamilyGenerator::Victoria,
 			agent_count: 50,
 			init_infections: 1,
 			agent_speed: 1.5,
@@ -289,36 +289,37 @@ pub struct ParameterRow {
 	std: f64,
 	min: f64,
 	max: f64,
-	distribution: dist::DistType,
+	distribution: dist::InputDistType,
 }
 
 #[derive(Debug, Deserialize)]
 pub struct Cohort {
 	#[serde(rename = "age")]
 	pub age: u32,
-	#[serde(rename = "essentialProp")]
+	#[serde(rename = "essential_prop")]
 	pub essential_prop: f64,
-	#[serde(rename = "workerProp")]
+	#[serde(rename = "worker_prop")]
 	pub worker_prop: f64,
-	#[serde(rename = "studentProp")]
+	#[serde(rename = "student_prop")]
 	pub student_prop: f64,
-	#[serde(rename = "nonWorkerProp")]
+	#[serde(rename = "non_work_prop")]
 	pub none_prop: f64,
-	#[serde(rename = "succeptMult")]
+	#[serde(rename = "succept_mult")]
 	pub susceptibility: f64,
 	pub avoid_modifier: f64,
 	pub speed_mult: f64,
 	pub move_mean: f64,
 	pub move_std: f64,
+	pub work_radius_mult: f64,
 }
 
 #[derive(Debug, Deserialize)]
 pub struct WorkerDistribution {
 	work_type: agent::WorkType,
-	pub workplace_essential: f64,
-	pub workplace_school: f64,
-	pub workplace_work: f64,
-	pub workplace_gather: f64,
+	pub place_essential: f64,
+	pub place_school: f64,
+	pub place_work: f64,
+	pub place_gather: f64,
 }
 
 fn value_to_path(value: serde_json::Value) -> Result<Box<PathBuf>, Box<dyn Error>> {
@@ -424,12 +425,12 @@ pub fn read_disease_files_table(
 			let record: ParameterRow = result?;
 			map.insert(
 				record.parameter,
-				structmap::value::Value::new(dist::draw_generic(
-					&record.distribution,
+				structmap::value::Value::new(dist::DistType::get_distribution(
+					record.distribution,
 					record.mean,
 					record.std,
 					record.min,
-					record.max,
+					record.max)?.draw(
 					&config.disease.disease_percentile,
 					rng,
 				)?),
@@ -476,12 +477,12 @@ pub fn read_sim_parameters(
 		let record: ParameterRow = result?;
 		map.insert(
 			record.parameter,
-			structmap::value::Value::new(dist::draw_generic(
-				&record.distribution,
+			structmap::value::Value::new(dist::DistType::get_distribution(
+				record.distribution,
 				record.mean,
 				record.std,
 				record.min,
-				record.max,
+				record.max)?.draw(
 				&param_percentile,
 				rng,
 			)?),
@@ -524,12 +525,12 @@ pub fn read_protection_files(
 			let record: ParameterRow = result?;
 			map.insert(
 				record.parameter,
-				structmap::value::Value::new(dist::draw_generic(
-					&record.distribution,
+				structmap::value::Value::new(dist::DistType::get_distribution(
+					record.distribution,
 					record.mean,
 					record.std,
 					record.min,
-					record.max,
+					record.max)?.draw(
 					force_percentile,
 					rng,
 				)?),

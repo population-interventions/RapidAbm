@@ -103,6 +103,7 @@ impl Agent {
 	) -> Result<Agent, Box<dyn Error>> {
 		let loc = world.sample_location();
 		let worker_type = dist::pick_random_option(&worker_type_options, rng)?;
+		let work_radius = age_cohort.work_radius_mult * config.agent.work_radius;
 		let work_patch = match &worker_type {
 			WorkType::None => Ok(Patch::default()),
 			WorkType::Gather => Err(error::ModelSpecError {
@@ -110,13 +111,13 @@ impl Agent {
 			}),
 			other => {
 				let workplace_type = dist::pick_random_option(workplace_options.get(other).unwrap(), rng)?;
-				let work_patch = world.get_workplace(&workplace_type, &home_patch, config.agent.work_radius);
+				let work_patch = world.get_workplace(&workplace_type, &home_patch, work_radius);
 				if let Some(patch) = work_patch {
 					Ok(patch)
 				} else {
 					Ok(Patch::from(world.get_random_point_in_radius(
 						&Location::from(&home_patch),
-						&config.agent.work_radius,
+						&work_radius,
 					)))
 				}
 			}
@@ -192,10 +193,10 @@ impl Agent {
 			options.insert(
 				worker_type.clone(),
 				vec![
-					dist::RandomItem::new(workplace.workplace_essential, WorkType::Essential),
-					dist::RandomItem::new(workplace.workplace_school, WorkType::Worker),
-					dist::RandomItem::new(workplace.workplace_work, WorkType::Student),
-					dist::RandomItem::new(workplace.workplace_gather, WorkType::Gather),
+					dist::RandomItem::new(workplace.place_essential, WorkType::Essential),
+					dist::RandomItem::new(workplace.place_school, WorkType::Worker),
+					dist::RandomItem::new(workplace.place_work, WorkType::Student),
+					dist::RandomItem::new(workplace.place_gather, WorkType::Gather),
 				],
 			);
 		}

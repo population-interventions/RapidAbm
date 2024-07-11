@@ -2,24 +2,22 @@
 	"seed" : 32,
 	"sim_days" : 30,
 	"parameter_file" : "data/test/sim_parameters.csv",
-	"policy_params" : {
-		"init_stage" : 0,
-		"policy_file" : "data/test/policy.csv"
+	"world_params" : {
+		"world_width" : 500,
+		"world_height" : 500,
+		"gather_location_count" : 10000,
+		"work_location_count" : 40000,
+		"essential_location_count" : 10000,
+		"school_location_count" : 10000
 	},
 	"agent_params" : {
-		"family_generator" : "Normal",
+		"family_generator" : "Victoria",
 		"agent_count" : 50000,
 		"agent_speed" : 1,
 		"init_infections" : 50,
 		"population_file" : "data/test/pop.csv",
 		"workplace_matrix_file" : "data/test/workplace_matrix.csv",
 		"work_radius" : 15.0
-	},
-	"vaccine_params" : {
-		"vaccine_schedule" : "data/test/vaccine_schedule.csv",
-		"vaccine_prot" : [
-			"data/test/base_vaccine.csv"
-		]
 	},
 	"disease_params" : {
 		"default_disease_id" : 0,
@@ -33,13 +31,15 @@
 			"data/test/post_infection_immunity.csv"
 		]
 	},
-	"world_params" : {
-		"world_width" : 500,
-		"world_height" : 500,
-		"gather_location_count" : 10000,
-		"work_location_count" : 40000,
-		"essential_location_count" : 10000,
-		"school_location_count" : 10000
+	"vaccine_params" : {
+		"vaccine_schedule" : "data/test/vaccine_schedule.csv",
+		"vaccine_prot" : [
+			"data/test/base_vaccine.csv"
+		]
+	},
+	"policy_params" : {
+		"init_stage" : 0,
+		"policy_file" : "data/test/policy.csv"
 	},
 	"contact_tracing" : {
 		"daily_trace_limit" : 50,
