@@ -354,7 +354,10 @@ fn value_to_u32_option(value: serde_json::Value) -> Option<u32> {
 	}
 }
 
-pub fn read_model_spec(model_name: String, seed: Option<u64>) -> Result<(simulation::SimConfig, StdRng), Box<dyn Error>> {
+pub fn read_model_spec(
+	model_name: String,
+	seed: Option<u64>,
+) -> Result<(simulation::SimConfig, StdRng), Box<dyn Error>> {
 	// This function is extremely silly. I had unsolveable lifetime and ownership problems with
 	// using a strongly typed json reader. Also, reading the config may end up having complicated
 	// optional branches.
@@ -373,7 +376,8 @@ pub fn read_model_spec(model_name: String, seed: Option<u64>) -> Result<(simulat
 		global: read_sim_parameters(
 			value_to_path(raw_config["parameter_file"].clone())?,
 			value_to_number_option(raw_config["param_percentile"].clone()),
-			&mut master_rng)?,
+			&mut master_rng,
+		)?,
 
 		track: serde_json::from_value::<TrackConfig>(raw_config["contact_tracing"].clone()).unwrap(),
 		world: serde_json::from_value::<WorldConfig>(raw_config["world_params"].clone()).unwrap(),
@@ -477,15 +481,16 @@ pub fn read_sim_parameters(
 		let record: ParameterRow = result?;
 		map.insert(
 			record.parameter,
-			structmap::value::Value::new(dist::DistType::get_distribution(
-				record.distribution,
-				record.mean,
-				record.std,
-				record.min,
-				record.max)?.draw(
-				&param_percentile,
-				rng,
-			)?),
+			structmap::value::Value::new(
+				dist::DistType::get_distribution(
+					record.distribution,
+					record.mean,
+					record.std,
+					record.min,
+					record.max,
+				)?
+				.draw(&param_percentile, rng)?,
+			),
 		);
 	}
 	let dis = simulation::SimParameters::from_genericmap(map);

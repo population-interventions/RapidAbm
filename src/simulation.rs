@@ -45,7 +45,10 @@ pub struct SimParameters {
 
 impl SimParameters {
 	pub fn has_default(self: &Self) -> bool {
-		self.isolation_effect == -100.0 || self.bad_mask_effect == -100.0 || self.good_mask_effect == -100.0 || self.infectivity_draw == -100.0
+		self.isolation_effect == -100.0
+			|| self.bad_mask_effect == -100.0
+			|| self.good_mask_effect == -100.0
+			|| self.infectivity_draw == -100.0
 	}
 }
 

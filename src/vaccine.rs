@@ -30,8 +30,11 @@ pub struct VaccineRollout {
 
 impl VaccineRollout {
 	pub fn new(config: &SimConfig, mut rng: StdRng) -> Result<VaccineRollout, Box<dyn Error>> {
-		let vaccine_types =
-			input::read_protection_files(&config.vaccine.vaccine_prot, &config.vaccine.vaccine_percentile, &mut rng)?;
+		let vaccine_types = input::read_protection_files(
+			&config.vaccine.vaccine_prot,
+			&config.vaccine.vaccine_percentile,
+			&mut rng,
+		)?;
 		let waves = input::read_vaccine_waves(&config)?;
 		Ok(VaccineRollout {
 			waves: waves,

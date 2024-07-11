@@ -147,7 +147,9 @@ impl InfectionType {
 			non_infectious_period: parameters.non_infectious_period,
 			infectious_period: parameters.infectious_period,
 			infectious_peak_prop: parameters.infectious_peak_prop,
-			peak_strength: config.disease.infectivity_mult * config.global.infectivity_draw * parameters.infectivity,
+			peak_strength: config.disease.infectivity_mult
+				* config.global.infectivity_draw
+				* parameters.infectivity,
 			hosp_admit_time_prop: config.disease.hosp_admit_time_prop,
 			asymptomatic_track_mult: config.track.asymptomatic_track_mult,
 			notice_chance: config.track.notice_chance,

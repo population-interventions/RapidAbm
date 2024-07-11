@@ -37,11 +37,20 @@ fn main() {
 	};
 
 	let init_start = Instant::now();
-	let model_spec = if args.len() > 1 {String::from(&args[1])} else {String::from("default_conf")};
-	let model_seed: Option<u64> = if args.len() > 2 {args[2].trim().parse::<u64>().ok()} else {None};
+	let model_spec = if args.len() > 1 {
+		String::from(&args[1])
+	} else {
+		String::from("default_conf")
+	};
+	let model_seed: Option<u64> = if args.len() > 2 {
+		args[2].trim().parse::<u64>().ok()
+	} else {
+		None
+	};
 	println!("Running {} with seed {:?}", model_spec, model_seed);
 
-	let (config, master_rng) = input::read_model_spec(model_spec, model_seed).expect("Error reading model spec");
+	let (config, master_rng) =
+		input::read_model_spec(model_spec, model_seed).expect("Error reading model spec");
 	let state = simulation::Simulation::init_simulation(config, master_rng);
 	let init_elapsed = init_start.elapsed();
 
@@ -55,6 +64,12 @@ fn main() {
 	}
 	let sim_elapsed = sim_start.elapsed();
 
-	println!("Init: {} ms", (init_elapsed.as_secs() * 1_000) + (init_elapsed.subsec_nanos() / 1_000_000) as u64);
-	println!("Run: {} ms", (sim_elapsed.as_secs() * 1_000) + (sim_elapsed.subsec_nanos() / 1_000_000) as u64);
+	println!(
+		"Init: {} ms",
+		(init_elapsed.as_secs() * 1_000) + (init_elapsed.subsec_nanos() / 1_000_000) as u64
+	);
+	println!(
+		"Run: {} ms",
+		(sim_elapsed.as_secs() * 1_000) + (sim_elapsed.subsec_nanos() / 1_000_000) as u64
+	);
 }
