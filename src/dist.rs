@@ -3,6 +3,7 @@ use rand_distr::{Beta, Distribution, Normal};
 use serde::{Deserialize, Serialize};
 use std::{error::Error, fmt};
 
+use error;
 use family;
 use util;
 
@@ -125,13 +126,19 @@ impl DistType {
 	pub fn draw(self: &Self, draw_percentile: &Option<f64>, rng: &mut StdRng) -> Result<f64, Box<dyn Error>> {
 		if let Some(percentile) = draw_percentile {
 			return match self {
-				DistType::Beta { dist, scale, offset } => Ok(0.5), // TODO IMPLEMENT PERCENTILE
-				DistType::Normal { dist, lower, upper } => Ok(0.5), // TODO IMPLEMENT PERCENTILE
+				DistType::Beta { dist, scale, offset } => Err(error::ModelSpecError {
+					source: String::from("TODO: Implement Beta Percentile"),
+				})?,
+				DistType::Normal { dist, lower, upper } => Err(error::ModelSpecError {
+					source: String::from("TODO: Implement Normal Percentile"),
+				})?,
 				DistType::LogNormal {
 					log_dist,
 					log_lower,
 					log_upper,
-				} => Ok(0.5), // TODO IMPLEMENT PERCENTILE
+				} => Err(error::ModelSpecError {
+					source: String::from("TODO: Implement LogNormal Percentile"),
+				})?,
 				DistType::Uniform { lower, upper } => Ok((lower * (1.0 - percentile) + upper) * percentile),
 				DistType::LogUniform { lower, upper } => Ok(f64::exp(
 					f64::ln(*lower) * (1.0 - percentile) + f64::ln(*upper) * percentile,
