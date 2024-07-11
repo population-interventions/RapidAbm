@@ -229,7 +229,7 @@ impl Observer {
 	}
 
 	pub fn write_output(self: &Self, config: &SimConfig) -> Result<(), Box<dyn Error>> {
-		if let Some(output_file) = &config.output_file {
+		if let Some(output_file) = &config.output.output_file {
 			let mut writer = csv::Writer::from_path(&**output_file)?;
 			for line in self.daily_data.iter() {
 				writer.serialize(&line)?;

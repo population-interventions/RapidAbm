@@ -49,10 +49,10 @@ pub struct Policy {
 }
 
 impl PolicyStage {
-	pub fn new(config: &SimConfig, parameters: &SimParameters, raw: &PolicyParameters) -> Self {
-		let isolate_effect = parameters.isolation_effect;
-		let bad_mask_effect = parameters.bad_mask_effect;
-		let good_mask_effect = parameters.good_mask_effect;
+	pub fn new(config: &SimConfig, raw: &PolicyParameters) -> Self {
+		let isolate_effect = config.global.isolation_effect;
+		let bad_mask_effect = config.global.bad_mask_effect;
+		let good_mask_effect = config.global.good_mask_effect;
 		let isolate_effect = util::odds_to_pr(util::pr_to_odds(isolate_effect) * raw.isolate_effect_mult);
 
 		PolicyStage {
@@ -86,13 +86,13 @@ impl PolicyStage {
 }
 
 impl Policy {
-	pub fn new(config: &SimConfig, parameters: &SimParameters, rng: StdRng) -> Result<Self, Box<dyn Error>> {
+	pub fn new(config: &SimConfig, rng: StdRng) -> Result<Self, Box<dyn Error>> {
 		let raw_policy = input::read_policy_file(config)?;
 		let mut stage_parameters = Vec::new();
 		for raw in raw_policy.iter() {
-			stage_parameters.push(PolicyStage::new(config, parameters, &raw));
+			stage_parameters.push(PolicyStage::new(config, &raw));
 		}
-		let current_stage_index = config.init_stage;
+		let current_stage_index = config.policy.init_stage;
 		let policy = Policy {
 			current_stage_index: current_stage_index,
 			current_stage: stage_parameters

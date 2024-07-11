@@ -80,30 +80,91 @@ The model is configured by a specification file found in \path{model_specs}. The
 
 \begin{xltabular}{\linewidth}{| l | l | X |} \hline
 	Name & Type & Description \\ \hline 
+	\path{seed} & $\textbf{Integer}$ & The random seed used to draw model parameters and to run the model. \\ \hline
+	\path{sim_days} & $\textbf{Integer}$ & The number of days that the model is run for. \\ \hline
+	\path{parameter_file} & $\textbf{path[csv]}$ & Global simulation parameters that should be drawn. See Section \ref{conf:parameter_file}. \\ \hline
+	\path{policy_params} & $\textbf{Table}$ & Global simulation parameters that should be drawn. See Section \ref{conf:policy_params}. \\ \hline
+	\path{agent_params} & $\textbf{Table}$ & Configuration for agent initialisation and behaviour. See Section \ref{conf:agent_params}. \\ \hline
+	\path{vaccine_params} & $\textbf{Table}$ & Configuration for vaccines and the vaccine rollout. See Section \ref{conf:vaccine_params}. \\ \hline
+	\path{disease_params} & $\textbf{Table}$ & Configuration for diseases. See Section \ref{conf:disease_params}. \\ \hline
+	\path{world_params} & $\textbf{Table}$ & Configuration for the world size and location density. See Section \ref{conf:world_params}. \\ \hline
+	\path{contact_tracing} & $\textbf{Table}$ & Configuration of the infection noticing and tracing system. See Section \ref{conf:contact_tracing}. \\ \hline
+	\path{output} & $\textbf{Table}$ & Configuration of the outputs of the model. See Section \ref{conf:output}. \\ \hline
+\end{xltabular}
+
+\subsection{Input Files}
+
+Model parameters of type $\textbf{path[csv]}$ refer to standalone csv tables. These files have a particular format with the following six columns; \path{parameter}, \path{mean}, \path{std}, \path{min}, \path{max} and \path{distribution}.
+
+Each file has a specific list of parameters that must be specified, which are set in the \path{parameter} columns. The remaining columns determine the distribution from which the parameter is drawn. The interpretation of the numeric columns depends on the \path{distribution}. The following distributions are available.
+
+\begin{xltabular}{\linewidth}{| l | X |} \hline
+	Type & Description \\ \hline 
+	\path{Fixed} & Takes the value of \path{mean}. \\ \hline
+	\path{Uniform} & A uniform distribution ranging from \path{lower} to \path{upper}. \\ \hline
+	\path{LogUniform} & A uniform distribution on the log scale. $e^{\text{Uniform}(\ln \text{lower}, \ln \text{upper})}$. \\ \hline
+	\path{LogOddsUniform} & A uniform distribution on the log offs scale. First \path{lower} and \path{upper} are converted from probabilities to log odds, then a value is drawn uniformly between them, then the value is converted back to a probability. \\ \hline
+	\path{Beta} & A beta distribution that is rescaled and shifted to range from \path{lower} to \path{upper}. The resulting distribution has mean and standard deviation \path{mean} and \path{std}. \\ \hline
+\end{xltabular}
+
+\subsection{General Parameters}\label{conf:parameter_file}
+
+\subsection{Policy}\label{conf:policy_params}
+
+\subsection{Agents}\label{conf:agent_params}
+
+\subsection{Vaccine}\label{conf:vaccine_params}
+
+\subsection{Disease}\label{conf:disease_params}
+
+\begin{xltabular}{\linewidth}{| l | l | X |} \hline
+	Name & Type & Description \\ \hline 
+	\path{default_disease_id*} & $\textbf{u32}$ & The disease ID of the disease used to initialise the model. Defaults to 0. \\ \hline
+	\path{infectivity_mult} & $\textbf{f64}$ & A global multiplier on the peak infectivity of diseases in the model. \\ \hline
+	\path{hosp_admit_time_prop} & $\textbf{f64}$ & People are admitted to hospital on $\lfloor \text{\path{hosp_admit_time_prop}} * \text{\path{infection duration}}\rfloor + \text{\path{non-infective period}}$. \\ \hline
+	\path{hosp_duration} & $\textbf{f64}$ &  \\ \hline
+\end{xltabular}
+
+\subsection{World}\label{conf:world_params}
+
+\begin{xltabular}{\linewidth}{| l | l | X |} \hline
+	Name & Type & Description \\ \hline 
 	\path{world_width} & $\textbf{u32}$ & The width of the world in grid cells. \\ \hline
 	\path{worth_height} & $\textbf{u32}$ & The height of the world in grid cells. \\ \hline
-	\path{family_generator} & $\textbf{String}$ & Select which family generator to use. Currently can be \path{Huge} or \path{Normal}, with the latter being the main one and the former being a test case. See Section \ref{sec:familyGen}. \\ \hline
-	\path{agent_count} & $\textbf{u32}$ & The number of individual agents to run in the model. \\ \hline
-	\path{agent_speed} & $\textbf{f64}$ & A multiplier for the rate at which agents move each day. \\ \hline
-	\path{work_radius} & $\textbf{f64}$ & The search distance for finding a workplace upon model initialisation. Each agent picks a random workplace of the appropriate type within this radius, otherwise agents work at a random location within a circle defined by this radius. \\ \hline
 	\path{gather_location_count} & $\textbf{u32}$ & The number of shopping centre-like gathering locations. Everyone has a chance to go to these, and some people work at them. \\ \hline
 	\path{work_location_count} & $\textbf{u32}$ & The number of ordinary workplaces. Most people will work at a work location, but others will work at gather locations, schools, or essential workplaces. \\ \hline
 	\path{essential_location_count} & $\textbf{u32}$ & The number of workplaces predominantly staffed by essential workers. \\ \hline
 	\path{school_location_count} & $\textbf{u32}$ & The number of workplaces that represent schools. Children will tend to `work' at these. \\ \hline
+\end{xltabular}
+
+\subsection{Contact Tracing}\label{conf:contact_tracing}
+
+\subsection{Output}\label{conf:output}
+
+
+\section{Configuration}
+The model is configured by a specification file found in \path{model_specs}. The parameters are as follows.
+
+\begin{xltabular}{\linewidth}{| l | l | X |} \hline
+	Name & Type & Description \\ \hline 
+	
+	
+	\path{family_generator} & $\textbf{String}$ & Select which family generator to use. Currently can be \path{Huge} or \path{Normal}, with the latter being the main one and the former being a test case. See Section \ref{sec:familyGen}. \\ \hline
+	\path{agent_count} & $\textbf{u32}$ & The number of individual agents to run in the model. \\ \hline
+	\path{agent_speed} & $\textbf{f64}$ & A multiplier for the rate at which agents move each day. \\ \hline
+	\path{work_radius} & $\textbf{f64}$ & The search distance for finding a workplace upon model initialisation. Each agent picks a random workplace of the appropriate type within this radius, otherwise agents work at a random location within a circle defined by this radius. \\ \hline
 	\path{init_infections} & $\textbf{u32}$ & The number of agents that start infected. \\ \hline
 	\path{init_stage} & $\textbf{u32}$ & The level of lockdown restrictions in place at the start of the model. \\ \hline
-	\path{infectivity_mult} & $\textbf{f64}$ & A global multiplier on the peak infectivity of diseases in the model. \\ \hline
 	\path{disease_percentile*} & $\textbf{f64}$ & An optional parameter that forces the percentile for disease parameter draws. \\ \hline
 	\path{vaccine_percentile*} & $\textbf{f64}$ & An optional parameter that forces the percentile for vaccine parameter draws. \\ \hline
 	\path{param_percentile} & $\textbf{f64}$ & An optional parameter that forces the percentile for simulation parameter draws. \\ \hline
-	\path{default_disease_id*} & $\textbf{u32}$ & The disease ID of the disease used to initialise the model. Defaults to 0. \\ \hline
+	
 	\path{daily_trace_limit} & $\textbf{f64}$ & The mean number of cases that can be traced per day. \\ \hline
 	\path{daily_trace_limit_std} & $\textbf{f64}$ & The standard deviation of traces per day, drawn each day around the mean. \\ \hline
 	\path{seed} & $\textbf{u64}$ & The random seed used in the model, for repeatability. \\ \hline
 	\path{sim_days} & $\textbf{u32}$ & The number of days to run the model. \\ \hline
 	
 	
-	\path{hosp_admit_time_prop} & $\textbf{f64}$ & People are admitted to hospital on $\lfloor \text{\path{hosp_admit_time_prop}} * \text{\path{infection duration}}\rfloor + \text{\path{non-infective period}}$. \\ \hline
 	\path{asymptomatic_track_mult} & $\textbf{f64}$ & Multiplies the daily chance of being tracked for asymptomatic people. \\ \hline
 	\path{notice_chance} & $\textbf{f64}$ & The daily c. \\ \hline
 	\path{asymptomatic_notice_mult} & $\textbf{f64}$  & Multiplies the chance of self-noticing infection for asymptomatic people. \\ \hline
@@ -111,7 +172,6 @@ The model is configured by a specification file found in \path{model_specs}. The
 	\path{track_from_notice_chance} & $\textbf{f64}$ &  \\ \hline
 	\path{track_attempts} & $\textbf{u32}$ &  \\ \hline
 	\path{track_chance} & $\textbf{f64}$ &  \\ \hline
-	\path{hosp_duration} & $\textbf{f64}$ &  \\ \hline
 	
 	
 	

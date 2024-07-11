@@ -29,17 +29,10 @@ pub struct SimConfig {
 	pub(crate) agent: input::AgentConfig,
 	pub(crate) vaccine: input::VaccineConfig,
 	pub(crate) disease: input::DiseaseConfig,
-
-	pub(crate) init_stage: u32,
-	pub(crate) seed: u64,
+	pub(crate) policy: input::PolicyConfig,
+	pub(crate) output: input::OutputConfig,
+	pub(crate) global: SimParameters,
 	pub(crate) sim_days: u32,
-	pub(crate) disease_percentile: Option<f64>,
-	pub(crate) vaccine_percentile: Option<f64>,
-	pub(crate) parameter_file: Box<PathBuf>,
-	pub(crate) param_percentile: Option<f64>,
-	pub(crate) policy_file: Box<PathBuf>,
-	pub(crate) output_file: Option<Box<PathBuf>>,
-	pub(crate) output_gif: bool,
 }
 
 #[derive(FromMap, Debug, Deserialize, Clone)]
@@ -47,11 +40,12 @@ pub struct SimParameters {
 	pub(crate) isolation_effect: f64,
 	pub(crate) bad_mask_effect: f64,
 	pub(crate) good_mask_effect: f64,
+	pub(crate) infectivity_draw: f64,
 }
 
 impl SimParameters {
 	pub fn has_default(self: &Self) -> bool {
-		self.isolation_effect == -100.0 || self.bad_mask_effect == -100.0 || self.good_mask_effect == -100.0
+		self.isolation_effect == -100.0 || self.bad_mask_effect == -100.0 || self.good_mask_effect == -100.0 || self.infectivity_draw == -100.0
 	}
 }
 
@@ -61,6 +55,7 @@ impl Default for SimParameters {
 			isolation_effect: -100.0,
 			bad_mask_effect: -100.0,
 			good_mask_effect: -100.0,
+			infectivity_draw: -100.0,
 		}
 	}
 }
@@ -73,16 +68,10 @@ impl Default for SimConfig {
 			agent: input::AgentConfig::default(),
 			vaccine: input::VaccineConfig::default(),
 			disease: input::DiseaseConfig::default(),
-			init_stage: 0,
-			seed: 32,
+			policy: input::PolicyConfig::default(),
+			output: input::OutputConfig::default(),
+			global: SimParameters::default(),
 			sim_days: 30,
-			disease_percentile: None,
-			vaccine_percentile: None,
-			parameter_file: Box::new(PathBuf::from("data/test/sim_parameters.csv")),
-			param_percentile: None,
-			policy_file: Box::new(PathBuf::from("data/test/policy.csv")),
-			output_file: None,
-			output_gif: false,
 		}
 	}
 }
@@ -99,8 +88,7 @@ pub struct Simulation {
 }
 
 impl Simulation {
-	pub fn init_simulation(config: SimConfig) -> Result<Simulation, Box<dyn Error>> {
-		let mut master_rng = StdRng::seed_from_u64(config.seed);
+	pub fn init_simulation(config: SimConfig, mut master_rng: StdRng) -> Result<Simulation, Box<dyn Error>> {
 		let world_rng = StdRng::seed_from_u64(master_rng.next_u64());
 		let infection_rng = StdRng::seed_from_u64(master_rng.next_u64());
 		let vaccine_rng = StdRng::seed_from_u64(master_rng.next_u64());
@@ -108,13 +96,12 @@ impl Simulation {
 		let mut parameter_rng = StdRng::seed_from_u64(master_rng.next_u64());
 		//print!("{:?}\n", parameters);
 
-		let parameters = input::read_sim_parameters(&config, &mut parameter_rng)?;
 		let world = Rc::new(RefCell::new(World::init_world(&config, world_rng)?));
 		print!("World Initialized\n");
 
 		let mut infection_selector = InfectionSelector::new(&config, infection_rng)?;
 		let mut vaccine_schedule = VaccineRollout::new(&config, vaccine_rng)?;
-		let policy = Policy::new(&config, &parameters, policy_rng)?;
+		let policy = Policy::new(&config, policy_rng)?;
 		print!("Policy Initialized\n");
 
 		let (agents, agents_ordered) = Agent::generate_agents(
@@ -131,7 +118,7 @@ impl Simulation {
 		world.borrow_mut().set_agents_ordered(agents_ordered);
 		print!("Agents Initialized\n");
 
-		let opt_out_gif = if config.output_gif {
+		let opt_out_gif = if config.output.output_gif {
 			let mut out_gif = Gif::new(
 				String::from("output/output.gif"),
 				world.borrow().width as u16,
@@ -241,7 +228,7 @@ mod tests {
 			},
 			..SimConfig::default()
 		};
-		let state = Simulation::init_simulation(test_conf);
+		let state = Simulation::init_simulation(test_conf, StdRng::seed_from_u64(0));
 		match state {
 			Err(err) => {
 				// Ideally I would cast to error::ModelSpecError, but I'm not going to
@@ -271,7 +258,7 @@ mod tests {
 			sim_days: 150,
 			..SimConfig::default()
 		};
-		let state = Simulation::init_simulation(test_conf);
+		let state = Simulation::init_simulation(test_conf, StdRng::seed_from_u64(0));
 		let state = state.unwrap().run_simulation().unwrap();
 
 		let agent_states = observer::get_current_agent_states(&state.agents);
@@ -303,7 +290,7 @@ mod tests {
 			sim_days: 150,
 			..SimConfig::default()
 		};
-		let state = Simulation::init_simulation(test_conf);
+		let state = Simulation::init_simulation(test_conf, StdRng::seed_from_u64(0));
 		let state = state.unwrap().run_simulation().unwrap();
 		let observer_status = state.observer.get_current_status();
 
@@ -336,7 +323,7 @@ mod tests {
 			sim_days: 150,
 			..SimConfig::default()
 		};
-		let state = Simulation::init_simulation(test_conf);
+		let state = Simulation::init_simulation(test_conf, StdRng::seed_from_u64(0));
 		let state = state.unwrap().run_simulation().unwrap();
 		let observer_status = state.observer.get_current_status();
 
@@ -362,7 +349,7 @@ mod tests {
 			sim_days: 150,
 			..SimConfig::default()
 		};
-		let state = Simulation::init_simulation(test_conf);
+		let state = Simulation::init_simulation(test_conf, StdRng::seed_from_u64(0));
 		let state = state.unwrap().run_simulation().unwrap();
 
 		let agent_states = observer::get_current_agent_states(&state.agents);

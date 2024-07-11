@@ -1,12 +1,11 @@
 {
-	"init_stage" : 0,
-	"disease_percentile" : 0.5,
-	"vaccine_percentile" : 0.5,
-	"param_percentile" : 0.5,
 	"seed" : 32,
 	"sim_days" : 30,
-	"policy_file" : "data/test/policy.csv",
 	"parameter_file" : "data/test/sim_parameters.csv",
+	"policy_params" : {
+		"init_stage" : 0,
+		"policy_file" : "data/test/policy.csv"
+	},
 	"agent_params" : {
 		"family_generator" : "Normal",
 		"agent_count" : 50000,
@@ -53,6 +52,8 @@
 		"track_attempts": 3,
 		"track_from_notice_chance": 0.5
 	},
-	"output_file" : "output/daily_output.csv",
-	"output_gif" : false
+	"output" : {
+		"output_file" : "output/daily_output.csv",
+		"output_gif" : false
+	}
 }

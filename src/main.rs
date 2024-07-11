@@ -41,8 +41,8 @@ fn main() {
 	let model_seed: Option<u64> = if args.len() > 2 {args[2].trim().parse::<u64>().ok()} else {None};
 	println!("Running {} with seed {:?}", model_spec, model_seed);
 
-	let config = input::read_model_spec(model_spec, model_seed).expect("Error reading model spec");
-	let state = simulation::Simulation::init_simulation(config);
+	let (config, master_rng) = input::read_model_spec(model_spec, model_seed).expect("Error reading model spec");
+	let state = simulation::Simulation::init_simulation(config, master_rng);
 	let init_elapsed = init_start.elapsed();
 
 	let sim_start = Instant::now();

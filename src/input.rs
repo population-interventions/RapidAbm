@@ -1,4 +1,4 @@
-use rand::rngs::StdRng;
+use rand::{rngs::StdRng, seq::SliceRandom, RngCore, SeedableRng};
 use std::collections::HashMap;
 use std::{self, error::Error, path::Path, path::PathBuf};
 
@@ -101,6 +101,7 @@ impl Default for AgentConfig {
 pub struct VaccineConfig {
 	pub(crate) vaccine_schedule: Box<PathBuf>,
 	pub(crate) vaccine_prot: Vec<Box<PathBuf>>,
+	pub(crate) vaccine_percentile: Option<f64>,
 }
 
 impl Default for VaccineConfig {
@@ -108,6 +109,7 @@ impl Default for VaccineConfig {
 		VaccineConfig {
 			vaccine_schedule: Box::new(PathBuf::from("data/test/vaccine_schedule.csv")),
 			vaccine_prot: vec![Box::new(PathBuf::from("data/test/base_vaccine.csv"))],
+			vaccine_percentile: None,
 		}
 	}
 }
@@ -121,6 +123,7 @@ pub struct DiseaseConfig {
 	pub(crate) disease_variants: Vec<Box<PathBuf>>,
 	pub(crate) post_disease_prot: Vec<Box<PathBuf>>,
 	pub(crate) infectivity_mult: f64,
+	pub(crate) disease_percentile: Option<f64>,
 }
 
 impl Default for DiseaseConfig {
@@ -132,6 +135,39 @@ impl Default for DiseaseConfig {
 			default_disease_id: Some(0),
 			disease_variants: vec![Box::new(PathBuf::from("data/test/disease_parameters.csv"))],
 			post_disease_prot: vec![Box::new(PathBuf::from("data/test/post_infection_immunity.csv"))],
+			disease_percentile: None,
+		}
+	}
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PolicyConfig {
+	pub(crate) init_stage: u32,
+	pub(crate) policy_file: Box<PathBuf>,
+}
+
+impl Default for PolicyConfig {
+	fn default() -> Self {
+		PolicyConfig {
+			init_stage: 0,
+			policy_file: Box::new(PathBuf::from("data/test/policy.csv")),
+		}
+	}
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct OutputConfig {
+	pub(crate) output_gif: bool,
+	pub(crate) output_file: Option<Box<PathBuf>>,
+}
+
+impl Default for OutputConfig {
+	fn default() -> Self {
+		OutputConfig {
+			output_gif: false,
+			output_file: None,
 		}
 	}
 }
@@ -317,7 +353,7 @@ fn value_to_u32_option(value: serde_json::Value) -> Option<u32> {
 	}
 }
 
-pub fn read_model_spec(model_name: String, seed: Option<u64>) -> Result<simulation::SimConfig, Box<dyn Error>> {
+pub fn read_model_spec(model_name: String, seed: Option<u64>) -> Result<(simulation::SimConfig, StdRng), Box<dyn Error>> {
 	// This function is extremely silly. I had unsolveable lifetime and ownership problems with
 	// using a strongly typed json reader. Also, reading the config may end up having complicated
 	// optional branches.
@@ -328,27 +364,27 @@ pub fn read_model_spec(model_name: String, seed: Option<u64>) -> Result<simulati
 	let reader = std::io::BufReader::new(file);
 	let raw_config: serde_json::Value = serde_json::from_reader(reader)?;
 
+	let seed = seed.unwrap_or_else(|| serde_json::from_value(raw_config["seed"].clone()).unwrap());
+	let mut master_rng = StdRng::seed_from_u64(seed);
+
 	let config = simulation::SimConfig {
-		init_stage: serde_json::from_value(raw_config["init_stage"].clone()).unwrap(),
-		seed: seed.unwrap_or_else(|| serde_json::from_value(raw_config["seed"].clone()).unwrap()),
 		sim_days: serde_json::from_value(raw_config["sim_days"].clone()).unwrap(),
-		disease_percentile: value_to_number_option(raw_config["disease_percentile"].clone()),
-		vaccine_percentile: value_to_number_option(raw_config["vaccine_percentile"].clone()),
-		param_percentile: value_to_number_option(raw_config["param_percentile"].clone()),
-		parameter_file: value_to_path(raw_config["parameter_file"].clone())?,
-		policy_file: value_to_path(raw_config["policy_file"].clone())?,
-		output_file: value_to_path_option(raw_config["output_file"].clone()),
-		output_gif: serde_json::from_value(raw_config["output_gif"].clone()).unwrap(),
+		global: read_sim_parameters(
+			value_to_path(raw_config["parameter_file"].clone())?,
+			value_to_number_option(raw_config["param_percentile"].clone()),
+			&mut master_rng)?,
 
 		track: serde_json::from_value::<TrackConfig>(raw_config["contact_tracing"].clone()).unwrap(),
 		world: serde_json::from_value::<WorldConfig>(raw_config["world_params"].clone()).unwrap(),
 		agent: serde_json::from_value::<AgentConfig>(raw_config["agent_params"].clone()).unwrap(),
 		vaccine: serde_json::from_value::<VaccineConfig>(raw_config["vaccine_params"].clone()).unwrap(),
 		disease: serde_json::from_value::<DiseaseConfig>(raw_config["disease_params"].clone()).unwrap(),
+		policy: serde_json::from_value::<PolicyConfig>(raw_config["policy_params"].clone()).unwrap(),
+		output: serde_json::from_value::<OutputConfig>(raw_config["output"].clone()).unwrap(),
 	};
 
 	//print!("{:?}\n", &config);
-	Ok(config)
+	Ok((config, master_rng))
 }
 
 pub fn get_population_structure(file: &Path) -> Result<Vec<Cohort>, Box<dyn Error>> {
@@ -394,7 +430,7 @@ pub fn read_disease_files_table(
 					record.std,
 					record.min,
 					record.max,
-					&config.disease_percentile,
+					&config.disease.disease_percentile,
 					rng,
 				)?),
 			);
@@ -430,10 +466,11 @@ pub fn read_disease_files_table(
 }
 
 pub fn read_sim_parameters(
-	config: &simulation::SimConfig,
+	parameter_file: Box<PathBuf>,
+	param_percentile: Option<f64>,
 	rng: &mut StdRng,
 ) -> Result<simulation::SimParameters, Box<dyn Error>> {
-	let rdr = csv::Reader::from_path(&*config.parameter_file);
+	let rdr = csv::Reader::from_path(&*parameter_file);
 	let mut map = structmap::GenericMap::new();
 	for result in rdr?.deserialize() {
 		let record: ParameterRow = result?;
@@ -445,7 +482,7 @@ pub fn read_sim_parameters(
 				record.std,
 				record.min,
 				record.max,
-				&config.param_percentile,
+				&param_percentile,
 				rng,
 			)?),
 		);
@@ -458,7 +495,7 @@ pub fn read_sim_parameters(
 }
 
 pub fn read_policy_file(config: &simulation::SimConfig) -> Result<Vec<PolicyParameters>, Box<dyn Error>> {
-	let rdr = csv::Reader::from_path(&*config.policy_file);
+	let rdr = csv::Reader::from_path(&*config.policy.policy_file);
 	let mut rows: Vec<PolicyParameters> = Vec::new();
 	let mut stage = 0;
 	for result in rdr?.deserialize() {
