@@ -14,6 +14,8 @@ pub struct UncertaintySpecifiationError {
 #[derive(PartialEq, Serialize, Deserialize, Debug, std::cmp::Eq, Hash, Clone)]
 pub enum InputDistType {
 	Beta,
+	Normal,
+	LogNormal,
 	Uniform,
 	LogUniform,
 	LogOddsUniform,
@@ -25,6 +27,16 @@ pub enum DistType {
 		dist: Beta<f64>,
 		scale: f64,
 		offset: f64,
+	},
+	Normal {
+		dist: Normal<f64>,
+		lower: f64,
+		upper: f64,
+	},
+	LogNormal {
+		log_dist: Normal<f64>,
+		log_lower: f64,
+		log_upper: f64,
 	},
 	Uniform {
 		lower: f64,
@@ -53,6 +65,12 @@ impl DistType {
 	) -> Result<DistType, Box<dyn Error>> {
 		Ok(match distribution {
 			InputDistType::Beta => DistType::get_beta_parameters(mean, std, lower, upper)?,
+			InputDistType::Normal => DistType::Normal {
+				dist: Normal::new(mean, std)?,
+				lower: lower,
+				upper: upper,
+			},
+			InputDistType::LogNormal => DistType::get_log_normal_parameters(mean, std, lower, upper)?,
 			InputDistType::Uniform => DistType::Uniform {
 				lower: lower,
 				upper: upper,
@@ -75,6 +93,13 @@ impl DistType {
 		lower: f64,
 		upper: f64,
 	) -> Result<DistType, Box<dyn Error>> {
+		let log_mean = f64::ln(mean.powi(2) / f64::sqrt(mean.powi(2) + std.powi(2)));
+		let log_std = f64::sqrt(f64::ln(1.0 + std.powi(2) / mean.powi(2)));
+		Ok(DistType::LogNormal {
+			log_dist: Normal::new(log_mean, log_std)?,
+			log_upper: upper.ln(),
+			log_lower: lower.ln(),
+		})
 	}
 
 	fn get_beta_parameters(mean: f64, std: f64, lower: f64, upper: f64) -> Result<DistType, Box<dyn Error>> {
@@ -100,7 +125,13 @@ impl DistType {
 	pub fn draw(self: &Self, draw_percentile: &Option<f64>, rng: &mut StdRng) -> Result<f64, Box<dyn Error>> {
 		if let Some(percentile) = draw_percentile {
 			return match self {
-				DistType::Beta { dist, scale, offset } => Ok(DistType::beta_draw(dist, scale, offset, rng)), // TODO IMPLEMENT BETA PERCENTILE
+				DistType::Beta { dist, scale, offset } => Ok(0.5), // TODO IMPLEMENT PERCENTILE
+				DistType::Normal { dist, lower, upper } => Ok(0.5), // TODO IMPLEMENT PERCENTILE
+				DistType::LogNormal {
+					log_dist,
+					log_lower,
+					log_upper,
+				} => Ok(0.5), // TODO IMPLEMENT PERCENTILE
 				DistType::Uniform { lower, upper } => Ok((lower * (1.0 - percentile) + upper) * percentile),
 				DistType::LogUniform { lower, upper } => Ok(f64::exp(
 					f64::ln(*lower) * (1.0 - percentile) + f64::ln(*upper) * percentile,
@@ -114,6 +145,12 @@ impl DistType {
 		}
 		match self {
 			DistType::Beta { dist, scale, offset } => Ok(DistType::beta_draw(dist, scale, offset, rng)),
+			DistType::Normal { dist, lower, upper } => draw_normal_from_dist(dist, *lower, *upper, rng),
+			DistType::LogNormal {
+				log_dist,
+				log_lower,
+				log_upper,
+			} => Ok(draw_normal_from_dist(log_dist, *log_lower, *log_upper, rng)?.exp()),
 			DistType::Uniform { lower, upper } => Ok(draw_uniform(*lower, *upper, rng)),
 			DistType::LogUniform { lower, upper } => Ok(draw_log_uniform(*lower, *upper, rng)),
 			DistType::LogOddsUniform { lower, upper } => {
@@ -202,6 +239,19 @@ pub fn draw_normal_integer(
 		result = normal.sample(rng);
 	}
 	Ok((result + 0.5).floor() as i32)
+}
+
+pub fn draw_normal_from_dist(
+	dist: &Normal<f64>,
+	lower: f64,
+	upper: f64,
+	rng: &mut StdRng,
+) -> Result<f64, Box<dyn Error>> {
+	let mut result = dist.sample(rng);
+	while result < lower || result >= upper {
+		result = dist.sample(rng);
+	}
+	Ok(result)
 }
 
 pub fn draw_normal(

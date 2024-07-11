@@ -94,7 +94,9 @@ The model is configured by a specification file found in \path{model_specs}. The
 
 \subsection{Input Files}\label{sec:inputFile}
 
-Model parameters of type $\textbf{path[csv]}$ refer to standalone csv tables. Many of these files share the same format consisting of the following six columns; \path{parameter}, \path{mean}, \path{std}, \path{min}, \path{max} and \path{distribution}. The \path{parameter} indexes the parameters being specified. The remaining columns determine the distribution from which the parameter is drawn. The interpretation of the numeric columns depends on the \path{distribution}. The following distributions are available.
+Model parameters of type $\textbf{path[csv]}$ refer to standalone csv tables. Many of these files share the same format consisting of the following six columns; \path{parameter}, \path{mean}, \path{std}, \path{min}, \path{max} and \path{distribution}. The \path{parameter} indexes the parameters being specified. The remaining columns determine the distribution from which the parameter is drawn. The interpretation of the numeric columns depends on the \path{distribution}.
+
+The following distributions are available. Every distribution that uses \path{mean} and \path{std} has the specified mean and standard deviation. The values are not converted onto other scales.
 
 \begin{xltabular}{\linewidth}{| l | X |} \hline
 	Type & Description \\ \hline 
@@ -102,7 +104,9 @@ Model parameters of type $\textbf{path[csv]}$ refer to standalone csv tables. Ma
 	\path{Uniform} & A uniform distribution ranging from \path{lower} to \path{upper}. \\ \hline
 	\path{LogUniform} & A uniform distribution on the log scale. $e^{\text{Uniform}(\ln \text{lower}, \ln \text{upper})}$. \\ \hline
 	\path{LogOddsUniform} & A uniform distribution on the log offs scale. First \path{lower} and \path{upper} are converted from probabilities to log odds, then a value is drawn uniformly between them, then the value is converted back to a probability. \\ \hline
-	\path{Beta} & A beta distribution that is rescaled and shifted to range from \path{lower} to \path{upper}. The resulting distribution has mean and standard deviation \path{mean} and \path{std}. \\ \hline
+	\path{Beta} & A beta distribution that is rescaled and shifted to range from \path{lower} to \path{upper}. \\ \hline
+	\path{Normal} & A normal distribution with the specified parameters and bounds. \\ \hline
+	\path{LogNormal} & A log normal distribution with the specified parameters and bounds. \\ \hline
 \end{xltabular}
 
 Each parameter is specified in rows of the form above, however, not all parameters are interpreted the same way. Some parameters can only range between zero and one, or are truncated to be an integer. These restrictions are notated by $\textbf{Frac}$ and $\textbf{Integer}$ respectively. Parameters of type $\textbf{Number}$ are assumed to be non-negative.
