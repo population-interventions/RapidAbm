@@ -149,7 +149,7 @@ impl DistType {
 		Ok(dist.inverse_cdf(percentile) * scale + offset)
 	}
 
-	pub fn draw(self: &Self, draw_percentile: &Option<f64>, rng: &mut StdRng) -> Result<f64, Box<dyn Error>> {
+	pub fn draw_maybe_percentile(self: &Self, draw_percentile: &Option<f64>, rng: &mut StdRng) -> Result<f64, Box<dyn Error>> {
 		if let Some(percentile) = draw_percentile {
 			return match self {
 				DistType::Beta { dist, alpha, beta, scale, offset } => Ok(DistType::get_beta_percentile(*alpha, *beta, *scale, *offset, *percentile)?),
@@ -174,8 +174,12 @@ impl DistType {
 				DistType::Fixed { value } => Ok(*value),
 			};
 		}
+		Ok(self.draw(rng))
+	}
+
+	pub fn draw(self: &Self, rng: &mut StdRng) -> f64 {
 		match self {
-			DistType::Beta { dist, alpha, beta, scale, offset } => Ok(DistType::beta_draw(dist, scale, offset, rng)),
+			DistType::Beta { dist, alpha, beta, scale, offset } => DistType::beta_draw(dist, scale, offset, rng),
 			DistType::Normal { dist, mean, std, lower, upper } => draw_normal_from_dist(dist, *lower, *upper, rng),
 			DistType::LogNormal {
 				log_dist,
@@ -183,15 +187,16 @@ impl DistType {
 				log_std,
 				log_lower,
 				log_upper,
-			} => Ok(draw_normal_from_dist(log_dist, log_lower.unwrap_or(0.0), *log_upper, rng)?.exp()),
-			DistType::Uniform { lower, upper } => Ok(draw_uniform(*lower, *upper, rng)),
-			DistType::LogUniform { lower, upper } => Ok(draw_log_uniform(*lower, *upper, rng)),
+			} => draw_normal_from_dist(log_dist, log_lower.unwrap_or(-1000000000.0), *log_upper, rng).exp(),
+			DistType::Uniform { lower, upper } => draw_uniform(*lower, *upper, rng),
+			DistType::LogUniform { lower, upper } => draw_log_uniform(*lower, *upper, rng),
 			DistType::LogOddsUniform { lower, upper } => {
-				Ok(util::odds_to_pr(draw_log_uniform(*lower, *upper, rng)))
+				util::odds_to_pr(draw_log_uniform(*lower, *upper, rng))
 			}
-			DistType::Fixed { value } => Ok(*value),
+			DistType::Fixed { value } => *value,
 		}
 	}
+
 }
 
 impl fmt::Display for UncertaintySpecifiationError {
@@ -279,12 +284,12 @@ pub fn draw_normal_from_dist(
 	lower: f64,
 	upper: f64,
 	rng: &mut StdRng,
-) -> Result<f64, Box<dyn Error>> {
+) -> f64 {
 	let mut result = dist.sample(rng);
 	while result < lower || result >= upper {
 		result = dist.sample(rng);
 	}
-	Ok(result)
+	result
 }
 
 pub fn draw_normal(

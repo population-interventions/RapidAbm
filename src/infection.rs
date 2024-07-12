@@ -49,6 +49,7 @@ pub struct InfectionType {
 	infectious_period: f64,
 	infectious_peak_prop: f64,
 	peak_strength: f64,
+	infectivity_het_dist: dist::DistType,
 	hosp_admit_time_prop: f64,
 	hosp_duration: u32,
 	track_attempts: u32,
@@ -149,7 +150,8 @@ impl InfectionType {
 			infectious_peak_prop: parameters.infectious_peak_prop,
 			peak_strength: config.disease.infectivity_mult
 				* config.global.infectivity_draw
-				* parameters.infectivity,
+				* parameters.peak_infectivity,
+			infectivity_het_dist: dist::DistType::get_distribution(dist::InputDistType::LogNormal, 1.0, parameters.infectivity_het_std, 0.0, 20.0)?,
 			hosp_admit_time_prop: config.disease.hosp_admit_time_prop,
 			asymptomatic_track_mult: config.track.asymptomatic_track_mult,
 			notice_chance: config.track.notice_chance,
@@ -196,7 +198,7 @@ impl InfectionType {
 		let mut symptomatic_chance = self.asymptomatic_chance[reciever.person_type.age as usize];
 		let mut hosp_chance = self.hosp_chance[reciever.person_type.age as usize];
 		let mut fatal_chance = self.fataly_chance[reciever.person_type.age as usize];
-		let mut infectivity_mult = 1.0;
+		let mut infectivity_mult = self.infectivity_het_dist.draw(rng);
 		let mut track_chance = self.track_chance;
 		let mut notice_chance = self.notice_chance;
 

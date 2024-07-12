@@ -176,41 +176,72 @@ The disease parameters are set in the \path{disease_params} table in the model s
 	Name & Type & Description \\ \hline 
 	\path{default_disease_id*} & $\textbf{Integer}$ & The disease ID used to initialise the model. Defaults to 0. \\ \hline
 	\path{infectivity_mult} & $\textbf{Number}$ & A global multiplier on peak infectivity of diseases. \\ \hline
-	\path{hosp_admit_time_prop} & $\textbf{Frac}$ & The proportion of infective time at which someone is admitted to hospital. \\ \hline
+	\path{hosp_admit_time_prop} & $\textbf{Frac}$ & The proportion of infective time at which someone is admitted to hospital. In the notation below, hospitalisation day is $A + (C - A) * \text{\path{hosp_admit_time_prop}}$. \\ \hline
 	\path{hosp_duration} & $\textbf{Integer}$ & How many days someone is in hospital. \\ \hline
 	\path{disease_variants} & $\textbf{list[path[csv]]}$ & A list of disease specification files. The position in the list is the disease ID of the disease, starting at zero. \\ \hline
 	\path{post_disease_prot} & $\textbf{list[path[csv]]}$ & A list of disease vaccinations that each disease ID confers after the agent recovers. \\ \hline
 	\path{disease_percentile*} & $\textbf{Frac}$ & Percentile to use for disease parameter draws \\ \hline
 \end{xltabular}
 
-Each disease file in \path{disease_variants} has the following rows, and is formatted as in Section \ref{sec:inputFile}.
+Disease-specific parameters are defined in the \path{disease_variants} files, with format as per the table below. Post-disease immunity is defined in the \path{post_disease_prot} files, which have the same format as vaccination, see Section \ref{conf:vaccine_params}. 
+
+Disease has two direct effects on the model.
+\begin{itemize}
+	\item Infecting other agents
+	\item Health outcomes
+\end{itemize}
+The propensity for a diseased agent to infect other agents is defined by its infectivity profile, which gives infectivity as a function of days since infection. The final profile varies depending on agent parameters, including vaccination. The base infectivity profile of a disease is as follows.
+\begin{itemize}
+	\item Infectivity is zero for some duration, up to time $A$.
+	\item Infectivity rises linearly to a peak $P$ at time $B$.
+	\item Infectivity drops linearly to zero at the total duration of the disease, at time $C$.
+\end{itemize}
+The infectivity profile of a particular instance of a disease can be modified by two factors. The following is speculative and easy to change, but here is the idea.
+\begin{itemize}
+	\item Biological ``disease severity'', $S$.
+	\item Mechanical infectivity multiplier, $I$.
+\end{itemize}
+The final infectivity profile then looks like this.
+\begin{itemize}
+	\item Infectivity is zero for some duration, up to time $A$.
+	\item Infectivity rises linearly to a peak $PI\sqrt{S}$ at time $A + (B - A)\sqrt{S}$.
+	\item Infectivity drops linearly to zero at the total duration of the disease, at time $A + (C - A)\sqrt{S}$.
+\end{itemize}
+The idea here is that mechanical interventions, such as masking and isolation, can only reduce the infectivity of an agent on any given day. So they just scale the area up and down. Many mechanical interventions only have intermittent coverage, so $I$ can change from day to day.
+
+On the other hand, biological factors modify infectivity by changing the severity of the underlying disease, so they reduce peak infectivity and infectious duration. The $\sqrt{S}$ terms ensure that halving either $S$ or $I$ halves the integral of the infectivity profile, so parameters are easier to compare.
+
+Biological mitigation factors tend to be vaccines, previous infection, and between-agent heterogeneity. For some reason we model asymptomatic interventions as having the same duration, at reduced infectivity, so their effect is multiplied into $I$.
+
+Each disease file in  has the following rows, and is formatted as in Section \ref{sec:inputFile}.
 \begin{xltabular}{\linewidth}{| l | l | X |} \hline
 	Name & Type & Description \\ \hline 
-	\path{non_infectious_period} & $\textbf{Number}$ &  \\ \hline
-	\path{infectious_period} & $\textbf{Frac}$ &  \\ \hline
-	\path{infectious_peak_prop} & $\textbf{Frac}$ &  \\ \hline
-	\path{infectivity} & $\textbf{Frac}$ &  \\ \hline
-	\path{asymptomatic_prop} & $\textbf{Frac}$ &  \\ \hline
-	\path{asymptomatic_at_10} & $\textbf{Frac}$ &  \\ \hline
-	\path{asymptomatic_at_90} & $\textbf{Frac}$ &  \\ \hline
-	\path{asymptomatic_infectiousness} & $\textbf{Frac}$ &  \\ \hline
-	\path{fatality_risk_at_10} & $\textbf{Frac}$ &  \\ \hline
-	\path{fatality_risk_at_90} & $\textbf{Frac}$ &  \\ \hline
-	\path{hosp_risk_at_10} & $\textbf{Frac}$ &  \\ \hline
-	\path{hosp_risk_at_90} & $\textbf{Frac}$ &  \\ \hline
-	\path{hosp_days} & $\textbf{Frac}$ &  \\ \hline
-	\path{icu_hosp_risk} & $\textbf{Frac}$ &  \\ \hline
-	\path{icu_days} & $\textbf{Frac}$ &  \\ \hline
-	\path{incursion_day} & $\textbf{Frac}$ &  \\ \hline
-	\path{replacement_chance} & $\textbf{Frac}$ &  \\ \hline
-	\path{infectivity_escape} & $\textbf{Frac}$ &  \\ \hline
-	\path{asymptomatic_escape} & $\textbf{Frac}$ &  \\ \hline
-	\path{hosp_escape} & $\textbf{Frac}$ &  \\ \hline
-	\path{fatality_escape} & $\textbf{Frac}$ &  \\ \hline
-	\path{escape_factor} & $\textbf{Frac}$ &  \\ \hline
+	\path{non_infectious_period} & $\textbf{Number}$ & $A = \text{\path{non_infectious_period}}$ \\ \hline
+	\path{infectious_period} & $\textbf{Number}$ & $C = A + \text{\path{infectious_period}}$ \\ \hline
+	\path{infectious_peak_prop} & $\textbf{Frac}$ & $B = A + (C - A) * \text{\path{infectious_peak_prop}}$ \\ \hline
+	\path{peak_infectivity} & $\textbf{Number}$ & $P = \text{\path{peak_infectivity}}$ \\ \hline
+	\path{infectivity_het_std} & $\textbf{Number}$ & The standard deviation for a LogNormal per-disease event draw that multiplies ``disease severity'', $S$. The mean of the distribution is $1$. \\ \hline
+	\path{hosp_days} & $\textbf{Number}$ & How many days are spent in hospital. \\ \hline
+	\path{icu_hosp_risk} & $\textbf{Frac}$ & The chance of being admitted to ICU given you are in hospital. \\ \hline
+	\path{icu_days} & $\textbf{Frac}$ & How many days are spent in ICU on top of being in hospital. \\ \hline
+	\path{asymptomatic_prop} & $\textbf{Frac}$ & The base proportion of asymptomatic cases. The proportions of asymptomatic 10 or 90 year-olds being is the base proportion multiplied by the age-specific proportions. These two points define a linear relationship on the log odds scale, which is then used to determine the proportions for all other ages. \\ \hline
+	\path{asymptomatic_at_10} & $\textbf{Frac}$ & See above. \\ \hline
+	\path{asymptomatic_at_90} & $\textbf{Frac}$ & See above. \\ \hline
+	\path{asymptomatic_infectiousness} & $\textbf{Frac}$ & A multiplier on peak infectivity, $P$, for asymptomatic cases. \\ \hline
+	\path{fatality_risk_at_10} & $\textbf{Frac}$ & Chance of death for 10 year-olds, extrapolated using the same system as \path{asymptomatic_prop}, but without the base proportion multiplier. \\ \hline
+	\path{fatality_risk_at_90} & $\textbf{Frac}$ &  See above. \\ \hline
+	\path{hosp_risk_at_10} & $\textbf{Frac}$ & Chance of hospitalisation, using the same system as 	\path{fatality_risk_at_10}. \\ \hline
+	\path{hosp_risk_at_90} & $\textbf{Frac}$ & See above. \\ \hline
+	\path{incursion_day} & $\textbf{Integer}$ & The day from which the disease becomes available. Incursions are generated with this variant. \\ \hline
+	\path{replacement_chance} & $\textbf{Frac}$ & The chance of infection events spontaneously generating this variant (ie person A has Delta and magically infects person B with Epsilon). The old model had this, we might want something more sophisticated. \\ \hline
+	\path{infectivity_escape} & $\textbf{Frac}$ & Unimplemented, but the idea is an odds ratio for vaccine escape. \\ \hline
+	\path{asymptomatic_escape} & $\textbf{Frac}$ & See above. \\ \hline
+	\path{hosp_escape} & $\textbf{Frac}$ & See above. \\ \hline
+	\path{fatality_escape} & $\textbf{Frac}$ & See above. \\ \hline
+	\path{escape_factor} & $\textbf{Frac}$ & See above. \\ \hline
 \end{xltabular}
 
-People are admitted to hospital on $\lfloor \text{\path{hosp_admit_time_prop}} * \text{\path{infection duration}}\rfloor + \text{\path{non-infective period}}$
+\subsection{Vaccine}\label{conf:vaccine_params}
 
 \subsection{Policy}\label{conf:policy_params}
 
@@ -225,7 +256,6 @@ People are admitted to hospital on $\lfloor \text{\path{hosp_admit_time_prop}} *
 	\path{family_generator} & $\textbf{Option}$ & \\ \hline
 	
 \end{xltabular}
-\subsection{Vaccine}\label{conf:vaccine_params}
 
 \subsection{Contact Tracing}\label{conf:contact_tracing}
 

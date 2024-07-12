@@ -205,7 +205,8 @@ pub struct DiseaseParameters {
 	pub(crate) non_infectious_period: f64,
 	pub(crate) infectious_period: f64,
 	pub(crate) infectious_peak_prop: f64,
-	pub(crate) infectivity: f64,
+	pub(crate) peak_infectivity: f64,
+	pub(crate) infectivity_het_std: f64,
 	pub(crate) asymptomatic_prop: f64,
 	pub(crate) asymptomatic_at_10: f64,
 	pub(crate) asymptomatic_at_90: f64,
@@ -231,7 +232,8 @@ impl DiseaseParameters {
 		self.non_infectious_period == -100.0
 			|| self.infectious_period == -100.0
 			|| self.infectious_peak_prop == -100.0
-			|| self.infectivity == -100.0
+			|| self.peak_infectivity == -100.0
+			|| self.infectivity_het_std == -100.0
 			|| self.asymptomatic_prop == -100.0
 			|| self.asymptomatic_at_10 == -100.0
 			|| self.asymptomatic_at_90 == -100.0
@@ -259,7 +261,8 @@ impl Default for DiseaseParameters {
 			non_infectious_period: -100.0,
 			infectious_period: -100.0,
 			infectious_peak_prop: -100.0,
-			infectivity: -100.0,
+			peak_infectivity: -100.0,
+			infectivity_het_std: -100.0,
 			asymptomatic_prop: -100.0,
 			asymptomatic_at_10: -100.0,
 			asymptomatic_at_90: -100.0,
@@ -434,7 +437,7 @@ pub fn read_disease_files_table(
 					record.mean,
 					record.std,
 					record.min,
-					record.max)?.draw(
+					record.max)?.draw_maybe_percentile(
 					&config.disease.disease_percentile,
 					rng,
 				)?),
@@ -451,7 +454,7 @@ pub fn read_disease_files_table(
 			dis.infectious_period              = dis.infectious_period     * base.infectious_period;
 			dis.hosp_days                      = dis.hosp_days             * base.hosp_days;
 			dis.icu_days                       = dis.icu_days              * base.icu_days;
-			dis.infectivity                    = dis.infectivity           * base.infectivity;
+			dis.peak_infectivity               = dis.peak_infectivity      * base.peak_infectivity;
 			dis.infectious_peak_prop           = util::odds_to_pr(util::pr_to_odds(dis.infectious_peak_prop       ) * base.infectious_peak_prop);
 			dis.asymptomatic_prop              = util::odds_to_pr(util::pr_to_odds(dis.asymptomatic_prop          ) * base.asymptomatic_prop);
 			dis.asymptomatic_at_10             = util::odds_to_pr(util::pr_to_odds(dis.asymptomatic_at_10         ) * base.asymptomatic_at_10);
@@ -489,7 +492,7 @@ pub fn read_sim_parameters(
 					record.min,
 					record.max,
 				)?
-				.draw(&param_percentile, rng)?,
+				.draw_maybe_percentile(&param_percentile, rng)?,
 			),
 		);
 	}
@@ -535,7 +538,7 @@ pub fn read_protection_files(
 					record.mean,
 					record.std,
 					record.min,
-					record.max)?.draw(
+					record.max)?.draw_maybe_percentile(
 					force_percentile,
 					rng,
 				)?),

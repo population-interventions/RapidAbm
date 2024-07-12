@@ -31,6 +31,7 @@ pub const MAX_AGE: f64 = 105.0;
 
 fn main() {
 	let args: Vec<String> = env::args().collect();
+	println!("Start");
 
 	match env::current_exe() {
 		Ok(exe_path) => println!("Path of this executable is: {}", exe_path.display()),

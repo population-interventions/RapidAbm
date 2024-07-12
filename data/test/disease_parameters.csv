@@ -2,7 +2,8 @@ parameter,mean,std,min,max,distribution
 non_infectious_period,0,0,2,14,LogUniform
 infectious_period,0,0,2,14,LogUniform
 infectious_peak_prop,0,0,0.2,0.5,LogUniform
-infectivity,1,0,0,0,Fixed
+peak_infectivity,1,0,0,0,Fixed
+infectivity_het_std,0.1,0.05,0.001,1,Normal
 asymptomatic_prop,0,0,0.02,0.8,LogOddsUniform
 asymptomatic_at_10,0,0,0.1,10,LogOddsUniform
 asymptomatic_at_90,0,0,0.1,10,LogOddsUniform
