@@ -25,6 +25,7 @@ extern crate serde;
 extern crate serde_json;
 extern crate structmap;
 extern crate structmap_derive;
+extern crate statrs;
 
 pub const MAX_AGE: f64 = 105.0;
 

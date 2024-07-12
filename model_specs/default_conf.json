@@ -1,6 +1,7 @@
 {
 	"sim_days" : 30,
 	"parameter_file" : "data/test/sim_parameters.csv",
+	"param_percentile": 0.2,
 	"seed" : 32,
 	"world_params" : {
 		"world_width" : 2000,

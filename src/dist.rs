@@ -2,6 +2,7 @@ use rand::{rngs::StdRng, Rng, SeedableRng};
 use rand_distr::{Beta, Distribution, Normal};
 use serde::{Deserialize, Serialize};
 use std::{error::Error, fmt};
+use statrs::distribution::ContinuousCDF;
 
 use error;
 use family;
@@ -26,17 +27,23 @@ pub enum InputDistType {
 pub enum DistType {
 	Beta {
 		dist: Beta<f64>,
+		alpha: f64,
+		beta: f64,
 		scale: f64,
 		offset: f64,
 	},
 	Normal {
 		dist: Normal<f64>,
+		mean: f64,
+		std: f64,
 		lower: f64,
 		upper: f64,
 	},
 	LogNormal {
 		log_dist: Normal<f64>,
-		log_lower: f64,
+		log_mean: f64,
+		log_std: f64,
+		log_lower: Option<f64>,
 		log_upper: f64,
 	},
 	Uniform {
@@ -68,6 +75,8 @@ impl DistType {
 			InputDistType::Beta => DistType::get_beta_parameters(mean, std, lower, upper)?,
 			InputDistType::Normal => DistType::Normal {
 				dist: Normal::new(mean, std)?,
+				mean: mean,
+				std: std,
 				lower: lower,
 				upper: upper,
 			},
@@ -98,9 +107,19 @@ impl DistType {
 		let log_std = f64::sqrt(f64::ln(1.0 + std.powi(2) / mean.powi(2)));
 		Ok(DistType::LogNormal {
 			log_dist: Normal::new(log_mean, log_std)?,
+			log_mean: mean.ln(),
+			log_std: std.ln(),
 			log_upper: upper.ln(),
-			log_lower: lower.ln(),
+			log_lower: if lower > 0.0 {Some(lower.ln())} else {None},
 		})
+	}
+
+	fn get_normal_percentile(mean: f64, std: f64, lower: Option<f64>, upper: Option<f64>, percentile: f64) -> Result<f64, Box<dyn Error>> {
+		let dist = statrs::distribution::Normal::new(mean, std)?;
+		let lower_percentile = if let Some(lower) = lower {dist.cdf(lower)} else {0.0};
+		let upper_percentile = if let Some(upper) = upper {dist.cdf(upper)} else {1.0};
+		let percentile = lower_percentile + (upper_percentile - lower_percentile) * percentile;
+		Ok(dist.inverse_cdf(percentile))
 	}
 
 	fn get_beta_parameters(mean: f64, std: f64, lower: f64, upper: f64) -> Result<DistType, Box<dyn Error>> {
@@ -112,6 +131,8 @@ impl DistType {
 		let beta = (1.0 - mean) * nu;
 		Ok(DistType::Beta {
 			dist: Beta::new(alpha, beta)?,
+			alpha: alpha,
+			beta: beta,
 			scale: (upper - lower),
 			offset: lower,
 		})
@@ -123,22 +144,25 @@ impl DistType {
 		result
 	}
 
+	fn get_beta_percentile(alpha: f64, beta: f64, scale: f64, offset: f64, percentile: f64) -> Result<f64, Box<dyn Error>> {
+		let dist = statrs::distribution::Beta::new(alpha, beta)?;
+		Ok(dist.inverse_cdf(percentile) * scale + offset)
+	}
+
 	pub fn draw(self: &Self, draw_percentile: &Option<f64>, rng: &mut StdRng) -> Result<f64, Box<dyn Error>> {
 		if let Some(percentile) = draw_percentile {
 			return match self {
-				DistType::Beta { dist, scale, offset } => Err(error::ModelSpecError {
-					source: String::from("TODO: Implement Beta Percentile"),
-				})?,
-				DistType::Normal { dist, lower, upper } => Err(error::ModelSpecError {
-					source: String::from("TODO: Implement Normal Percentile"),
-				})?,
+				DistType::Beta { dist, alpha, beta, scale, offset } => Ok(DistType::get_beta_percentile(*alpha, *beta, *scale, *offset, *percentile)?),
+				DistType::Normal { dist, mean, std, lower, upper } => 
+					Ok(DistType::get_normal_percentile(*mean, *std, Some(*lower), Some(*upper), *percentile)?),
 				DistType::LogNormal {
 					log_dist,
+					log_mean,
+					log_std,
 					log_lower,
 					log_upper,
-				} => Err(error::ModelSpecError {
-					source: String::from("TODO: Implement LogNormal Percentile"),
-				})?,
+				} => 
+				Ok(DistType::get_normal_percentile(*log_mean, *log_std, *log_lower, Some(*log_upper), *percentile)?.exp()),
 				DistType::Uniform { lower, upper } => Ok((lower * (1.0 - percentile) + upper) * percentile),
 				DistType::LogUniform { lower, upper } => Ok(f64::exp(
 					f64::ln(*lower) * (1.0 - percentile) + f64::ln(*upper) * percentile,
@@ -151,13 +175,15 @@ impl DistType {
 			};
 		}
 		match self {
-			DistType::Beta { dist, scale, offset } => Ok(DistType::beta_draw(dist, scale, offset, rng)),
-			DistType::Normal { dist, lower, upper } => draw_normal_from_dist(dist, *lower, *upper, rng),
+			DistType::Beta { dist, alpha, beta, scale, offset } => Ok(DistType::beta_draw(dist, scale, offset, rng)),
+			DistType::Normal { dist, mean, std, lower, upper } => draw_normal_from_dist(dist, *lower, *upper, rng),
 			DistType::LogNormal {
 				log_dist,
+				log_mean,
+				log_std,
 				log_lower,
 				log_upper,
-			} => Ok(draw_normal_from_dist(log_dist, *log_lower, *log_upper, rng)?.exp()),
+			} => Ok(draw_normal_from_dist(log_dist, log_lower.unwrap_or(0.0), *log_upper, rng)?.exp()),
 			DistType::Uniform { lower, upper } => Ok(draw_uniform(*lower, *upper, rng)),
 			DistType::LogUniform { lower, upper } => Ok(draw_log_uniform(*lower, *upper, rng)),
 			DistType::LogOddsUniform { lower, upper } => {
