@@ -48,4 +48,4 @@ So 150,000 gather locations
 That leaves 580,000 other workplaces.
 
 The small model is 1/20th scale, with 33405 people.
-The small model is 358x358, which is 1/20th the area of 1600x1600
+The small model is 447x447, which is 1/20th the area of 2000x2000

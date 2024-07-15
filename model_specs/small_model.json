@@ -3,12 +3,12 @@
 	"sim_days" : 30,
 	"parameter_file" : "data/test/sim_parameters.csv",
 	"world_params" : {
-		"world_width" : 600,
-		"world_height" : 600,
-		"gather_location_count" : 150000,
-		"work_location_count" : 580000,
-		"essential_location_count" : 150000,
-		"school_location_count" : 20000
+		"world_width" : 447,
+		"world_height" : 447,
+		"gather_location_count" : 7500,
+		"work_location_count" : 34000,
+		"essential_location_count" : 7500,
+		"school_location_count" : 1000
 	},
 	"agent_params" : {
 		"family_generator" : "Victoria",
