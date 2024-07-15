@@ -1,0 +1,51 @@
+The main model has 6,681,000 agents.
+There are about 2.46 people per household.
+This corresponds to 2,717,00 households.
+
+There are around 10 million buisnesses in australia and 13 million workers (9 full time, 4 part time).
+So about as many buisnesses as households. Buisnesses miss government employment, and many small buisnesses will have home offices or be contractors.
+Apparently "The Geoscape data set collated by PSMA Australia" says there are 15.2 million buildings in Australia.
+Apparently 12% of Victorians live in apartments.
+Lets say that around 1/3 of the "buildings" are "workplaces". This means workplaces are, on average, 3x more crowded than homes.
+Therefore we need 1,000,000 workplaces.
+
+Fitting this many workplaces in requires a 1927x1927 space, so lets round up to 2000x2000.
+
+=== Employment in Australia ===
+IBIS
+Government: 1.8 million
+Health services: 1.1 million
+Proffesional: 0.95
+Community: 0.89
+Retail: 0.71
+Supermarket: 0.44
+Public Hospitals: 0.41
+Goverment Schools: 0.34
+Welfare: 0.34
+
+Other sources
+Retail: 1.2 million
+Hospitality: 0.95 millions
+Education: 0.31 million
+Health: 1 million
+Government: 2.1 million (7% of jobs)
+
+There are 2737 schools in Victoria, with about 1.05 million students.
+This averages to 244 students per school, which seems reasonable.
+It is unlikely that everyone in a school is explosed to each other, so the full mode has 20,000 "schools"
+This is averages 33 people per "school", which is approximately a class size. Students of other classes will mix with each other in the community and at home.
+
+If we apply the Aus -> Vic conversion factor of 0.26, then there are about 80,000 people employed in education.
+Applying this directly to schools would be 4 "teachers" per class.
+The numbers for employment probably include support staff etc.
+Lets say health and supermarkets are essential, which is about 1.8 million out of the 12 million workforce. So 15%ish of workplaces are essential
+150,000 essential workplaces
+
+People gather at retail, hospitality, and supermarkets, but these places tend to offer more casual employment, so will have fewer locations than suggested by employment.
+Lets say about 30% of the population works at "gather locations", but they are all half time.
+So 150,000 gather locations
+
+That leaves 580,000 other workplaces.
+
+The small model is 1/20th scale, with 33405 people.
+The small model is 358x358, which is 1/20th the area of 1600x1600
