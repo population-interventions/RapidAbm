@@ -91,6 +91,7 @@ impl Agent {
 		config: &SimConfig,
 		vaccine_schedule: &mut VaccineRollout,
 		home_patch: Patch,
+		home_size: f64,
 		person_type: &family::Person,
 		age_cohort: &input::Cohort,
 		worker_type_options: &Vec<dist::RandomItem<WorkType>>,
@@ -145,7 +146,11 @@ impl Agent {
 			isolate_prop: dist::draw_uniform(0.0, 1.0, rng),
 			mask_prop: dist::draw_uniform(0.0, 1.0, rng),
 			avoid_prop: dist::draw_uniform(0.0, 1.0, rng),
-			family_contact_mult: 1.0,
+			family_contact_mult: if home_size > config.global.max_house_spread {
+				config.global.max_house_spread / home_size
+			} else {
+				1.0
+			},
 			public_contact_mult: 1.0,
 			is_isolating: false,
 			in_infect_cache: false,
@@ -224,6 +229,7 @@ impl Agent {
 		while agent_index < config.agent.agent_count {
 			let family = get_random_family(rng)?;
 			let home_patch: Patch = world.sample_and_use_unused_patch()?;
+			let size = family.members.len() as f64;
 			for person in family.members.iter() {
 				if agent_index < config.agent.agent_count {
 					let agent = Rc::new(RefCell::new(Agent::init_agent(
@@ -231,6 +237,7 @@ impl Agent {
 						config,
 						vaccine_schedule,
 						home_patch.clone(),
+						size,
 						&person,
 						&population_structure[person.age as usize],
 						&worker_type_options[person.age as usize],
@@ -415,10 +422,14 @@ impl Agent {
 							// We could add (self.home_id != other_borrowed.home_id) && here, to avoid
 							// double counting. The current setup gives people of the same household
 							// two chances to infect each other if they spend the day with each other.
+							let contact_mult = if self.home_id == other_borrowed.home_id {
+								self.family_contact_mult * other_borrowed.family_contact_mult
+							} else {
+								self.public_contact_mult * other_borrowed.public_contact_mult
+							};
 							if dist::with_probability(
 								infection.get_infectivity(&self, day)
-									* self.public_contact_mult * other_borrowed.public_contact_mult
-									* self.get_disease_succeptiblity(day, infection.escape_factor),
+									* contact_mult * self.get_disease_succeptiblity(day, infection.escape_factor),
 								rng,
 							) {
 								return Some(*other_id);

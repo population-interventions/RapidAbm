@@ -41,6 +41,7 @@ pub struct SimParameters {
 	pub(crate) bad_mask_effect: f64,
 	pub(crate) good_mask_effect: f64,
 	pub(crate) infectivity_draw: f64,
+	pub(crate) max_house_spread: f64,
 }
 
 impl SimParameters {
@@ -49,6 +50,7 @@ impl SimParameters {
 			|| self.bad_mask_effect == -100.0
 			|| self.good_mask_effect == -100.0
 			|| self.infectivity_draw == -100.0
+			|| self.max_house_spread == -100.0
 	}
 }
 
@@ -59,6 +61,7 @@ impl Default for SimParameters {
 			bad_mask_effect: -100.0,
 			good_mask_effect: -100.0,
 			infectivity_draw: -100.0,
+			max_house_spread: -100.0,
 		}
 	}
 }

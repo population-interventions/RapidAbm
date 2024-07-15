@@ -151,7 +151,13 @@ impl InfectionType {
 			peak_strength: config.disease.infectivity_mult
 				* config.global.infectivity_draw
 				* parameters.peak_infectivity,
-			infectivity_het_dist: dist::DistType::get_distribution(dist::InputDistType::LogNormal, 1.0, parameters.infectivity_het_std, 0.0, 20.0)?,
+			infectivity_het_dist: dist::DistType::get_distribution(
+				dist::InputDistType::LogNormal,
+				1.0,
+				parameters.infectivity_het_std,
+				0.0,
+				20.0,
+			)?,
 			hosp_admit_time_prop: config.disease.hosp_admit_time_prop,
 			asymptomatic_track_mult: config.track.asymptomatic_track_mult,
 			notice_chance: config.track.notice_chance,

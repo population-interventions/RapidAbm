@@ -1,8 +1,8 @@
 use rand::{rngs::StdRng, Rng, SeedableRng};
 use rand_distr::{Beta, Distribution, Normal};
 use serde::{Deserialize, Serialize};
-use std::{error::Error, fmt};
 use statrs::distribution::ContinuousCDF;
+use std::{error::Error, fmt};
 
 use error;
 use family;
@@ -110,14 +110,28 @@ impl DistType {
 			log_mean: mean.ln(),
 			log_std: std.ln(),
 			log_upper: upper.ln(),
-			log_lower: if lower > 0.0 {Some(lower.ln())} else {None},
+			log_lower: if lower > 0.0 { Some(lower.ln()) } else { None },
 		})
 	}
 
-	fn get_normal_percentile(mean: f64, std: f64, lower: Option<f64>, upper: Option<f64>, percentile: f64) -> Result<f64, Box<dyn Error>> {
+	fn get_normal_percentile(
+		mean: f64,
+		std: f64,
+		lower: Option<f64>,
+		upper: Option<f64>,
+		percentile: f64,
+	) -> Result<f64, Box<dyn Error>> {
 		let dist = statrs::distribution::Normal::new(mean, std)?;
-		let lower_percentile = if let Some(lower) = lower {dist.cdf(lower)} else {0.0};
-		let upper_percentile = if let Some(upper) = upper {dist.cdf(upper)} else {1.0};
+		let lower_percentile = if let Some(lower) = lower {
+			dist.cdf(lower)
+		} else {
+			0.0
+		};
+		let upper_percentile = if let Some(upper) = upper {
+			dist.cdf(upper)
+		} else {
+			1.0
+		};
 		let percentile = lower_percentile + (upper_percentile - lower_percentile) * percentile;
 		Ok(dist.inverse_cdf(percentile))
 	}
@@ -144,25 +158,64 @@ impl DistType {
 		result
 	}
 
-	fn get_beta_percentile(alpha: f64, beta: f64, scale: f64, offset: f64, percentile: f64) -> Result<f64, Box<dyn Error>> {
+	fn get_beta_percentile(
+		alpha: f64,
+		beta: f64,
+		scale: f64,
+		offset: f64,
+		percentile: f64,
+	) -> Result<f64, Box<dyn Error>> {
 		let dist = statrs::distribution::Beta::new(alpha, beta)?;
 		Ok(dist.inverse_cdf(percentile) * scale + offset)
 	}
 
-	pub fn draw_maybe_percentile(self: &Self, draw_percentile: &Option<f64>, rng: &mut StdRng) -> Result<f64, Box<dyn Error>> {
+	pub fn draw_maybe_percentile(
+		self: &Self,
+		draw_percentile: &Option<f64>,
+		rng: &mut StdRng,
+	) -> Result<f64, Box<dyn Error>> {
 		if let Some(percentile) = draw_percentile {
 			return match self {
-				DistType::Beta { dist, alpha, beta, scale, offset } => Ok(DistType::get_beta_percentile(*alpha, *beta, *scale, *offset, *percentile)?),
-				DistType::Normal { dist, mean, std, lower, upper } => 
-					Ok(DistType::get_normal_percentile(*mean, *std, Some(*lower), Some(*upper), *percentile)?),
+				DistType::Beta {
+					dist,
+					alpha,
+					beta,
+					scale,
+					offset,
+				} => Ok(DistType::get_beta_percentile(
+					*alpha,
+					*beta,
+					*scale,
+					*offset,
+					*percentile,
+				)?),
+				DistType::Normal {
+					dist,
+					mean,
+					std,
+					lower,
+					upper,
+				} => Ok(DistType::get_normal_percentile(
+					*mean,
+					*std,
+					Some(*lower),
+					Some(*upper),
+					*percentile,
+				)?),
 				DistType::LogNormal {
 					log_dist,
 					log_mean,
 					log_std,
 					log_lower,
 					log_upper,
-				} => 
-				Ok(DistType::get_normal_percentile(*log_mean, *log_std, *log_lower, Some(*log_upper), *percentile)?.exp()),
+				} => Ok(DistType::get_normal_percentile(
+					*log_mean,
+					*log_std,
+					*log_lower,
+					Some(*log_upper),
+					*percentile,
+				)?
+				.exp()),
 				DistType::Uniform { lower, upper } => Ok((lower * (1.0 - percentile) + upper) * percentile),
 				DistType::LogUniform { lower, upper } => Ok(f64::exp(
 					f64::ln(*lower) * (1.0 - percentile) + f64::ln(*upper) * percentile,
@@ -179,8 +232,20 @@ impl DistType {
 
 	pub fn draw(self: &Self, rng: &mut StdRng) -> f64 {
 		match self {
-			DistType::Beta { dist, alpha, beta, scale, offset } => DistType::beta_draw(dist, scale, offset, rng),
-			DistType::Normal { dist, mean, std, lower, upper } => draw_normal_from_dist(dist, *lower, *upper, rng),
+			DistType::Beta {
+				dist,
+				alpha,
+				beta,
+				scale,
+				offset,
+			} => DistType::beta_draw(dist, scale, offset, rng),
+			DistType::Normal {
+				dist,
+				mean,
+				std,
+				lower,
+				upper,
+			} => draw_normal_from_dist(dist, *lower, *upper, rng),
 			DistType::LogNormal {
 				log_dist,
 				log_mean,
@@ -196,7 +261,6 @@ impl DistType {
 			DistType::Fixed { value } => *value,
 		}
 	}
-
 }
 
 impl fmt::Display for UncertaintySpecifiationError {
@@ -279,12 +343,7 @@ pub fn draw_normal_integer(
 	Ok((result + 0.5).floor() as i32)
 }
 
-pub fn draw_normal_from_dist(
-	dist: &Normal<f64>,
-	lower: f64,
-	upper: f64,
-	rng: &mut StdRng,
-) -> f64 {
+pub fn draw_normal_from_dist(dist: &Normal<f64>, lower: f64, upper: f64, rng: &mut StdRng) -> f64 {
 	let mut result = dist.sample(rng);
 	while result < lower || result >= upper {
 		result = dist.sample(rng);
