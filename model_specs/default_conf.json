@@ -11,10 +11,13 @@
 		"essential_location_count" : 40000,
 		"school_location_count" : 40000
 	},
+	"init_params" : {
+		"infections" : 100,
+		"stage" : 0
+	},
 	"agent_params" : {
 		"family_generator" : "Victoria",
 		"agent_count" : 5000000,
-		"agent_speed" : 1,
 		"init_infections" : 50,
 		"population_file" : "data/test/pop.csv",
 		"workplace_matrix_file" : "data/test/workplace_matrix.csv",
@@ -40,7 +43,6 @@
 		]
 	},
 	"policy_params" : {
-		"init_stage" : 0,
 		"policy_file" : "data/test/policy.csv"
 	},
 	"contact_tracing" : {

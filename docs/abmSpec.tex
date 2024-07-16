@@ -134,6 +134,15 @@ The world parameters are set in the \path{world_params} table in the model speci
 	\path{school_location_count} & $\textbf{Integer}$ & The number of workplaces that represent schools. Children will tend to `work' at these. \\ \hline
 \end{xltabular}
 
+\subsection{Initialisation}\label{conf:init_params}
+Parameters directly related to initialisation are set in \path{init_params}.
+\begin{xltabular}{\linewidth}{| l | l | X |} \hline
+	Name & Type & Description \\ \hline 
+	\path{stage} & $\textbf{u32}$ & The level of lockdown restrictions in place at the start of the model. \\ \hline
+	\path{infections} & $\textbf{Number}$ & How many infections to seed the model with. \\ \hline
+\end{xltabular}
+To initialise the model with ongoing infections, use the vaccine schedule to give the population a recently acquired disease.
+
 \subsection{Agents}\label{conf:agent_params}
 The agent parameters are set in the \path{agent_params} table in the model specification.
 \begin{xltabular}{\linewidth}{| l | l | X |} \hline
@@ -141,7 +150,6 @@ The agent parameters are set in the \path{agent_params} table in the model speci
 	\path{family_generator} & $\textbf{Option}$ & The distribution from which to draw families. There are two options \path{Victoria} and \path{Huge}, with the latter being for testing. \\ \hline
 	\path{agent_count} & $\textbf{Integer}$ & The number of agents to generate for. \\ \hline
 	\path{agent_speed} & $\textbf{Number}$ & A global multiplier for agent speed. \\ \hline
-	\path{init_infections} & $\textbf{Number}$ & How many infections to seed the model with. \\ \hline
 	\path{population_file} & $\textbf{path[csv]}$ & A file that specifies per-age agent parameters. \\ \hline
 	\path{workplace_matrix_file} & $\textbf{path[csv]}$ & A file that specifies where different types of workers work. \\ \hline
 	\path{work_radius} & $\textbf{Number}$ & The distance agents search to set their workplace. This happens once at the start of the model. if no workplace is found within this radius, then they will claim a random location in this circle as their workplace. \\ \hline
@@ -275,7 +283,6 @@ The model is configured by a specification file found in \path{model_specs}. The
 	\path{agent_speed} & $\textbf{f64}$ & A multiplier for the rate at which agents move each day. \\ \hline
 	\path{work_radius} & $\textbf{f64}$ & The search distance for finding a workplace upon model initialisation. Each agent picks a random workplace of the appropriate type within this radius, otherwise agents work at a random location within a circle defined by this radius. \\ \hline
 	\path{init_infections} & $\textbf{u32}$ & The number of agents that start infected. \\ \hline
-	\path{init_stage} & $\textbf{u32}$ & The level of lockdown restrictions in place at the start of the model. \\ \hline
 	\path{disease_percentile*} & $\textbf{f64}$ & An optional parameter that forces the percentile for disease parameter draws. \\ \hline
 	\path{vaccine_percentile*} & $\textbf{f64}$ & An optional parameter that forces the percentile for vaccine parameter draws. \\ \hline
 	\path{param_percentile} & $\textbf{f64}$ & An optional parameter that forces the percentile for simulation parameter draws. \\ \hline

@@ -72,10 +72,25 @@ impl Default for WorldConfig {
 
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
+pub struct InitConfig {
+	pub(crate) stage: u32,
+	pub(crate) infections: u32,
+}
+
+impl Default for InitConfig {
+	fn default() -> Self {
+		InitConfig {
+			stage: 0,
+			infections: 1,
+		}
+	}
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct AgentConfig {
 	pub(crate) family_generator: simulation::FamilyGenerator,
 	pub(crate) agent_count: u32,
-	pub(crate) init_infections: u32,
 	pub(crate) agent_speed: f64,
 	pub(crate) population_file: Box<PathBuf>,
 	pub(crate) work_radius: f64,
@@ -87,7 +102,6 @@ impl Default for AgentConfig {
 		AgentConfig {
 			family_generator: simulation::FamilyGenerator::Victoria,
 			agent_count: 50,
-			init_infections: 1,
 			agent_speed: 1.5,
 			population_file: Box::new(PathBuf::from("data/test/pop.csv")),
 			work_radius: 15.0,
@@ -143,14 +157,12 @@ impl Default for DiseaseConfig {
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct PolicyConfig {
-	pub(crate) init_stage: u32,
 	pub(crate) policy_file: Box<PathBuf>,
 }
 
 impl Default for PolicyConfig {
 	fn default() -> Self {
 		PolicyConfig {
-			init_stage: 0,
 			policy_file: Box::new(PathBuf::from("data/test/policy.csv")),
 		}
 	}
@@ -384,6 +396,7 @@ pub fn read_model_spec(
 
 		track: serde_json::from_value::<TrackConfig>(raw_config["contact_tracing"].clone()).unwrap(),
 		world: serde_json::from_value::<WorldConfig>(raw_config["world_params"].clone()).unwrap(),
+		init: serde_json::from_value::<InitConfig>(raw_config["init_params"].clone()).unwrap(),
 		agent: serde_json::from_value::<AgentConfig>(raw_config["agent_params"].clone()).unwrap(),
 		vaccine: serde_json::from_value::<VaccineConfig>(raw_config["vaccine_params"].clone()).unwrap(),
 		disease: serde_json::from_value::<DiseaseConfig>(raw_config["disease_params"].clone()).unwrap(),

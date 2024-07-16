@@ -25,6 +25,7 @@ pub enum FamilyGenerator {
 #[derive(Debug)]
 pub struct SimConfig {
 	pub(crate) world: input::WorldConfig,
+	pub(crate) init: input::InitConfig,
 	pub(crate) track: input::TrackConfig,
 	pub(crate) agent: input::AgentConfig,
 	pub(crate) vaccine: input::VaccineConfig,
@@ -70,6 +71,7 @@ impl Default for SimConfig {
 	fn default() -> Self {
 		SimConfig {
 			world: input::WorldConfig::default(),
+			init: input::InitConfig::default(),
 			track: input::TrackConfig::default(),
 			agent: input::AgentConfig::default(),
 			vaccine: input::VaccineConfig::default(),
@@ -283,8 +285,11 @@ mod tests {
 				school_location_count: 10,
 				..input::WorldConfig::default()
 			},
+			init: input::InitConfig {
+				infections: 10,
+				..input::InitConfig::default()
+			},
 			agent: input::AgentConfig {
-				init_infections: 10,
 				agent_count: 500,
 				work_radius: 100.0,
 				..input::AgentConfig::default()
@@ -316,8 +321,11 @@ mod tests {
 				school_location_count: 10,
 				..input::WorldConfig::default()
 			},
+			init: input::InitConfig {
+				infections: 10,
+				..input::InitConfig::default()
+			},
 			agent: input::AgentConfig {
-				init_infections: 10,
 				agent_count: 500,
 				work_radius: 100.0,
 				..input::AgentConfig::default()

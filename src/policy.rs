@@ -92,7 +92,7 @@ impl Policy {
 		for raw in raw_policy.iter() {
 			stage_parameters.push(PolicyStage::new(config, &raw));
 		}
-		let current_stage_index = config.policy.init_stage;
+		let current_stage_index = config.init.stage;
 		let policy = Policy {
 			current_stage_index: current_stage_index,
 			current_stage: stage_parameters

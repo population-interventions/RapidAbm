@@ -261,7 +261,7 @@ impl Agent {
 
 		let agents_ordered: Vec<Rc<RefCell<Agent>>> = agents.clone();
 		agents.shuffle(rng);
-		let mut infections_remaining = config.agent.init_infections;
+		let mut infections_remaining = config.init.infections;
 		if infections_remaining > 0 {
 			for agent in agents.iter() {
 				let mut agent_borrow = agent.borrow_mut();
