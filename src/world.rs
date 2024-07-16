@@ -58,7 +58,7 @@ impl UsageTracker {
 		rng: &mut StdRng,
 	) -> Result<Patch, Box<error::ModelSpecError>> {
 		let mut new_patch = Patch { x: 0, y: 0 };
-		for _i in 0..80 {
+		for _i in 0..20_000 {
 			new_patch.x = rng.gen_range(0..self.width);
 			new_patch.y = rng.gen_range(0..self.height);
 
