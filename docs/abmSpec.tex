@@ -67,7 +67,7 @@
 \author{Tim Wilson}
 
 \begin{document}
-	
+
 \maketitle
 
 \tableofcontents
@@ -75,21 +75,45 @@
 \section{Overview}
 This model runs an agent based model to simulate a pandemic.
 
+\subsection{Specification Format}
+The model uses \path{.json} files for model specification and some types of input data. This is a structured data format that can be opened with any text editor. Json  is a very particular format requiring exact syntax. Errors can be found by entering files into an online json checker, found via a search engine.
+
+The following basic types are supported by \path{.json}. 
+\begin{xltabular}{\linewidth}{| l | X |} \hline
+	Type & Description \\ \hline 
+	$\textbf{string}$ & Text defined by $``\langle data \rangle"$. \\ \hline
+	$\textbf{number}$ & A number defined by $\langle data \rangle$. \\ \hline
+	$\textbf{bool}$ & \path{true} or \path{false}.\\ \hline
+	$\textbf{table}$ & An association of keys to data defined by $\{``key" : \langle data \rangle, ``key" : \langle data \rangle, \ldots\}$.\\ \hline
+	$\textbf{list}$ & An ordered list of data defined by $[\langle data \rangle, \langle data \rangle, \ldots]$.\\ \hline
+\end{xltabular}
+This documentation defines additional types on top of the inbuilt basic types. Numbers are generally required to be non-negative, unless otherwise specified. 
+
+\begin{xltabular}{\linewidth}{| l | l | X |} \hline
+	Type & Basic Type & Description \\ \hline 
+	$\textbf{integer}$ & $\textbf{number}$ & A whole number.\\ \hline
+	$\textbf{frac}$ & $\textbf{number}$ & A number between zero and one inclusive.\\ \hline
+	$\textbf{option}$ & $\textbf{string}$ & A string that takes a prescribed set of values.\\ \hline
+	$\textbf{path[csv]}$ & $\textbf{string}$ & Path to a \path{.csv}. \\ \hline
+	$\textbf{list[bla]}$ & $\textbf{list}$ & A list where elements must be of type \path{bla}.\\ \hline
+\end{xltabular}
+Later section of this documentation use these types to specify the format of \path{.json} files. It is important that input data has the correct type. Parameters followed by an asterisk (\path{*}) are ``optional'' in the sense that they are not necessarily required, although in some cases the model might require at least or exactly one of a few optional parameters to be set.
+
 \section{Configuration}
 The model is configured by a specification file found in \path{model_specs}. The parameters are as follows.
 
 \begin{xltabular}{\linewidth}{| l | l | X |} \hline
 	Name & Type & Description \\ \hline 
-	\path{seed} & $\textbf{Integer}$ & The random seed used to draw model parameters and to run the model. \\ \hline
-	\path{sim_days} & $\textbf{Integer}$ & The number of days that the model is run for. \\ \hline
+	\path{seed} & $\textbf{integer}$ & The random seed used to draw model parameters and to run the model. \\ \hline
+	\path{sim_days} & $\textbf{integer}$ & The number of days that the model is run for. \\ \hline
 	\path{parameter_file} & $\textbf{path[csv]}$ & Global simulation parameters that should be drawn. See Section \ref{conf:parameter_file}. \\ \hline
-	\path{world_params} & $\textbf{Table}$ & Configuration for the world size and location density. See Section \ref{conf:world_params}. \\ \hline
-	\path{agent_params} & $\textbf{Table}$ & Configuration for agent initialisation and behaviour. See Section \ref{conf:agent_params}. \\ \hline
-	\path{disease_params} & $\textbf{Table}$ & Configuration for diseases. See Section \ref{conf:disease_params}. \\ \hline
-	\path{vaccine_params} & $\textbf{Table}$ & Configuration for vaccines and the vaccine rollout. See Section \ref{conf:vaccine_params}. \\ \hline
-	\path{policy_params} & $\textbf{Table}$ & Global simulation parameters that should be drawn. See Section \ref{conf:policy_params}. \\ \hline
-	\path{contact_tracing} & $\textbf{Table}$ & Configuration of the infection noticing and tracing system. See Section \ref{conf:contact_tracing}. \\ \hline
-	\path{output} & $\textbf{Table}$ & Configuration of the outputs of the model. See Section \ref{conf:output}. \\ \hline
+	\path{world_params} & $\textbf{table}$ & Configuration for the world size and location density. See Section \ref{conf:world_params}. \\ \hline
+	\path{agent_params} & $\textbf{table}$ & Configuration for agent initialisation and behaviour. See Section \ref{conf:agent_params}. \\ \hline
+	\path{disease_params} & $\textbf{table}$ & Configuration for diseases. See Section \ref{conf:disease_params}. \\ \hline
+	\path{vaccine_params} & $\textbf{table}$ & Configuration for vaccines and the vaccine rollout. See Section \ref{conf:vaccine_params}. \\ \hline
+	\path{policy_params} & $\textbf{table}$ & Global simulation parameters that should be drawn. See Section \ref{conf:policy_params}. \\ \hline
+	\path{contact_tracing} & $\textbf{table}$ & Configuration of the infection noticing and tracing system. See Section \ref{conf:contact_tracing}. \\ \hline
+	\path{output} & $\textbf{table}$ & Configuration of the outputs of the model. See Section \ref{conf:output}. \\ \hline
 \end{xltabular}
 
 \subsection{Input Files}\label{sec:inputFile}
@@ -97,7 +121,6 @@ The model is configured by a specification file found in \path{model_specs}. The
 Model parameters of type $\textbf{path[csv]}$ refer to standalone csv tables. Many of these files share the same format consisting of the following six columns; \path{parameter}, \path{mean}, \path{std}, \path{min}, \path{max} and \path{distribution}. The \path{parameter} indexes the parameters being specified. The remaining columns determine the distribution from which the parameter is drawn. The interpretation of the numeric columns depends on the \path{distribution}.
 
 The following distributions are available. Every distribution that uses \path{mean} and \path{std} has the specified mean and standard deviation. The values are not converted onto other scales.
-
 \begin{xltabular}{\linewidth}{| l | X |} \hline
 	Type & Description \\ \hline 
 	\path{Fixed} & Takes the value of \path{mean}. \\ \hline
@@ -109,37 +132,35 @@ The following distributions are available. Every distribution that uses \path{me
 	\path{LogNormal} & A log normal distribution with the specified parameters and bounds. \\ \hline
 \end{xltabular}
 
-Each parameter is specified in rows of the form above, however, not all parameters are interpreted the same way. Some parameters can only range between zero and one, or are truncated to be an integer. These restrictions are notated by $\textbf{Frac}$ and $\textbf{Integer}$ respectively. Parameters of type $\textbf{Number}$ are assumed to be non-negative.
-
 \subsection{Global Parameters}\label{conf:parameter_file}
 The global model parameters are set by \path{parameter_file} with rows formatted as in Section \ref{sec:inputFile}.
 \begin{xltabular}{\linewidth}{| l | l | X |} \hline
 	Name & Type &Description \\ \hline
-	\path{isolation_effect} & $\textbf{Frac}$ & A global multiplier on the effectiveness of isolation. The infectivity of an isolating agent is reduced by this fraction. \\ \hline
-	\path{bad_mask_effect} & $\textbf{Frac}$ & The reduction in transmission achieved by an individual wearing the bad type of mask. \\ \hline
-	\path{good_mask_effect} & $\textbf{Frac}$ & The reduction in transmission achieved by an individual wearing the good type of mask. \\ \hline
-	\path{infectivity_draw} & $\textbf{Number}$ & A global multiplier on peak infectivity. \\ \hline
-	\path{max_house_spread} & $\textbf{Number}$ & A parameter that reflects reduce spreading in larger houses. Infectivity in all family-to-family transmission is scaled down for houses larger than this parameter. Eg if \path{max_house_spread} is $10$ then family members in a house of size $25$ would only be $40\%$ infectious towards each other. \\ \hline
+	\path{isolation_effect} & $\textbf{frac}$ & A global multiplier on the effectiveness of isolation. The infectivity of an isolating agent is reduced by this fraction. \\ \hline
+	\path{bad_mask_effect} & $\textbf{frac}$ & The reduction in transmission achieved by an individual wearing the bad type of mask. \\ \hline
+	\path{good_mask_effect} & $\textbf{frac}$ & The reduction in transmission achieved by an individual wearing the good type of mask. \\ \hline
+	\path{infectivity_draw} & $\textbf{number}$ & A global multiplier on peak infectivity. \\ \hline
+	\path{max_house_spread} & $\textbf{number}$ & A parameter that reflects reduce spreading in larger houses. Infectivity in all family-to-family transmission is scaled down for houses larger than this parameter. Eg if \path{max_house_spread} is $10$ then family members in a house of size $25$ would only be $40\%$ infectious towards each other. \\ \hline
 \end{xltabular}
 
 \subsection{World}\label{conf:world_params}
 The world parameters are set in the \path{world_params} table in the model specification.
 \begin{xltabular}{\linewidth}{| l | l | X |} \hline
 	Name & Type & Description \\ \hline 
-	\path{world_width} & $\textbf{Integer}$ & The width of the world in grid cells. \\ \hline
-	\path{worth_height} & $\textbf{Integer}$ & The height of the world in grid cells. \\ \hline
-	\path{gather_location_count} & $\textbf{Integer}$ & The number of shopping centre-like gathering locations. Everyone has a chance to go to these, and some people work at them. \\ \hline
-	\path{work_location_count} & $\textbf{Integer}$ & The number of ordinary workplaces. Most people will work at a work location, but others will work at gather locations, schools, or essential workplaces. \\ \hline
-	\path{essential_location_count} & $\textbf{Integer}$ & The number of workplaces predominantly staffed by essential workers. \\ \hline
-	\path{school_location_count} & $\textbf{Integer}$ & The number of workplaces that represent schools. Children will tend to `work' at these. \\ \hline
+	\path{world_width} & $\textbf{integer}$ & The width of the world in grid cells. \\ \hline
+	\path{worth_height} & $\textbf{integer}$ & The height of the world in grid cells. \\ \hline
+	\path{gather_location_count} & $\textbf{integer}$ & The number of shopping centre-like gathering locations. Everyone has a chance to go to these, and some people work at them. \\ \hline
+	\path{work_location_count} & $\textbf{integer}$ & The number of ordinary workplaces. Most people will work at a work location, but others will work at gather locations, schools, or essential workplaces. \\ \hline
+	\path{essential_location_count} & $\textbf{integer}$ & The number of workplaces predominantly staffed by essential workers. \\ \hline
+	\path{school_location_count} & $\textbf{integer}$ & The number of workplaces that represent schools. Children will tend to `work' at these. \\ \hline
 \end{xltabular}
 
 \subsection{Initialisation}\label{conf:init_params}
 Parameters directly related to initialisation are set in \path{init_params}.
 \begin{xltabular}{\linewidth}{| l | l | X |} \hline
 	Name & Type & Description \\ \hline 
-	\path{stage} & $\textbf{u32}$ & The level of lockdown restrictions in place at the start of the model. \\ \hline
-	\path{infections} & $\textbf{Number}$ & How many infections to seed the model with. \\ \hline
+	\path{stage} & $\textbf{integer}$ & The level of lockdown restrictions in place at the start of the model. \\ \hline
+	\path{infections} & $\textbf{number}$ & How many infections to seed the model with. \\ \hline
 \end{xltabular}
 To initialise the model with ongoing infections, use the vaccine schedule to give the population a recently acquired disease.
 
@@ -147,27 +168,27 @@ To initialise the model with ongoing infections, use the vaccine schedule to giv
 The agent parameters are set in the \path{agent_params} table in the model specification.
 \begin{xltabular}{\linewidth}{| l | l | X |} \hline
 	Name & Type & Description \\ \hline 
-	\path{family_generator} & $\textbf{Option}$ & The distribution from which to draw families. There are two options \path{Victoria} and \path{Huge}, with the latter being for testing. \\ \hline
-	\path{agent_count} & $\textbf{Integer}$ & The number of agents to generate for. \\ \hline
-	\path{agent_speed} & $\textbf{Number}$ & A global multiplier for agent speed. \\ \hline
+	\path{family_generator} & $\textbf{option}$ & The distribution from which to draw families. There are two options \path{Victoria} and \path{Huge}, with the latter being for testing. \\ \hline
+	\path{agent_count} & $\textbf{integer}$ & The number of agents to generate for. \\ \hline
+	\path{agent_speed} & $\textbf{number}$ & A global multiplier for agent speed. \\ \hline
 	\path{population_file} & $\textbf{path[csv]}$ & A file that specifies per-age agent parameters. \\ \hline
 	\path{workplace_matrix_file} & $\textbf{path[csv]}$ & A file that specifies where different types of workers work. \\ \hline
-	\path{work_radius} & $\textbf{Number}$ & The distance agents search to set their workplace. This happens once at the start of the model. if no workplace is found within this radius, then they will claim a random location in this circle as their workplace. \\ \hline
+	\path{work_radius} & $\textbf{number}$ & The distance agents search to set their workplace. This happens once at the start of the model. if no workplace is found within this radius, then they will claim a random location in this circle as their workplace. \\ \hline
 \end{xltabular}
 
 The rows of \path{population_file} set age-specific parameters from ages 0 to 104 inclusive. The columns are as follows.
 \begin{xltabular}{\linewidth}{| l | l | X |} \hline
 	Name & Type & Description \\ \hline 
-	\path{age} & $\textbf{Integer}$ & The index of the row. \\ \hline
-	\path{essential_prop} & $\textbf{Frac}$ & Proportion of cohort with essential work. \\ \hline
-	\path{worker_prop} & $\textbf{Frac}$ & Proportion of cohort with non-essential work. \\ \hline
-	\path{student_prop} & $\textbf{Frac}$ & Proportion of cohort with `student work'. \\ \hline
-	\path{non_work_prop} & $\textbf{Frac}$ & Proportion of non-workers in cohort. \\ \hline
-	\path{succept_mult} & $\textbf{Number}$ & Multiplier for susceptibility to disease. \\ \hline
-	\path{speed_mult} & $\textbf{Number}$ & Multiplier for distance moved per day. \\ \hline
-	\path{move_mean} & $\textbf{Number}$ & Mean of draw for chance of moving per day. \\ \hline
-	\path{move_std} & $\textbf{Number}$ & Standard deviation of the above. \\ \hline
-	\path{work_radius_mult} & $\textbf{Number}$ & Multiplier for work radius. \\ \hline
+	\path{age} & $\textbf{integer}$ & The index of the row. \\ \hline
+	\path{essential_prop} & $\textbf{frac}$ & Proportion of cohort with essential work. \\ \hline
+	\path{worker_prop} & $\textbf{frac}$ & Proportion of cohort with non-essential work. \\ \hline
+	\path{student_prop} & $\textbf{frac}$ & Proportion of cohort with `student work'. \\ \hline
+	\path{non_work_prop} & $\textbf{frac}$ & Proportion of non-workers in cohort. \\ \hline
+	\path{succept_mult} & $\textbf{number}$ & Multiplier for susceptibility to disease. \\ \hline
+	\path{speed_mult} & $\textbf{number}$ & Multiplier for distance moved per day. \\ \hline
+	\path{move_mean} & $\textbf{number}$ & Mean of draw for chance of moving per day. \\ \hline
+	\path{move_std} & $\textbf{number}$ & Standard deviation of the above. \\ \hline
+	\path{work_radius_mult} & $\textbf{number}$ & Multiplier for work radius. \\ \hline
 \end{xltabular}
 
 The workplace matrix determines the proportion of each type of worker that works at each type of work location. Note that gather locations are locations where all agents tend to congregate. These represent places such as shopping centres. The workplace matrix file has the following form, and all rows must sum to 1.
@@ -183,13 +204,14 @@ The disease parameters are set in the \path{disease_params} table in the model s
 
 \begin{xltabular}{\linewidth}{| l | l | X |} \hline
 	Name & Type & Description \\ \hline 
-	\path{default_disease_id*} & $\textbf{Integer}$ & The disease ID used to initialise the model. Defaults to 0. \\ \hline
-	\path{infectivity_mult} & $\textbf{Number}$ & A global multiplier on peak infectivity of diseases. \\ \hline
-	\path{hosp_admit_time_prop} & $\textbf{Frac}$ & The proportion of infective time at which someone is admitted to hospital. In the notation below, hospitalisation day is $A + (C - A) * \text{\path{hosp_admit_time_prop}}$. \\ \hline
-	\path{hosp_duration} & $\textbf{Integer}$ & How many days someone is in hospital. \\ \hline
+	\path{default_disease_id*} & $\textbf{integer}$ & The disease ID used to initialise the model. Defaults to 0. \\ \hline
+	\path{infectivity_mult} & $\textbf{number}$ & A global multiplier on peak infectivity of diseases. \\ \hline
+	\path{hosp_admit_time_prop} & $\textbf{frac}$ & The proportion of infective time at which someone is admitted to hospital. In the notation below, hospitalisation day is $A + (C - A) * \text{\path{hosp_admit_time_prop}}$. \\ \hline
+	\path{hosp_duration} & $\textbf{integer}$ & How many days someone is in hospital. \\ \hline
 	\path{disease_variants} & $\textbf{list[path[csv]]}$ & A list of disease specification files. The position in the list is the disease ID of the disease, starting at zero. \\ \hline
 	\path{post_disease_prot} & $\textbf{list[path[csv]]}$ & A list of disease vaccinations that each disease ID confers after the agent recovers. \\ \hline
-	\path{disease_percentile*} & $\textbf{Frac}$ & Percentile to use for disease parameter draws \\ \hline
+	\path{disease_percentile*} & $\textbf{frac}$ & Percentile to use for disease parameter draws. \\ \hline
+	\path{only_initial_cases_infect*} & $\textbf{bool}$ & When \path{true}, infections acquired after day 0 have no infectivity. This is used in $R_0$ calibration. \\ \hline
 \end{xltabular}
 
 Disease-specific parameters are defined in the \path{disease_variants} files, with format as per the table below. Post-disease immunity is defined in the \path{post_disease_prot} files, which have the same format as vaccination, see Section \ref{conf:vaccine_params}. 
@@ -224,33 +246,77 @@ Biological mitigation factors tend to be vaccines, previous infection, and betwe
 
 Each disease file in  has the following rows, and is formatted as in Section \ref{sec:inputFile}.
 \begin{xltabular}{\linewidth}{| l | l | X |} \hline
-	Name & Type & Description \\ \hline 
-	\path{non_infectious_period} & $\textbf{Number}$ & $A = \text{\path{non_infectious_period}}$ \\ \hline
-	\path{infectious_period} & $\textbf{Number}$ & $C = A + \text{\path{infectious_period}}$ \\ \hline
-	\path{infectious_peak_prop} & $\textbf{Frac}$ & $B = A + (C - A) * \text{\path{infectious_peak_prop}}$ \\ \hline
-	\path{peak_infectivity} & $\textbf{Number}$ & $P = \text{\path{peak_infectivity}}$ \\ \hline
-	\path{infectivity_het_std} & $\textbf{Number}$ & The standard deviation for a LogNormal per-disease event draw that multiplies ``disease severity'', $S$. The mean of the distribution is $1$. \\ \hline
-	\path{hosp_days} & $\textbf{Number}$ & How many days are spent in hospital. \\ \hline
-	\path{icu_hosp_risk} & $\textbf{Frac}$ & The chance of being admitted to ICU given you are in hospital. \\ \hline
-	\path{icu_days} & $\textbf{Frac}$ & How many days are spent in ICU on top of being in hospital. \\ \hline
-	\path{asymptomatic_prop} & $\textbf{Frac}$ & The base proportion of asymptomatic cases. The proportions of asymptomatic 10 or 90 year-olds being is the base proportion multiplied by the age-specific proportions. These two points define a linear relationship on the log odds scale, which is then used to determine the proportions for all other ages. \\ \hline
-	\path{asymptomatic_at_10} & $\textbf{Frac}$ & See above. \\ \hline
-	\path{asymptomatic_at_90} & $\textbf{Frac}$ & See above. \\ \hline
-	\path{asymptomatic_infectiousness} & $\textbf{Frac}$ & A multiplier on peak infectivity, $P$, for asymptomatic cases. \\ \hline
-	\path{fatality_risk_at_10} & $\textbf{Frac}$ & Chance of death for 10 year-olds, extrapolated using the same system as \path{asymptomatic_prop}, but without the base proportion multiplier. \\ \hline
-	\path{fatality_risk_at_90} & $\textbf{Frac}$ &  See above. \\ \hline
-	\path{hosp_risk_at_10} & $\textbf{Frac}$ & Chance of hospitalisation, using the same system as 	\path{fatality_risk_at_10}. \\ \hline
-	\path{hosp_risk_at_90} & $\textbf{Frac}$ & See above. \\ \hline
-	\path{incursion_day} & $\textbf{Integer}$ & The day from which the disease becomes available. Incursions are generated with this variant. \\ \hline
-	\path{replacement_chance} & $\textbf{Frac}$ & The chance of infection events spontaneously generating this variant (ie person A has Delta and magically infects person B with Epsilon). The old model had this, we might want something more sophisticated. \\ \hline
-	\path{infectivity_escape} & $\textbf{Frac}$ & Unimplemented, but the idea is an odds ratio for vaccine escape. \\ \hline
-	\path{asymptomatic_escape} & $\textbf{Frac}$ & See above. \\ \hline
-	\path{hosp_escape} & $\textbf{Frac}$ & See above. \\ \hline
-	\path{fatality_escape} & $\textbf{Frac}$ & See above. \\ \hline
-	\path{escape_factor} & $\textbf{Frac}$ & See above. \\ \hline
+	Row & Type & Description \\ \hline 
+	\path{non_infectious_period} & $\textbf{number}$ & $A = \text{\path{non_infectious_period}}$ \\ \hline
+	\path{infectious_period} & $\textbf{number}$ & $C = A + \text{\path{infectious_period}}$ \\ \hline
+	\path{infectious_peak_prop} & $\textbf{frac}$ & $B = A + (C - A) * \text{\path{infectious_peak_prop}}$ \\ \hline
+	\path{sympt_time_prop} & $\textbf{frac}$ & Symptoms of symptomatic cases appear after $A + (C - A) * \text{\path{sympt_time_prop}}$ days. People might self-report or self-isolate at this point. \\ \hline
+	\path{peak_infectivity} & $\textbf{number}$ & $P = \text{\path{peak_infectivity}}$ \\ \hline
+	\path{infectivity_het_std} & $\textbf{number}$ & The standard deviation for a LogNormal per-disease event draw that multiplies ``disease severity'', $S$. The mean of the distribution is $1$. \\ \hline
+	\path{hosp_days} & $\textbf{number}$ & How many days are spent in hospital. \\ \hline
+	\path{icu_hosp_risk} & $\textbf{frac}$ & The chance of being admitted to ICU given you are in hospital. \\ \hline
+	\path{icu_days} & $\textbf{frac}$ & How many days are spent in ICU on top of being in hospital. \\ \hline
+	\path{asymptomatic_prop} & $\textbf{frac}$ & The base proportion of asymptomatic cases. The proportions of asymptomatic 10 or 90 year-olds being is the base proportion multiplied by the age-specific proportions. These two points define a linear relationship on the log odds scale, which is then used to determine the proportions for all other ages. \\ \hline
+	\path{asymptomatic_at_10} & $\textbf{frac}$ & See above. \\ \hline
+	\path{asymptomatic_at_90} & $\textbf{frac}$ & See above. \\ \hline
+	\path{asymptomatic_infectiousness} & $\textbf{frac}$ & A multiplier on peak infectivity, $P$, for asymptomatic cases. \\ \hline
+	\path{fatality_risk_at_10} & $\textbf{frac}$ & Chance of death for 10 year-olds, extrapolated using the same system as \path{asymptomatic_prop}, but without the base proportion multiplier. \\ \hline
+	\path{fatality_risk_at_90} & $\textbf{frac}$ &  See above. \\ \hline
+	\path{hosp_risk_at_10} & $\textbf{frac}$ & Chance of hospitalisation, using the same system as 	\path{fatality_risk_at_10}. \\ \hline
+	\path{hosp_risk_at_90} & $\textbf{frac}$ & See above. \\ \hline
+	\path{incursion_day} & $\textbf{integer}$ & The day from which the disease becomes available. Incursions are generated with this variant. \\ \hline
+	\path{replacement_chance} & $\textbf{frac}$ & The chance of infection events spontaneously generating this variant (ie person A has Delta and magically infects person B with Epsilon). The old model had this, we might want something more sophisticated. \\ \hline
+	\path{escape_factor} & $\textbf{number}$ & An odds ratio for vaccine and immune escape for all protection parameters. See Section \ref{sec:immune_escape}. \\ \hline
+	\path{base_disease*} & $\textbf{integer}$ & The disease ID of the disease to base this disease on. Must be loaded after the base disease. \\ \hline
 \end{xltabular}
+Setting \path{base_disease} causes all the non-escape parameters to be interpreted as multipliers for the base disease. Parameters that are usually of type $\textbf{frac}$ are instead read as multiplier on the odds scale for the underlying values in the base disease. 
 
 \subsection{Vaccine}\label{conf:vaccine_params}
+The vaccine parameters are set in the \path{disease_params} table in the model specification.
+
+\begin{xltabular}{\linewidth}{| l | l | X |} \hline
+	Name & Type & Description \\ \hline 
+	\path{vaccine_schedule} & $\textbf{path[csv]}$ & A file that defines the vaccine rollouts as well as previous vaccination and infection. \\ \hline
+	\path{vaccine_prot} & $\textbf{list[path[csv]]}$ & A list of vaccination specifications, with the vaccine ID of the vaccine being its position in the list, starting at zero. \\ \hline
+\end{xltabular}
+
+Each row of \path{vaccine_schedule} defines a separate vaccine rollout. The columns are as follows.
+
+\begin{xltabular}{\linewidth}{| l | l | X |} \hline
+	Column & Type & Description \\ \hline 
+	\path{start_day} & $\textbf{integer}$ & The start of the rollout period. This day can be negative, to indicate vaccines or infections acquired prior to the model. \\ \hline
+	\path{end_day} & $\textbf{integer}$ & The end of the rollout, this can also be negative. Must be greater than \path{start_day}. \\ \hline
+	\path{min_age} & $\textbf{integer}$ & The minimum age of vaccination. \\ \hline
+	\path{max_age} & $\textbf{integer}$ & The maximum age of vaccination. \\ \hline
+	\path{uptake} & $\textbf{frac}$ & The proportion of eligible people who end up vaccinated. \\ \hline
+	\path{vaccine_id*} & $\textbf{integer}$ & The vaccine ID of the vaccine, which is its position in \path{vaccine_prot}, starting at zero. \\ \hline
+	\path{require_previous*} & $\textbf{integer}$ & Whether and which vaccine the agent needs in order to be eligible. Leave blank, or enter a vaccine ID. \\ \hline
+	\path{disease_id*} & $\textbf{integer}$ & The disease ID of the disease given to the agent, which is its position in \path{disease.disease_variants}, starting at zero. This row must have non-positive \path{end_day}, as diseases can only be applied pre-simulation. \\ \hline
+\end{xltabular}
+Exactly one of the optional parameters \path{vaccine_id} and \path{disease_id} must be supplied, which means leaving the other cell blank. Many vaccine rollouts can be defined and run in parallel. If some sort of age-based rollout is desired, then a single dose can be split into many rows, with one for each age group.
+
+Each agent's individual vaccine schedule is determined in full during model initialisation. This is done by reading each row of the vaccine schedule, checking for eligibility, then drawing a day uniformly at random between the start and end day (closed on the left, open on the right). As such, the order of the rows can be important, so vaccines that require previous doses should be placed below their prior doses.
+
+Vaccine parameters are defined in the \path{vaccine_prot} files, which is a row-indexed file with the standard format described in Section \ref{sec:inputFile}. The rows are defined below. The \path{disease.post_disease_prot} files have the same format, and are essentially vaccines that are applied at the end of a disease.
+\begin{xltabular}{\linewidth}{| l | l | X |} \hline
+	Row & Type & Description \\ \hline 
+	\path{infectivity} & $\textbf{frac}$ & Proportional reduction in infectivity. \\ \hline
+	\path{disease} & $\textbf{frac}$ & Proportional reduction in any disease.  \\ \hline
+	\path{symptomatic} & $\textbf{frac}$ & Proportional reduction in symptomatic disease, given disease. \\ \hline
+	\path{hosp} & $\textbf{frac}$ & Proportional reduction in hospitalisation, given disease. \\ \hline
+	\path{fatality} & $\textbf{frac}$ & Proportional reduction in fatality, given disease.\\ \hline
+	\path{infectivity_wane} & $\textbf{number}$ & Daily waning on the log odds scale. \\ \hline
+	\path{disease_wane} & $\textbf{number}$ & Daily waning on the log odds scale. \\ \hline
+	\path{symptomatic_wane} & $\textbf{number}$ & Daily waning on the log odds scale. \\ \hline
+	\path{hosp_wane} & $\textbf{number}$ & Daily waning on the log odds scale. \\ \hline
+	\path{fatality_wane} & $\textbf{number}$ & Daily waning on the log odds scale. \\ \hline
+	\path{escape_factor} & $\textbf{number}$ & The amount that the vaccination resists immune escape. \\ \hline
+	\path{base_protection*} & $\textbf{integer}$ & The protection ID of the protection to base this on. The ID is the position of the protection within a vaccine or post-disease list, starting at zero, and cannot cross lists. \\ \hline
+\end{xltabular}
+Setting \path{base_protection} causes the non-escape parameters to be interpreted as multipliers. Parameters that are usually of type $\textbf{frac}$ are instead read as multiplier on the odds scale.
+
+\subsubsection{Immune Escape}\label{sec:immune_escape}
+
 
 \subsection{Policy}\label{conf:policy_params}
 
@@ -268,10 +334,11 @@ Each disease file in  has the following rows, and is formatted as in Section \re
 
 \subsection{Contact Tracing}\label{conf:contact_tracing}
 
+
 \subsection{Output}\label{conf:output}
 
 
-\section{Configuration}
+\section{Old Style Configuration}
 The model is configured by a specification file found in \path{model_specs}. The parameters are as follows.
 
 \begin{xltabular}{\linewidth}{| l | l | X |} \hline
@@ -294,9 +361,8 @@ The model is configured by a specification file found in \path{model_specs}. The
 	
 	
 	\path{asymptomatic_track_mult} & $\textbf{f64}$ & Multiplies the daily chance of being tracked for asymptomatic people. \\ \hline
-	\path{notice_chance} & $\textbf{f64}$ & The daily c. \\ \hline
+	\path{notice_chance} & $\textbf{f64}$ & The chance that a symptomatic case will notice that they are sick, and act on it. \\ \hline
 	\path{asymptomatic_notice_mult} & $\textbf{f64}$  & Multiplies the chance of self-noticing infection for asymptomatic people. \\ \hline
-	\path{notice_time_prop} & $\textbf{f64}$ &  \\ \hline
 	\path{track_from_notice_chance} & $\textbf{f64}$ &  \\ \hline
 	\path{track_attempts} & $\textbf{u32}$ &  \\ \hline
 	\path{track_chance} & $\textbf{f64}$ &  \\ \hline

@@ -3,8 +3,8 @@
 	"sim_days" : 30,
 	"parameter_file" : "data/test/sim_parameters.csv",
 	"world_params" : {
-		"world_width" : 447,
-		"world_height" : 447,
+		"world_width" : 491,
+		"world_height" : 491,
 		"gather_location_count" : 7500,
 		"work_location_count" : 34000,
 		"essential_location_count" : 7500,
@@ -17,7 +17,7 @@
 	"agent_params" : {
 		"family_generator" : "Victoria",
 		"agent_count" : 334050,
-		"agent_speed" : 1,
+		"agent_speed" : 10,
 		"population_file" : "data/test/pop.csv",
 		"workplace_matrix_file" : "data/test/workplace_matrix.csv",
 		"work_radius" : 15.0
@@ -27,6 +27,7 @@
 		"infectivity_mult" : 0.7,
 		"hosp_admit_time_prop": 0.8,
 		"hosp_duration": 10,
+		"disease_percentile" : 0.5,
 		"disease_variants" : [
 			"data/test/disease_parameters.csv"
 		],
@@ -47,7 +48,6 @@
 		"daily_trace_limit" : 50,
 		"daily_trace_limit_std" : 3,
 		"notice_chance": 0.2,
-		"notice_time_prop": 0.4,
 		"asymptomatic_notice_mult": 0.5,
 		"track_chance": 0.8,
 		"asymptomatic_track_mult": 0.5,

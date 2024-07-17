@@ -23,7 +23,6 @@ pub struct TrackConfig {
 	pub(crate) daily_trace_limit_std: f64,
 	pub(crate) asymptomatic_track_mult: f64,
 	pub(crate) notice_chance: f64,
-	pub(crate) notice_time_prop: f64,
 	pub(crate) asymptomatic_notice_mult: f64,
 	pub(crate) track_chance: f64,
 	pub(crate) track_from_notice_chance: f64,
@@ -38,7 +37,6 @@ impl Default for TrackConfig {
 			asymptomatic_track_mult: 0.5,
 			notice_chance: 0.2,
 			asymptomatic_notice_mult: 0.5,
-			notice_time_prop: 0.4,
 			track_from_notice_chance: 0.5,
 			track_attempts: 3,
 			track_chance: 0.8,
@@ -138,6 +136,7 @@ pub struct DiseaseConfig {
 	pub(crate) post_disease_prot: Vec<Box<PathBuf>>,
 	pub(crate) infectivity_mult: f64,
 	pub(crate) disease_percentile: Option<f64>,
+	pub(crate) only_initial_cases_infect: Option<bool>,
 }
 
 impl Default for DiseaseConfig {
@@ -150,6 +149,7 @@ impl Default for DiseaseConfig {
 			disease_variants: vec![Box::new(PathBuf::from("data/test/disease_parameters.csv"))],
 			post_disease_prot: vec![Box::new(PathBuf::from("data/test/post_infection_immunity.csv"))],
 			disease_percentile: None,
+			only_initial_cases_infect: None,
 		}
 	}
 }
@@ -217,6 +217,7 @@ pub struct DiseaseParameters {
 	pub(crate) non_infectious_period: f64,
 	pub(crate) infectious_period: f64,
 	pub(crate) infectious_peak_prop: f64,
+	pub(crate) sympt_time_prop: f64,
 	pub(crate) peak_infectivity: f64,
 	pub(crate) infectivity_het_std: f64,
 	pub(crate) asymptomatic_prop: f64,
@@ -232,11 +233,8 @@ pub struct DiseaseParameters {
 	pub(crate) icu_days: f64,
 	pub(crate) incursion_day: f64,
 	pub(crate) replacement_chance: f64,
-	pub(crate) infectivity_escape: f64,
-	pub(crate) asymptomatic_escape: f64,
-	pub(crate) hosp_escape: f64,
-	pub(crate) fatality_escape: f64,
 	pub(crate) escape_factor: f64,
+	pub(crate) base_disease: f64,
 }
 
 impl DiseaseParameters {
@@ -244,6 +242,7 @@ impl DiseaseParameters {
 		self.non_infectious_period == -100.0
 			|| self.infectious_period == -100.0
 			|| self.infectious_peak_prop == -100.0
+			|| self.sympt_time_prop == -100.0
 			|| self.peak_infectivity == -100.0
 			|| self.infectivity_het_std == -100.0
 			|| self.asymptomatic_prop == -100.0
@@ -259,10 +258,6 @@ impl DiseaseParameters {
 			|| self.icu_days == -100.0
 			|| self.incursion_day == -100.0
 			|| self.replacement_chance == -100.0
-			|| self.infectivity_escape == -100.0
-			|| self.asymptomatic_escape == -100.0
-			|| self.hosp_escape == -100.0
-			|| self.fatality_escape == -100.0
 			|| self.escape_factor == -100.0
 	}
 }
@@ -273,6 +268,7 @@ impl Default for DiseaseParameters {
 			non_infectious_period: -100.0,
 			infectious_period: -100.0,
 			infectious_peak_prop: -100.0,
+			sympt_time_prop: -100.0,
 			peak_infectivity: -100.0,
 			infectivity_het_std: -100.0,
 			asymptomatic_prop: -100.0,
@@ -288,11 +284,8 @@ impl Default for DiseaseParameters {
 			icu_days: -100.0,
 			incursion_day: -100.0,
 			replacement_chance: -100.0,
-			infectivity_escape: -100.0,
-			asymptomatic_escape: -100.0,
-			hosp_escape: -100.0,
-			fatality_escape: -100.0,
 			escape_factor: -100.0,
+			base_disease: -1.0, // Can be default
 		}
 	}
 }
@@ -436,7 +429,7 @@ pub fn read_disease_files_table(
 	config: &simulation::SimConfig,
 	rng: &mut StdRng,
 ) -> Result<Vec<DiseaseParameters>, Box<dyn Error>> {
-	let mut disease_list = Vec::new();
+	let mut disease_list: Vec<DiseaseParameters> = Vec::new();
 	let mut base_disease: Option<DiseaseParameters> = None;
 	for path in config.disease.disease_variants.iter() {
 		let rdr = csv::Reader::from_path(path.as_path());
@@ -460,26 +453,30 @@ pub fn read_disease_files_table(
 		if dis.has_default() {
 			return error::error("Missing row in disease file");
 		}
-		if let Some(base) = &base_disease {
-			// Subsequent diseases are read as multipliers, mostly on the odds scale, to apply to the base diease.
-			// This is after the random values for the base disease have been drawn.
-			dis.non_infectious_period          = dis.non_infectious_period * base.non_infectious_period;
-			dis.infectious_period              = dis.infectious_period     * base.infectious_period;
-			dis.hosp_days                      = dis.hosp_days             * base.hosp_days;
-			dis.icu_days                       = dis.icu_days              * base.icu_days;
-			dis.peak_infectivity               = dis.peak_infectivity      * base.peak_infectivity;
-			dis.infectious_peak_prop           = util::odds_to_pr(util::pr_to_odds(dis.infectious_peak_prop       ) * base.infectious_peak_prop);
-			dis.asymptomatic_prop              = util::odds_to_pr(util::pr_to_odds(dis.asymptomatic_prop          ) * base.asymptomatic_prop);
-			dis.asymptomatic_at_10             = util::odds_to_pr(util::pr_to_odds(dis.asymptomatic_at_10         ) * base.asymptomatic_at_10);
-			dis.asymptomatic_at_90             = util::odds_to_pr(util::pr_to_odds(dis.asymptomatic_at_90         ) * base.asymptomatic_at_90);
-			dis.asymptomatic_infectiousness    = util::odds_to_pr(util::pr_to_odds(dis.asymptomatic_infectiousness) * base.asymptomatic_infectiousness);
-			dis.fatality_risk_at_10            = util::odds_to_pr(util::pr_to_odds(dis.fatality_risk_at_10        ) * base.fatality_risk_at_10);
-			dis.fatality_risk_at_90            = util::odds_to_pr(util::pr_to_odds(dis.fatality_risk_at_90        ) * base.fatality_risk_at_90);
-			dis.hosp_risk_at_10                = util::odds_to_pr(util::pr_to_odds(dis.hosp_risk_at_10            ) * base.hosp_risk_at_10);
-			dis.hosp_risk_at_90                = util::odds_to_pr(util::pr_to_odds(dis.hosp_risk_at_90            ) * base.hosp_risk_at_90);
-			dis.icu_hosp_risk                  = util::odds_to_pr(util::pr_to_odds(dis.icu_hosp_risk              ) * base.icu_hosp_risk);
-		} else {
-			base_disease = Some(dis.clone());
+		if dis.base_disease >= 0.0 {
+			let base = disease_list.get(dis.base_disease as usize);
+			if let Some(base) = base {
+				// Subsequent diseases are read as multipliers, mostly on the odds scale, to apply to the base diease.
+				// This is after the random values for the base disease have been drawn.
+				dis.non_infectious_period       = base.non_infectious_period * dis.non_infectious_period;
+				dis.infectious_period           = base.infectious_period     * dis.infectious_period;
+				dis.hosp_days                   = base.hosp_days             * dis.hosp_days;
+				dis.icu_days                    = base.icu_days              * dis.icu_days;
+				dis.peak_infectivity            = base.peak_infectivity      * dis.peak_infectivity;
+				dis.infectious_peak_prop        = util::odds_to_pr(util::pr_to_odds(base.infectious_peak_prop       ) * dis.infectious_peak_prop);
+				dis.sympt_time_prop             = util::odds_to_pr(util::pr_to_odds(base.sympt_time_prop            ) * dis.sympt_time_prop);
+				dis.asymptomatic_prop           = util::odds_to_pr(util::pr_to_odds(base.asymptomatic_prop          ) * dis.asymptomatic_prop);
+				dis.asymptomatic_at_10          = util::odds_to_pr(util::pr_to_odds(base.asymptomatic_at_10         ) * dis.asymptomatic_at_10);
+				dis.asymptomatic_at_90          = util::odds_to_pr(util::pr_to_odds(base.asymptomatic_at_90         ) * dis.asymptomatic_at_90);
+				dis.asymptomatic_infectiousness = util::odds_to_pr(util::pr_to_odds(base.asymptomatic_infectiousness) * dis.asymptomatic_infectiousness);
+				dis.fatality_risk_at_10         = util::odds_to_pr(util::pr_to_odds(base.fatality_risk_at_10        ) * dis.fatality_risk_at_10);
+				dis.fatality_risk_at_90         = util::odds_to_pr(util::pr_to_odds(base.fatality_risk_at_90        ) * dis.fatality_risk_at_90);
+				dis.hosp_risk_at_10             = util::odds_to_pr(util::pr_to_odds(base.hosp_risk_at_10            ) * dis.hosp_risk_at_10);
+				dis.hosp_risk_at_90             = util::odds_to_pr(util::pr_to_odds(base.hosp_risk_at_90            ) * dis.hosp_risk_at_90);
+				dis.icu_hosp_risk               = util::odds_to_pr(util::pr_to_odds(base.icu_hosp_risk              ) * dis.icu_hosp_risk);
+			} else {
+				return error::error_dyn(format!("Missing base protection ID {:?} for {:?}.", dis.base_disease as usize, path));
+			}
 		}
 		disease_list.push(dis);
 	}
@@ -537,8 +534,7 @@ pub fn read_protection_files(
 	force_percentile: &Option<f64>,
 	rng: &mut StdRng,
 ) -> Result<Vec<ProtectionParameters>, Box<dyn Error>> {
-	let mut prot_list = Vec::new();
-	let mut base_prot: Option<ProtectionParameters> = None;
+	let mut prot_list: Vec<ProtectionParameters> = Vec::new();
 	for path in file_list.iter() {
 		let rdr = csv::Reader::from_path(path.as_path());
 		let mut map = structmap::GenericMap::new();
@@ -561,18 +557,21 @@ pub fn read_protection_files(
 		if dis.has_default() {
 			return error::error("Missing row in protection file");
 		}
-		if let Some(base) = &base_prot {
-			// Waning is already on the log odds scale.
-			dis.infectivity_wane = dis.infectivity_wane * base.infectivity_wane;
-			dis.symptomatic_wane = dis.symptomatic_wane * base.symptomatic_wane;
-			dis.hosp_wane        = dis.hosp_wane        * base.hosp_wane;
-			dis.fatality_wane    = dis.fatality_wane    * base.fatality_wane;
-			dis.infectivity      = util::odds_to_pr(util::pr_to_odds(dis.infectivity) * base.infectivity);
-			dis.symptomatic      = util::odds_to_pr(util::pr_to_odds(dis.symptomatic) * base.symptomatic);
-			dis.hosp             = util::odds_to_pr(util::pr_to_odds(dis.hosp       ) * base.hosp);
-			dis.fatality         = util::odds_to_pr(util::pr_to_odds(dis.fatality   ) * base.fatality);
-		} else {
-			base_prot = Some(dis.clone());
+		if dis.base_protection >= 0.0 {
+			let base = prot_list.get(dis.base_protection as usize);
+			if let Some(base) = base {
+				// Waning is already on the log odds scale.
+				dis.infectivity_wane = base.infectivity_wane * dis.infectivity_wane;
+				dis.symptomatic_wane = base.symptomatic_wane * dis.symptomatic_wane;
+				dis.hosp_wane        = base.hosp_wane        * dis.hosp_wane;
+				dis.fatality_wane    = base.fatality_wane    * dis.fatality_wane;
+				dis.infectivity      = util::odds_to_pr(util::pr_to_odds(base.infectivity) * dis.infectivity);
+				dis.symptomatic      = util::odds_to_pr(util::pr_to_odds(base.symptomatic) * dis.symptomatic);
+				dis.hosp             = util::odds_to_pr(util::pr_to_odds(base.hosp       ) * dis.hosp);
+				dis.fatality         = util::odds_to_pr(util::pr_to_odds(base.fatality   ) * dis.fatality);
+			} else {
+				return error::error_dyn(format!("Missing base protection ID {:?} for {:?}.", dis.base_protection as usize, path));
+			}
 		}
 		prot_list.push(dis);
 	}

@@ -15,6 +15,12 @@ pub fn error<T>(error: &'static str) -> Result<T, Box<dyn Error>> {
 	}))
 }
 
+pub fn error_dyn<T>(error: String) -> Result<T, Box<dyn Error>> {
+	Err(Box::new(ModelSpecError {
+		source: error,
+	}))
+}
+
 impl fmt::Display for MyError {
 	fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
 		write!(f, "my error")

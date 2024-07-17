@@ -22,6 +22,7 @@ pub struct ProtectionParameters {
 	pub(crate) fatality: f64,
 	pub(crate) fatality_wane: f64,
 	pub(crate) escape_factor: f64,
+	pub(crate) base_protection: f64,
 }
 
 impl ProtectionParameters {
@@ -54,6 +55,7 @@ impl Default for ProtectionParameters {
 			fatality: -100.0,
 			fatality_wane: -100.0,
 			escape_factor: -100.0,
+			base_protection: -1.0, // Can be default
 		}
 	}
 }

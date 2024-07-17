@@ -3,8 +3,8 @@
 	"sim_days" : 30,
 	"parameter_file" : "data/test/sim_parameters.csv",
 	"world_params" : {
-		"world_width" : 2000,
-		"world_height" : 2000,
+		"world_width" : 2200,
+		"world_height" : 2200,
 		"gather_location_count" : 150000,
 		"work_location_count" : 680000,
 		"essential_location_count" : 150000,
@@ -47,7 +47,6 @@
 		"daily_trace_limit" : 50,
 		"daily_trace_limit_std" : 3,
 		"notice_chance": 0.2,
-		"notice_time_prop": 0.4,
 		"asymptomatic_notice_mult": 0.5,
 		"track_chance": 0.8,
 		"asymptomatic_track_mult": 0.5,

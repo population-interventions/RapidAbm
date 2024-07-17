@@ -64,6 +64,7 @@ pub struct InfectionType {
 	fataly_chance: [f64; MAX_AGE as usize],
 	icu_given_hosp_chance: f64,
 	asymptomatic_infectiousness: f64,
+	only_initial_cases_infect: bool,
 	incursion_day: f64,
 	replacement_chance: f64,
 	disease_type_id: u32,
@@ -158,11 +159,12 @@ impl InfectionType {
 				0.0,
 				20.0,
 			)?,
+			only_initial_cases_infect: config.disease.only_initial_cases_infect.unwrap_or(false),
 			hosp_admit_time_prop: config.disease.hosp_admit_time_prop,
 			asymptomatic_track_mult: config.track.asymptomatic_track_mult,
 			notice_chance: config.track.notice_chance,
 			asymptomatic_notice_mult: config.track.asymptomatic_notice_mult,
-			notice_time_prop: config.track.notice_time_prop,
+			notice_time_prop: parameters.sympt_time_prop,
 			track_from_notice_chance: config.track.track_from_notice_chance,
 			track_attempts: config.track.track_attempts,
 			track_chance: config.track.track_chance,
@@ -261,6 +263,10 @@ impl InfectionType {
 			peak_strength *= self.asymptomatic_infectiousness;
 			track_chance *= self.asymptomatic_track_mult;
 			notice_chance *= self.asymptomatic_notice_mult;
+		}
+
+		if self.only_initial_cases_infect && day > 0 {
+			peak_strength = 0.0;
 		}
 
 		let notice_tracks = dist::with_probability(self.track_from_notice_chance, rng);
@@ -423,6 +429,9 @@ impl Infection {
 			return false;
 		}
 		if self.status >= InfectStatus::Hospitalised {
+			return false;
+		}
+		if self.peak_strength == 0.0 {
 			return false;
 		}
 		true

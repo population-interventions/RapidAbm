@@ -49,7 +49,6 @@
 		"daily_trace_limit" : 50,
 		"daily_trace_limit_std" : 3,
 		"notice_chance": 0.2,
-		"notice_time_prop": 0.4,
 		"asymptomatic_notice_mult": 0.5,
 		"track_chance": 0.8,
 		"asymptomatic_track_mult": 0.5,
