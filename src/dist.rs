@@ -304,6 +304,10 @@ pub fn draw_uniform(lower: f64, upper: f64, rng: &mut StdRng) -> f64 {
 	rng.gen_range(lower..upper)
 }
 
+pub fn random_round(value: f64, rng: &mut StdRng) -> u32 {
+	(value + rng.gen_range(0.0..1.0)).floor() as u32
+}
+
 pub fn draw_log_uniform(lower: f64, upper: f64, rng: &mut StdRng) -> f64 {
 	f64::exp(rng.gen_range(f64::ln(lower)..f64::ln(upper)))
 }

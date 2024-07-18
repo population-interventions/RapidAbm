@@ -271,28 +271,31 @@ impl InfectionType {
 
 		let notice_tracks = dist::with_probability(self.track_from_notice_chance, rng);
 		let notice_day = if dist::with_probability(notice_chance, rng) {
-			Some(f64::floor(
+			Some(dist::random_round(
 				self.notice_time_prop * (infection_end_day - self.non_infectious_period)
 					+ self.non_infectious_period,
-			) as u32)
+				rng,
+			))
 		} else {
 			None
 		};
 
 		let hosp_day = if dist::with_probability(hosp_chance, rng) {
-			Some(f64::floor(
+			Some(dist::random_round(
 				self.hosp_admit_time_prop * (infection_end_day - self.non_infectious_period)
 					+ self.non_infectious_period,
-			) as u32)
+				rng,
+			))
 		} else {
 			None
 		};
 
 		let icu_day = if hosp_day.is_some() && dist::with_probability(self.icu_given_hosp_chance, rng) {
-			Some(f64::floor(
+			Some(dist::random_round(
 				self.hosp_admit_time_prop * (infection_end_day - self.non_infectious_period)
 					+ self.non_infectious_period,
-			) as u32)
+				rng,
+			))
 		} else {
 			None
 		};
