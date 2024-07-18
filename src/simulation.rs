@@ -31,6 +31,7 @@ pub struct SimConfig {
 	pub(crate) vaccine: input::VaccineConfig,
 	pub(crate) disease: input::DiseaseConfig,
 	pub(crate) policy: input::PolicyConfig,
+	pub(crate) calibrate: Option<input::CalibrationConfig>,
 	pub(crate) output: input::OutputConfig,
 	pub(crate) global: SimParameters,
 	pub(crate) sim_days: u32,
@@ -78,6 +79,7 @@ impl Default for SimConfig {
 			disease: input::DiseaseConfig::default(),
 			policy: input::PolicyConfig::default(),
 			output: input::OutputConfig::default(),
+			calibrate: None,
 			global: SimParameters::default(),
 			sim_days: 30,
 		}
@@ -206,9 +208,24 @@ impl Simulation {
 		Ok(())
 	}
 
+	pub fn check_end(&mut self) -> bool {
+		if if let Some(cal) = &self.config.calibrate {
+			cal.end_after_initial_cases.unwrap_or(false)
+		} else {
+			false
+		} {
+			self.observer.get_current_status().cur_initial_infected == 0
+		} else {
+			false
+		}
+	}
+
 	pub fn run_simulation(mut self: Self) -> Result<Self, Box<dyn Error>> {
 		for day in 0..self.config.sim_days {
 			self.run_iteration(day)?;
+			if self.check_end() {
+				break;
+			}
 		}
 		self.observer.write_output(&self.config)?;
 		Ok(self)

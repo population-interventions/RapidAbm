@@ -337,6 +337,9 @@ pub fn draw_normal_integer(
 	upper: f64,
 	rng: &mut StdRng,
 ) -> Result<i32, Box<dyn Error>> {
+	if std == 0.0 {
+		return Ok(mean.floor() as i32);
+	}
 	let normal = Normal::new(mean, std)?;
 	let lower: f64 = lower - 0.5;
 	let upper: f64 = upper - 0.5;

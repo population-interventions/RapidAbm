@@ -16,6 +16,7 @@ pub struct DayData {
 	pub stage: u32,
 	pub cur_healthy: u32,
 	pub cur_infected: u32,
+	pub cur_initial_infected: u32,
 	pub cur_symptomatic: u32,
 	pub cur_recovered: u32,
 	pub cur_dead: u32,
@@ -45,6 +46,7 @@ pub struct DayData {
 pub struct CurData {
 	pub healthy: u32,
 	pub infected: u32,
+	pub initial_infected: u32,
 	pub symptomatic: u32,
 	pub recovered: u32,
 	pub dead: u32,
@@ -59,6 +61,7 @@ impl From<CurData> for DayData {
 		DayData {
 			cur_healthy: cur.healthy,
 			cur_infected: cur.infected,
+			cur_initial_infected: cur.initial_infected,
 			cur_symptomatic: cur.symptomatic,
 			cur_recovered: cur.recovered,
 			cur_dead: cur.dead,
@@ -78,6 +81,7 @@ impl DayData {
 	pub fn merge_with_cur_data(mut self: Self, cur: CurData) -> Self {
 		self.cur_healthy = cur.healthy;
 		self.cur_infected = cur.infected;
+		self.cur_initial_infected = cur.initial_infected;
 		self.cur_symptomatic = cur.symptomatic;
 		self.cur_recovered = cur.recovered;
 		self.cur_dead = cur.dead;
@@ -114,6 +118,9 @@ pub fn get_current_agent_states(agents: &Vec<Rc<RefCell<Agent>>>) -> CurData {
 			data.dead += 1;
 		} else if let Some(infection) = &agent_borrow.infection {
 			data.infected += 1;
+			if infection.start_day <= 0 {
+				data.initial_infected += 1;
+			}
 			if infection.is_symptomatic {
 				data.symptomatic += 1;
 			}

@@ -29,6 +29,7 @@ pub struct Infection {
 	pub max_days: u32,
 	pub infection_end_day: f64,
 	pub days: u32,
+	pub start_day: i32,
 	pub status: InfectStatus,
 	pub track_attempts_remaining: u32,
 	pub track_chance: f64,
@@ -159,7 +160,11 @@ impl InfectionType {
 				0.0,
 				20.0,
 			)?,
-			only_initial_cases_infect: config.disease.only_initial_cases_infect.unwrap_or(false),
+			only_initial_cases_infect: if let Some(cal) = &config.calibrate {
+				cal.only_initial_cases_infect.unwrap_or(false)
+			} else {
+				false
+			},
 			hosp_admit_time_prop: config.disease.hosp_admit_time_prop,
 			asymptomatic_track_mult: config.track.asymptomatic_track_mult,
 			notice_chance: config.track.notice_chance,
@@ -313,6 +318,7 @@ impl InfectionType {
 			non_infectious_period: self.non_infectious_period,
 			peak_strength: peak_strength,
 			peak_day: peak_day,
+			start_day: day,
 			infection_end_day: infection_end_day,
 			max_days: max_days,
 			days: elapsed_days,

@@ -165,6 +165,7 @@ The model is configured by a specification file found in \path{model_specs}. The
 	\path{vaccine_params} & $\textbf{table}$ & Configuration for vaccines and the vaccine rollout. See Section \ref{conf:vaccine_params}. \\ \hline
 	\path{policy_params} & $\textbf{table}$ & Global simulation parameters that should be drawn. See Section \ref{conf:policy_params}. \\ \hline
 	\path{contact_tracing} & $\textbf{table}$ & Configuration of the infection noticing and tracing system. See Section \ref{conf:contact_tracing}. \\ \hline
+	\path{calibration*} & $\textbf{table}$ & Configuration of calibration. See Section \ref{conf:calibration}. \\ \hline
 	\path{output} & $\textbf{table}$ & Configuration of the outputs of the model. See Section \ref{conf:output}. \\ \hline
 \end{xltabular}
 
@@ -263,7 +264,6 @@ The disease parameters are set in the \path{disease_params} table in the model s
 	\path{disease_variants} & $\textbf{list[path[csv]]}$ & A list of disease specification files. The position in the list is the disease ID of the disease, starting at zero. \\ \hline
 	\path{post_disease_prot} & $\textbf{list[path[csv]]}$ & A list of disease vaccinations that each disease ID confers after the agent recovers. \\ \hline
 	\path{disease_percentile*} & $\textbf{frac}$ & Percentile to use for disease parameter draws. \\ \hline
-	\path{only_initial_cases_infect*} & $\textbf{bool}$ & When \path{true}, infections acquired after day 0 have no infectivity. This is used in $R_0$ calibration. \\ \hline
 \end{xltabular}
 
 Disease-specific parameters are defined in the \path{disease_variants} files, with format as per the table below. Post-disease immunity is defined in the \path{post_disease_prot} files, which have the same format as vaccination, see Section \ref{conf:vaccine_params}. 
@@ -291,7 +291,9 @@ All the individual resistance factors are multiplied together to form $R$, and l
 	\item Infectivity drops linearly to zero at the total duration of the disease, at time $A + (C - A)\sqrt{R}$.
 	\item Symptoms appear at $A + (S - A)\sqrt{R}$.
 \end{itemize}
-The factors are applied such that the area of the infectivity profile is scaled by $RD$, compared to the base profile. A resistance factor is something like a vaccine or previous infection, as it also reduces disease duration. A direct infectivity factor scales the peak, and can factors such as isolation and masks. As such, the direct infectivity factor of an agent can change during disease progression, while resistance must be set at the start.
+The factors are applied such that the area of the infectivity profile is scaled by $RD$. Visually, $D$ squishes or stretches the profile vertically, while $R$ pins the bottom left corner then pulls or pushes the right hypotenuse, leaving the angles of triangles unchanged.
+
+A resistance factor is something like a vaccine or previous infection, as it also reduces disease duration. A direct infectivity factor scales the peak, and can factors such as isolation and masks. As such, the direct infectivity factor of an agent can change during disease progression, while resistance must be set at the start.
 
 Each disease file in  has the following rows, and is formatted as in Section \ref{sec:inputFile}.
 \begin{xltabular}{\linewidth}{| l | l | X |} \hline
@@ -415,6 +417,17 @@ Docs TODO
 \path{track_attempts} & $\textbf{u32}$ &  \\ \hline
 \path{track_chance} & $\textbf{f64}$ &  \\ \hline
 
+\end{xltabular}
+
+\subsection{Calibration}\label{conf:calibration}
+
+Calibration is specified with the optional table \path{calibration} table in the model specification.
+
+\begin{xltabular}{\linewidth}{| l | l | X |} \hline
+	Name & Type & Description \\ \hline 
+	\path{only_initial_cases_infect*} & $\textbf{bool}$ & When \path{true}, infections acquired after day 0 have no infectivity. This is used in $R_0$ calibration. \\ \hline
+	\path{end_after_initial_cases*} & $\textbf{bool}$ & When \path{true}, the simulation ends after the initial cases have all recovered. \\ \hline
+	
 \end{xltabular}
 
 \subsection{Output}\label{conf:output}

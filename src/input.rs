@@ -136,7 +136,6 @@ pub struct DiseaseConfig {
 	pub(crate) post_disease_prot: Vec<Box<PathBuf>>,
 	pub(crate) infectivity_mult: f64,
 	pub(crate) disease_percentile: Option<f64>,
-	pub(crate) only_initial_cases_infect: Option<bool>,
 }
 
 impl Default for DiseaseConfig {
@@ -149,7 +148,6 @@ impl Default for DiseaseConfig {
 			disease_variants: vec![Box::new(PathBuf::from("data/test/disease_parameters.csv"))],
 			post_disease_prot: vec![Box::new(PathBuf::from("data/test/post_infection_immunity.csv"))],
 			disease_percentile: None,
-			only_initial_cases_infect: None,
 		}
 	}
 }
@@ -164,6 +162,22 @@ impl Default for PolicyConfig {
 	fn default() -> Self {
 		PolicyConfig {
 			policy_file: Box::new(PathBuf::from("data/test/policy.csv")),
+		}
+	}
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CalibrationConfig {
+	pub(crate) only_initial_cases_infect: Option<bool>,
+	pub(crate) end_after_initial_cases: Option<bool>,
+}
+
+impl Default for CalibrationConfig {
+	fn default() -> Self {
+		CalibrationConfig {
+			only_initial_cases_infect: None,
+			end_after_initial_cases: None,
 		}
 	}
 }
@@ -394,6 +408,8 @@ pub fn read_model_spec(
 		vaccine: serde_json::from_value::<VaccineConfig>(raw_config["vaccine_params"].clone()).unwrap(),
 		disease: serde_json::from_value::<DiseaseConfig>(raw_config["disease_params"].clone()).unwrap(),
 		policy: serde_json::from_value::<PolicyConfig>(raw_config["policy_params"].clone()).unwrap(),
+		calibrate: serde_json::from_value::<Option<CalibrationConfig>>(raw_config["calibration"].clone())
+			.unwrap(),
 		output: serde_json::from_value::<OutputConfig>(raw_config["output"].clone()).unwrap(),
 	};
 
