@@ -1,5 +1,6 @@
 /target
 /output
+/model_specs/gen
 /docs/abmSpec.aux
 /docs/abmSpec.log
 /docs/abmSpec.synctex.gz

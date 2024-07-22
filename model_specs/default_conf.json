@@ -18,7 +18,7 @@
 	"agent_params" : {
 		"family_generator" : "Victoria",
 		"agent_count" : 5000000,
-		"init_infections" : 50,
+		"agent_speed" : 1,
 		"population_file" : "data/test/pop.csv",
 		"workplace_matrix_file" : "data/test/workplace_matrix.csv",
 		"work_radius" : 15.0
