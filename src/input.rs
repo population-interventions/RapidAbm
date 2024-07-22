@@ -411,6 +411,7 @@ pub fn read_model_spec(
 		calibrate: serde_json::from_value::<Option<CalibrationConfig>>(raw_config["calibration"].clone())
 			.unwrap(),
 		output: serde_json::from_value::<OutputConfig>(raw_config["output"].clone()).unwrap(),
+		out_path: Box::new(PathBuf::from(format!("output/{}/{}/", model_name, seed))),
 	};
 
 	//print!("{:?}\n", &config);

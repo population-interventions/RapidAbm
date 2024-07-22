@@ -35,6 +35,7 @@ pub struct SimConfig {
 	pub(crate) output: input::OutputConfig,
 	pub(crate) global: SimParameters,
 	pub(crate) sim_days: u32,
+	pub(crate) out_path: Box<PathBuf>,
 }
 
 #[derive(FromMap, Debug, Deserialize, Clone)]
@@ -82,6 +83,7 @@ impl Default for SimConfig {
 			calibrate: None,
 			global: SimParameters::default(),
 			sim_days: 30,
+			out_path: Box::new(PathBuf::from("output/default/1/")),
 		}
 	}
 }

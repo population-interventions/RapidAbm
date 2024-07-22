@@ -1,5 +1,5 @@
 use std::error::Error;
-use std::{cell::RefCell, rc::Rc};
+use std::{cell::RefCell, rc::Rc, fs};
 
 use agent::Agent;
 use infection::InfectStatus;
@@ -237,7 +237,11 @@ impl Observer {
 
 	pub fn write_output(self: &Self, config: &SimConfig) -> Result<(), Box<dyn Error>> {
 		if let Some(output_file) = &config.output.output_file {
-			let mut writer = csv::Writer::from_path(&**output_file)?;
+			let out_file = config.out_path.join(&**output_file);
+			if let Some(parent) = out_file.parent() {
+				std::fs::create_dir_all(parent)?;
+			}
+			let mut writer = csv::Writer::from_path(&out_file)?;
 			for line in self.daily_data.iter() {
 				writer.serialize(&line)?;
 			}
