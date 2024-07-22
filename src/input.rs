@@ -378,7 +378,7 @@ fn value_to_u32_option(value: serde_json::Value) -> Option<u32> {
 
 pub fn read_model_spec(
 	model_name: String,
-	seed: Option<u64>,
+	draw_index: Option<u64>,
 ) -> Result<(simulation::SimConfig, StdRng), Box<dyn Error>> {
 	// This function is extremely silly. I had unsolveable lifetime and ownership problems with
 	// using a strongly typed json reader. Also, reading the config may end up having complicated
@@ -390,8 +390,12 @@ pub fn read_model_spec(
 	let reader = std::io::BufReader::new(file);
 	let raw_config: serde_json::Value = serde_json::from_reader(reader)?;
 
-	let seed = seed.unwrap_or_else(|| serde_json::from_value(raw_config["seed"].clone()).unwrap());
-	let mut master_rng = StdRng::seed_from_u64(seed);
+	let draw_index = draw_index.unwrap_or_else(|| serde_json::from_value(raw_config["draw_index"].clone()).unwrap());
+	let mut master_rng = if serde_json::from_value(raw_config["fixed_draws"].clone()).unwrap() {
+		StdRng::seed_from_u64(draw_index)
+	} else {
+		StdRng::from_entropy()
+	};
 
 	let config = simulation::SimConfig {
 		sim_days: serde_json::from_value(raw_config["sim_days"].clone()).unwrap(),
@@ -411,7 +415,7 @@ pub fn read_model_spec(
 		calibrate: serde_json::from_value::<Option<CalibrationConfig>>(raw_config["calibration"].clone())
 			.unwrap(),
 		output: serde_json::from_value::<OutputConfig>(raw_config["output"].clone()).unwrap(),
-		out_path: Box::new(PathBuf::from(format!("output/{}/{}/", model_name, seed))),
+		out_path: Box::new(PathBuf::from(format!("output/{}/{}/", model_name, draw_index))),
 	};
 
 	//print!("{:?}\n", &config);

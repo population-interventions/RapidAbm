@@ -1,5 +1,6 @@
 {
-	"seed" : 32,
+	"draw_index" : 32,
+	"fixed_draws" : true,
 	"sim_days" : 2,
 	"parameter_file" : "data/test/sim_parameters.csv",
 	"world_params" : {

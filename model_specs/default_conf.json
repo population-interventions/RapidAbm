@@ -1,8 +1,9 @@
 {
 	"sim_days" : 30,
+	"fixed_draws" : true,
 	"parameter_file" : "data/test/sim_parameters.csv",
 	"param_percentile": 0.2,
-	"seed" : 32,
+	"draw_index" : 32,
 	"world_params" : {
 		"world_width" : 2000,
 		"world_height" : 2000,

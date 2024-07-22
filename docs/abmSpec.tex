@@ -155,7 +155,8 @@ The model is configured by a specification file found in \path{model_specs}. The
 
 \begin{xltabular}{\linewidth}{| l | l | X |} \hline
 	Name & Type & Description \\ \hline 
-	\path{seed} & $\textbf{integer}$ & The random seed used to draw model parameters and to run the model. This can be overridden with the second command line argument. \\ \hline
+	\path{draw_index} & $\textbf{integer}$ & The draw identified of the model. This can be overridden with the second command line argument. \\ \hline
+	\path{fixed_draws} & $\textbf{bool}$ & If true, then \path{draw_index} is used to seed the randomness of the model. Otherwise the randomness is seeded from entropy. \\ \hline
 	\path{sim_days} & $\textbf{integer}$ & The number of days that the model is run for. \\ \hline
 	\path{parameter_file} & $\textbf{path[csv]}$ & Global simulation parameters that should be drawn. See Section \ref{conf:parameter_file}. \\ \hline
 	\path{world_params} & $\textbf{table}$ & Configuration for the world size and location density. See Section \ref{conf:world_params}. \\ \hline
@@ -406,7 +407,6 @@ Docs TODO
 \begin{xltabular}{\linewidth}{| l | l | X |} \hline
 \path{daily_trace_limit} & $\textbf{f64}$ & The mean number of cases that can be traced per day. \\ \hline
 \path{daily_trace_limit_std} & $\textbf{f64}$ & The standard deviation of traces per day, drawn each day around the mean. \\ \hline
-\path{seed} & $\textbf{u64}$ & The random seed used in the model, for repeatability. \\ \hline
 \path{sim_days} & $\textbf{u32}$ & The number of days to run the model. \\ \hline
 
 

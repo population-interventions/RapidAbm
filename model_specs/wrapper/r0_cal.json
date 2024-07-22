@@ -1,6 +1,6 @@
 {
 	"abmName" : "small_cal",
 	"initialGuesses" : [0.7, 1],
-	"iterationsPerGuess" : 20,
+	"iterationsPerGuess" : 2,
 	"target" : 2
 }
