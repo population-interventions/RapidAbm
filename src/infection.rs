@@ -280,7 +280,7 @@ impl InfectionType {
 				self.notice_time_prop * (infection_end_day - self.non_infectious_period)
 					+ self.non_infectious_period,
 				rng,
-			))
+			) as u32)
 		} else {
 			None
 		};
@@ -290,7 +290,7 @@ impl InfectionType {
 				self.hosp_admit_time_prop * (infection_end_day - self.non_infectious_period)
 					+ self.non_infectious_period,
 				rng,
-			))
+			) as u32)
 		} else {
 			None
 		};
@@ -300,7 +300,7 @@ impl InfectionType {
 				self.hosp_admit_time_prop * (infection_end_day - self.non_infectious_period)
 					+ self.non_infectious_period,
 				rng,
-			))
+			) as u32)
 		} else {
 			None
 		};

@@ -1,5 +1,5 @@
 use std::error::Error;
-use std::{cell::RefCell, rc::Rc, fs};
+use std::{cell::RefCell, fs, rc::Rc};
 
 use agent::Agent;
 use infection::InfectStatus;

@@ -20,10 +20,12 @@ pub struct VaccineWave {
 	pub vaccine_id: Option<u32>,
 	pub require_previous: Option<u32>,
 	pub disease_id: Option<u32>,
+	pub offset_id: Option<u32>,
 }
 
 pub struct VaccineRollout {
 	pub waves: Vec<VaccineWave>,
+	pub offsets: Vec<i32>,
 	pub vaccine_types: Vec<ProtectionParameters>,
 	rng: StdRng,
 }
@@ -35,9 +37,12 @@ impl VaccineRollout {
 			&config.vaccine.vaccine_percentile,
 			&mut rng,
 		)?;
+		let offsets = input::read_vaccine_scheule_offests_file(config, &mut rng)?;
 		let waves = input::read_vaccine_waves(&config)?;
+
 		Ok(VaccineRollout {
 			waves: waves,
+			offsets: offsets,
 			vaccine_types: vaccine_types,
 			rng: rng,
 		})
@@ -58,8 +63,18 @@ impl VaccineRollout {
 		let mut future_vaccines = Vec::new();
 		for wave in self.waves.iter() {
 			if person.age >= wave.min_age && person.age < wave.max_age {
-				let day =
+				let mut day =
 					dist::draw_uniform_integer(wave.start_day as f64, wave.end_day as f64, &mut self.rng);
+				if let Some(offset_id) = wave.offset_id {
+					let offset = self.offsets.get(offset_id as usize);
+					if let Some(offset) = offset {
+						day += offset;
+					} else {
+						return error::error(
+							"An offset_id was supplied that exceeds the draws, perhaps schedule_offsets is missing.",
+						);
+					}
+				};
 				if let Some(disease_id) = wave.disease_id {
 					if wave.vaccine_id.is_some() {
 						return error::error(

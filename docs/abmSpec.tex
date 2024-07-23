@@ -172,7 +172,7 @@ The model is configured by a specification file found in \path{model_specs}. The
 
 \subsection{Input Files}\label{sec:inputFile}
 
-Model parameters of type $\textbf{path[csv]}$ refer to standalone csv tables. Many of these files share the same format consisting of the following six columns; \path{parameter}, \path{mean}, \path{std}, \path{min}, \path{max} and \path{distribution}. Each row is an input parameter, with the \path{parameter} column containing the name of the parameter, and the remaining columns specifying how the parameter is drawn. The interpretation of the numeric columns depends on the \path{distribution}.
+Model parameters of type $\textbf{path[csv]}$ refer to standalone csv tables. Many of these files drawable parameter files, which means they share the same format consisting of the following six columns; \path{parameter}, \path{mean}, \path{std}, \path{min}, \path{max} and \path{distribution}. Each row is an input parameter, with the \path{parameter} column containing the name of the parameter, and the remaining columns specifying how the parameter is drawn. The interpretation of the numeric columns depends on the \path{distribution}.
 
 The following distributions are available. Every distribution that uses \path{mean} and \path{std} has the specified mean and standard deviation. The values are not converted onto other scales.
 \begin{xltabular}{\linewidth}{| l | X |} \hline
@@ -329,6 +329,7 @@ The vaccine parameters are set in the \path{disease_params} table in the model s
 \begin{xltabular}{\linewidth}{| l | l | X |} \hline
 	Name & Type & Description \\ \hline 
 	\path{vaccine_schedule} & $\textbf{path[csv]}$ & A file that defines the vaccine rollouts as well as previous vaccination and infection. \\ \hline
+	\path{schedule_offsets*} & $\textbf{path[csv]}$ & A parameter file that defines random offsets for protection periods. This is perhaps most useful for defining offsets to past vaccination and infection. \\ \hline
 	\path{vaccine_prot} & $\textbf{list[path[csv]]}$ & A list of vaccination specifications, with the vaccine ID of the vaccine being its position in the list, starting at zero. \\ \hline
 \end{xltabular}
 
@@ -344,8 +345,11 @@ Each row of \path{vaccine_schedule} defines a separate vaccine rollout. The colu
 	\path{vaccine_id*} & $\textbf{integer}$ & The vaccine ID of the vaccine, which is its position in \path{vaccine_prot}, starting at zero. \\ \hline
 	\path{require_previous*} & $\textbf{integer}$ & Whether and which vaccine the agent needs in order to be eligible. Leave blank, or enter a vaccine ID. \\ \hline
 	\path{disease_id*} & $\textbf{integer}$ & The disease ID of the disease given to the agent, which is its position in \path{disease.disease_variants}, starting at zero. This row must have non-positive \path{end_day}, as diseases can only be applied pre-simulation. \\ \hline
+	\path{offset_id*} & $\textbf{integer}$ & The offset ID that corresponds to a drawn number that is added to the start and end days. \\ \hline
 \end{xltabular}
 Exactly one of the optional parameters \path{vaccine_id} and \path{disease_id} must be supplied, which means leaving the other cell blank. Many vaccine rollouts can be defined and run in parallel. If some sort of age-based rollout is desired, then a single dose can be split into many rows, with one for each age group.
+
+The \path{schedule_offsets} file is a drawable parameter file, as per Section \ref{sec:inputFile}. The parameters of this file are offset IDs, which must start at zero and proceed in increments of one.
 
 Each agent's individual vaccine schedule is determined in full during model initialisation. This is done by reading each row of the vaccine schedule, checking for eligibility, then drawing a day uniformly at random between the start and end day (closed on the left, open on the right). As such, the order of the rows can be important, so vaccines that require previous doses should be placed below their prior doses.
 

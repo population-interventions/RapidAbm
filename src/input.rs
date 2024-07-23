@@ -112,6 +112,7 @@ impl Default for AgentConfig {
 #[serde(deny_unknown_fields)]
 pub struct VaccineConfig {
 	pub(crate) vaccine_schedule: Box<PathBuf>,
+	pub(crate) schedule_offsets: Option<Box<PathBuf>>,
 	pub(crate) vaccine_prot: Vec<Box<PathBuf>>,
 	pub(crate) vaccine_percentile: Option<f64>,
 }
@@ -120,6 +121,7 @@ impl Default for VaccineConfig {
 	fn default() -> Self {
 		VaccineConfig {
 			vaccine_schedule: Box::new(PathBuf::from("data/test/vaccine_schedule.csv")),
+			schedule_offsets: None,
 			vaccine_prot: vec![Box::new(PathBuf::from("data/test/base_vaccine.csv"))],
 			vaccine_percentile: None,
 		}
@@ -344,6 +346,19 @@ pub struct WorkerDistribution {
 	pub place_gather: f64,
 }
 
+pub fn deserialize_bool<'de, D>(deserializer: D) -> Result<bool, D::Error>
+where
+	D: serde::de::Deserializer<'de>,
+{
+	let s: &str = serde::de::Deserialize::deserialize(deserializer)?;
+
+	match s {
+		"TRUE" => Ok(true),
+		"FALSE" => Ok(false),
+		_ => Err(serde::de::Error::unknown_variant(s, &["TRUE", "FALSE"])),
+	}
+}
+
 fn value_to_path(value: serde_json::Value) -> Result<Box<PathBuf>, Box<dyn Error>> {
 	let val: String = serde_json::from_value(value)?;
 	Ok(Box::new(PathBuf::from(val)))
@@ -390,7 +405,8 @@ pub fn read_model_spec(
 	let reader = std::io::BufReader::new(file);
 	let raw_config: serde_json::Value = serde_json::from_reader(reader)?;
 
-	let draw_index = draw_index.unwrap_or_else(|| serde_json::from_value(raw_config["draw_index"].clone()).unwrap());
+	let draw_index =
+		draw_index.unwrap_or_else(|| serde_json::from_value(raw_config["draw_index"].clone()).unwrap());
 	let mut master_rng = if serde_json::from_value(raw_config["fixed_draws"].clone()).unwrap() {
 		StdRng::seed_from_u64(draw_index)
 	} else {
@@ -547,6 +563,41 @@ pub fn read_policy_file(config: &simulation::SimConfig) -> Result<Vec<PolicyPara
 		stage += 1;
 	}
 	Ok(rows)
+}
+
+pub fn read_vaccine_scheule_offests_file(
+	config: &simulation::SimConfig,
+	rng: &mut StdRng,
+) -> Result<Vec<i32>, Box<dyn Error>> {
+	if let Some(file) = &config.vaccine.schedule_offsets {
+		let rdr = csv::Reader::from_path(&**file);
+		let mut offsets = Vec::new();
+		let mut required_id: u32 = 0;
+		for result in rdr?.deserialize() {
+			let record: ParameterRow = result?;
+			let row_id: u32 = record.parameter.trim().parse()?;
+			if row_id != required_id {
+				return error::error(
+					"Parameter column of schedule_offsets must start at 0 and increment by 1",
+				);
+			}
+			offsets.push(dist::random_round(
+				dist::DistType::get_distribution(
+					record.distribution,
+					record.mean,
+					record.std,
+					record.min,
+					record.max,
+				)?
+				.draw_maybe_percentile(&None, rng)?,
+				rng,
+			));
+			required_id += 1;
+		}
+		Ok(offsets)
+	} else {
+		Ok(Vec::new())
+	}
 }
 
 #[rustfmt::skip]

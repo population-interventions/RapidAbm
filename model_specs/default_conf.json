@@ -38,6 +38,7 @@
 	},
 	"vaccine_params" : {
 		"vaccine_schedule" : "data/test/vaccine_schedule.csv",
+		"schedule_offsets" : "data/test/schedule_offsets.csv",
 		"vaccine_percentile" : 0.5,
 		"vaccine_prot" : [
 			"data/test/base_vaccine.csv"

@@ -1,0 +1,2 @@
+parameter,mean,std,min,max,distribution
+0,50,28,0,100,Beta
