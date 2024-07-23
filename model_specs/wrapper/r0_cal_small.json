@@ -1,0 +1,9 @@
+{
+	"abmName" : "small_cal",
+	"initialGuesses" : [0.4, 0.7, 1],
+	"iterationsPerGuess" : 1,
+	"proximityWeightScale" : 2,
+	"guessRandomRange" : 0.05,
+	"logScale" : false,
+	"target" : 2
+}

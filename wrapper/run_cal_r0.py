@@ -27,37 +27,44 @@ def EvaluateGuess(modelData, abmSpec, abmName, guesses, value):
 	abmSpec['disease_params']['infectivity_mult'] = value
 	util.WriteJsonFile(abmSpec, '../model_specs/gen/{}'.format(abmName))
 	results = []
-	for i in tqdm.tqdm(range(modelData['iterationsPerGuess'])):
+	for i in range(modelData['iterationsPerGuess']):
 		exitCode = subprocess.check_call(['../target/release/rapid_abm.exe', 'gen/{}'.format(abmName), str(i)], cwd='..')
 		results.append(GetR0(GetOutputPath('gen/{}'.format(abmName), i)))
-	guesses[value] = results
 	
 	mean = np.average(results)
+	print(value, mean)
+	guesses[value] = {
+		'results' : results,
+		'mean' : mean,
+	}
 	df = pd.DataFrame({'mult' : value, 'r0' : mean}, index=[0])
 	util.OutputToFile(df, '../output/{}/calibration'.format(modelName))
-	print(value, mean)
 
 
 def RunRegression(modelData, guesses):
 	target = modelData['target']
-	data = []
-	for x, yList in guesses.items():
-		for y in yList:
-			data.append((x, y))
-	df = pd.DataFrame(data, columns=['mult', 'r0'])
+	points = []
+	for x, data in guesses.items():
+		weight = 1 / (1 + modelData['proximityWeightScale'] * (np.log(target / data['mean']))**2)
+		for y in data['results']:
+			points.append((x, y, weight))
+	df = pd.DataFrame(points, columns=['mult', 'r0', 'weight'])
 	df = sm.add_constant(df)
 	
-	df['mult'] = np.log(df['mult'])
+	if modelData['logScale']:
+		df['mult'] = np.log(df['mult'])
 	depVariable = df['r0']
-	dfParams = df[util.ListRemove(df.columns, 'r0')]
+	dfParams = df[util.ListRemove(df.columns, ['r0', 'weight'])]
 	
-	model = sm.GLM(depVariable, dfParams)
+	model = sm.GLM(depVariable, dfParams, var_weights=df['weight'])
 	results = model.fit(method='lbfgs')
 	
 	predicted_value = dfParams.mul(results.params).sum(axis=1)
 	predicted_value.name = 'predict'
 	
-	targetMult = np.exp((target - results.params['const']) / results.params['mult'])
+	targetMult = (target - results.params['const']) / results.params['mult']
+	if modelData['logScale']:
+		targetMult = np.exp(targetMult)
 	return targetMult
 
 guesses = {}
@@ -69,9 +76,15 @@ abmSpec = util.LoadJson('../model_specs/{}'.format(abmName))
 for guess in modelData['initialGuesses']:
 	EvaluateGuess(modelData, abmSpec, abmName, guesses, guess)
 
-while True:
+guessRange = modelData['guessRandomRange']
+for i in range(20):
 	nextGuess = RunRegression(modelData, guesses)
+	print("Guess", i, nextGuess)
+	nextGuess = nextGuess * (1 + np.random.uniform()*2*guessRange - guessRange)
 	EvaluateGuess(modelData, abmSpec, abmName, guesses, nextGuess)
+
+nextGuess = RunRegression(modelData, guesses)
+print("Final Guess", nextGuess)
 
 
 
