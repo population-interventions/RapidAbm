@@ -5,5 +5,6 @@
 	"proximityWeightScale" : 2,
 	"guessRandomRange" : 0.05,
 	"logScale" : false,
+	"iterations" : 20,
 	"target" : 2
 }

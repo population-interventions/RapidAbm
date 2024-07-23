@@ -1,0 +1,65 @@
+{
+	"draw_index" : 32,
+	"fixed_draws" : false,
+	"sim_days" : 100,
+	"parameter_file" : "data/test/sim_parameters.csv",
+	"calibration" : {
+		"only_initial_cases_infect" : true,
+		"end_after_initial_cases" : true
+	},
+	"world_params" : {
+		"world_width" : 491,
+		"world_height" : 491,
+		"gather_location_count" : 7500,
+		"work_location_count" : 34000,
+		"essential_location_count" : 7500,
+		"school_location_count" : 1000
+	},
+	"init_params" : {
+		"infections" : 50,
+		"stage" : 0
+	},
+	"agent_params" : {
+		"family_generator" : "Victoria",
+		"agent_count" : 334050,
+		"agent_speed" : 1,
+		"population_file" : "data/test/pop.csv",
+		"workplace_matrix_file" : "data/test/workplace_matrix.csv",
+		"work_radius" : 15.0
+	},
+	"disease_params" : {
+		"disease_percentile" : 0.5,
+		"default_disease_id" : 0,
+		"infectivity_mult" : 0.7,
+		"hosp_admit_time_prop": 0.8,
+		"hosp_duration": 10,
+		"disease_variants" : [
+			"data/test/disease_parameters.csv"
+		],
+		"post_disease_prot" : [
+			"data/test/post_infection_immunity.csv"
+		]
+	},
+	"vaccine_params" : {
+		"vaccine_schedule" : "data/calibrate/vaccine_schedule.csv",
+		"vaccine_prot" : [
+		]
+	},
+	"policy_params" : {
+		"policy_file" : "data/calibrate/null_policy.csv"
+	},
+	"contact_tracing" : {
+		"daily_trace_limit" : 0,
+		"daily_trace_limit_std" : 0,
+		"notice_chance": 0.2,
+		"asymptomatic_notice_mult": 0.5,
+		"track_chance": 0.8,
+		"asymptomatic_track_mult": 0.5,
+		"track_attempts": 0,
+		"track_from_notice_chance": 0.5
+	},
+	"output" : {
+		"output_file" : "daily_output.csv",
+		"output_gif" : false
+	}
+}

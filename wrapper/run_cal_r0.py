@@ -9,7 +9,7 @@ import os
 import source.include.utilities as util
 
 
-modelName = 'r0_cal'
+modelName = 'r0_cal_small'
 
 
 def GetR0(outPath):
@@ -77,7 +77,7 @@ for guess in modelData['initialGuesses']:
 	EvaluateGuess(modelData, abmSpec, abmName, guesses, guess)
 
 guessRange = modelData['guessRandomRange']
-for i in range(20):
+for i in tqdm.tqdm(range(modelData['iterations'])):
 	nextGuess = RunRegression(modelData, guesses)
 	print("Guess", i, nextGuess)
 	nextGuess = nextGuess * (1 + np.random.uniform()*2*guessRange - guessRange)
