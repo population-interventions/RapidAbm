@@ -53,7 +53,8 @@
 		"track_chance": 0.8,
 		"asymptomatic_track_mult": 0.5,
 		"track_attempts": 3,
-		"track_from_notice_chance": 0.5
+		"track_from_notice_chance": 0.5,
+		"track_from_notice_delay": 1
 	},
 	"output" : {
 		"output_file" : "daily_output.csv",

@@ -26,6 +26,7 @@ pub struct TrackConfig {
 	pub(crate) asymptomatic_notice_mult: f64,
 	pub(crate) track_chance: f64,
 	pub(crate) track_from_notice_chance: f64,
+	pub(crate) track_from_notice_delay: u32,
 	pub(crate) track_attempts: u32,
 }
 
@@ -38,6 +39,7 @@ impl Default for TrackConfig {
 			notice_chance: 0.2,
 			asymptomatic_notice_mult: 0.5,
 			track_from_notice_chance: 0.5,
+			track_from_notice_delay: 0,
 			track_attempts: 3,
 			track_chance: 0.8,
 		}

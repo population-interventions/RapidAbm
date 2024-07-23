@@ -71,7 +71,7 @@ impl VaccineRollout {
 						day += offset;
 					} else {
 						return error::error(
-							"An offset_id was supplied that exceeds the draws, perhaps schedule_offsets is missing.",
+							"An offset_id was supplied in vaccine_schedule that exceeds the draws, perhaps schedule_offsets is missing.",
 						);
 					}
 				};

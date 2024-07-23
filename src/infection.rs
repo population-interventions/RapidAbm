@@ -35,7 +35,7 @@ pub struct Infection {
 	pub track_chance: f64,
 	pub is_symptomatic: bool,
 	pub notice_day: Option<u32>,
-	pub notice_tracks: bool,
+	pub track_day: Option<u32>,
 	pub hosp_day: Option<u32>,
 	pub icu_day: Option<u32>,
 	pub fatal: bool,
@@ -60,6 +60,7 @@ pub struct InfectionType {
 	asymptomatic_notice_mult: f64,
 	notice_time_prop: f64,
 	track_from_notice_chance: f64,
+	track_from_notice_delay: u32,
 	asymptomatic_chance: [f64; MAX_AGE as usize],
 	hosp_chance: [f64; MAX_AGE as usize],
 	fataly_chance: [f64; MAX_AGE as usize],
@@ -171,6 +172,7 @@ impl InfectionType {
 			asymptomatic_notice_mult: config.track.asymptomatic_notice_mult,
 			notice_time_prop: parameters.sympt_time_prop,
 			track_from_notice_chance: config.track.track_from_notice_chance,
+			track_from_notice_delay: config.track.track_from_notice_delay,
 			track_attempts: config.track.track_attempts,
 			track_chance: config.track.track_chance,
 			hosp_duration: config.disease.hosp_duration,
@@ -274,13 +276,21 @@ impl InfectionType {
 			peak_strength = 0.0;
 		}
 
-		let notice_tracks = dist::with_probability(self.track_from_notice_chance, rng);
 		let notice_day = if dist::with_probability(notice_chance, rng) {
 			Some(dist::random_round(
 				self.notice_time_prop * (infection_end_day - self.non_infectious_period)
 					+ self.non_infectious_period,
 				rng,
 			) as u32)
+		} else {
+			None
+		};
+		let track_day = if let Some(some_notice_day) = notice_day {
+			if dist::with_probability(self.track_from_notice_chance, rng) {
+				Some(some_notice_day + self.track_from_notice_delay)
+			} else {
+				None
+			}
 		} else {
 			None
 		};
@@ -327,7 +337,7 @@ impl InfectionType {
 			is_symptomatic: is_symptomatic,
 			track_chance: track_chance,
 			notice_day: notice_day,
-			notice_tracks: notice_tracks,
+			track_day: track_day,
 			hosp_day: hosp_day,
 			icu_day: icu_day,
 			fatal: fatal,
@@ -370,11 +380,14 @@ impl Infection {
 		if self.status < InfectStatus::Noticed {
 			if let Some(notice_day) = self.notice_day {
 				if notice_day <= self.days {
-					if self.notice_tracks {
-						self.status = InfectStatus::Tracked;
-					} else {
-						self.status = InfectStatus::Noticed;
-					}
+					self.status = InfectStatus::Noticed;
+				}
+			}
+		}
+		if self.status < InfectStatus::Tracked {
+			if let Some(track_day) = self.track_day {
+				if track_day <= self.days {
+					self.status = InfectStatus::Tracked;
 				}
 			}
 		}
