@@ -49,6 +49,7 @@ pub struct InfectionType {
 	non_infectious_period: f64,
 	infectious_period: f64,
 	infectious_peak_prop: f64,
+	notice_time: f64,
 	peak_strength: f64,
 	infectivity_het_dist: dist::DistType,
 	hosp_admit_time_prop: f64,
@@ -58,7 +59,6 @@ pub struct InfectionType {
 	asymptomatic_track_mult: f64,
 	notice_chance: f64,
 	asymptomatic_notice_mult: f64,
-	notice_time_prop: f64,
 	track_from_notice_chance: f64,
 	track_from_notice_delay: u32,
 	asymptomatic_chance: [f64; MAX_AGE as usize],
@@ -147,10 +147,13 @@ impl InfectionType {
 		config: &SimConfig,
 		disease_type_id: u32,
 	) -> Result<InfectionType, Box<dyn Error>> {
+		let non_infectious_period = parameters.infectious_start_prop * parameters.symptomatic_time;
+		let infectious_end = parameters.symptomatic_time + parameters.infectious_post_sympt;
 		let gen = InfectionType {
-			non_infectious_period: parameters.non_infectious_period,
-			infectious_period: parameters.infectious_period,
-			infectious_peak_prop: parameters.infectious_peak_prop,
+			non_infectious_period: non_infectious_period,
+			infectious_period: (infectious_end - non_infectious_period),
+			infectious_peak_prop: parameters.infectious_peak_prop * (infectious_end - non_infectious_period),
+			notice_time: parameters.symptomatic_time,
 			peak_strength: config.disease.infectivity_mult
 				* config.global.infectivity_draw
 				* parameters.peak_infectivity,
@@ -170,7 +173,6 @@ impl InfectionType {
 			asymptomatic_track_mult: config.track.asymptomatic_track_mult,
 			notice_chance: config.track.notice_chance,
 			asymptomatic_notice_mult: config.track.asymptomatic_notice_mult,
-			notice_time_prop: parameters.sympt_time_prop,
 			track_from_notice_chance: config.track.track_from_notice_chance,
 			track_from_notice_delay: config.track.track_from_notice_delay,
 			track_attempts: config.track.track_attempts,
@@ -278,8 +280,7 @@ impl InfectionType {
 
 		let notice_day = if dist::with_probability(notice_chance, rng) {
 			Some(dist::random_round(
-				self.notice_time_prop * (infection_end_day - self.non_infectious_period)
-					+ self.non_infectious_period,
+				self.notice_time,
 				rng,
 			) as u32)
 		} else {

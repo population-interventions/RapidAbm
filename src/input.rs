@@ -232,10 +232,10 @@ pub struct PolicyParameters {
 
 #[derive(FromMap, Debug, Deserialize, Clone)]
 pub struct DiseaseParameters {
-	pub(crate) non_infectious_period: f64,
-	pub(crate) infectious_period: f64,
+	pub(crate) symptomatic_time: f64,
+	pub(crate) infectious_post_sympt: f64,
 	pub(crate) infectious_peak_prop: f64,
-	pub(crate) sympt_time_prop: f64,
+	pub(crate) infectious_start_prop: f64,
 	pub(crate) peak_infectivity: f64,
 	pub(crate) infectivity_het_std: f64,
 	pub(crate) asymptomatic_prop: f64,
@@ -257,10 +257,10 @@ pub struct DiseaseParameters {
 
 impl DiseaseParameters {
 	pub fn has_default(self: &Self) -> bool {
-		self.non_infectious_period == -100.0
-			|| self.infectious_period == -100.0
+		self.symptomatic_time == -100.0
+			|| self.infectious_post_sympt == -100.0
 			|| self.infectious_peak_prop == -100.0
-			|| self.sympt_time_prop == -100.0
+			|| self.infectious_start_prop == -100.0
 			|| self.peak_infectivity == -100.0
 			|| self.infectivity_het_std == -100.0
 			|| self.asymptomatic_prop == -100.0
@@ -283,10 +283,10 @@ impl DiseaseParameters {
 impl Default for DiseaseParameters {
 	fn default() -> Self {
 		DiseaseParameters {
-			non_infectious_period: -100.0,
-			infectious_period: -100.0,
+			symptomatic_time: -100.0,
+			infectious_post_sympt: -100.0,
 			infectious_peak_prop: -100.0,
-			sympt_time_prop: -100.0,
+			infectious_start_prop: -100.0,
 			peak_infectivity: -100.0,
 			infectivity_het_std: -100.0,
 			asymptomatic_prop: -100.0,
@@ -497,13 +497,13 @@ pub fn read_disease_files_table(
 			if let Some(base) = base {
 				// Subsequent diseases are read as multipliers, mostly on the odds scale, to apply to the base diease.
 				// This is after the random values for the base disease have been drawn.
-				dis.non_infectious_period       = base.non_infectious_period * dis.non_infectious_period;
-				dis.infectious_period           = base.infectious_period     * dis.infectious_period;
+				dis.symptomatic_time           = base.symptomatic_time      * dis.symptomatic_time;
+				dis.infectious_post_sympt       = base.infectious_post_sympt * dis.infectious_post_sympt;
 				dis.hosp_days                   = base.hosp_days             * dis.hosp_days;
 				dis.icu_days                    = base.icu_days              * dis.icu_days;
 				dis.peak_infectivity            = base.peak_infectivity      * dis.peak_infectivity;
 				dis.infectious_peak_prop        = util::odds_to_pr(util::pr_to_odds(base.infectious_peak_prop       ) * dis.infectious_peak_prop);
-				dis.sympt_time_prop             = util::odds_to_pr(util::pr_to_odds(base.sympt_time_prop            ) * dis.sympt_time_prop);
+				dis.infectious_start_prop       = util::odds_to_pr(util::pr_to_odds(base.infectious_start_prop      ) * dis.infectious_start_prop);
 				dis.asymptomatic_prop           = util::odds_to_pr(util::pr_to_odds(base.asymptomatic_prop          ) * dis.asymptomatic_prop);
 				dis.asymptomatic_at_10          = util::odds_to_pr(util::pr_to_odds(base.asymptomatic_at_10         ) * dis.asymptomatic_at_10);
 				dis.asymptomatic_at_90          = util::odds_to_pr(util::pr_to_odds(base.asymptomatic_at_90         ) * dis.asymptomatic_at_90);

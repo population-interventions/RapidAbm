@@ -290,7 +290,7 @@ All the individual resistance factors are multiplied together to form $R$, and l
 	\item Infectivity is zero for some duration, up to time $A$.
 	\item Infectivity rises linearly to a peak $PD\sqrt{R}$ at time $A + (B - A)\sqrt{R}$.
 	\item Infectivity drops linearly to zero at the total duration of the disease, at time $A + (C - A)\sqrt{R}$.
-	\item Symptoms appear at $A + (S - A)\sqrt{R}$.
+	\item Symptoms appear at $S$. Note that this could cause $S$ to exceed the post-scaling end of infectivity. If this is the case, then the case is effectively asymptomatic.
 \end{itemize}
 The factors are applied such that the area of the infectivity profile is scaled by $RD$. Visually, $D$ squishes or stretches the profile vertically, while $R$ pins the bottom left corner then pulls or pushes the right hypotenuse, leaving the angles of triangles unchanged.
 
@@ -299,23 +299,23 @@ A resistance factor is something like a vaccine or previous infection, as it als
 Each disease file in  has the following rows, and is formatted as in Section \ref{sec:inputFile}.
 \begin{xltabular}{\linewidth}{| l | l | X |} \hline
 	Row Name & Type & Description \\ \hline 
-	\path{non_infectious_period} & $\textbf{number}$ & $A = \text{\path{non_infectious_period}}$ \\ \hline
-	\path{infectious_period} & $\textbf{number}$ & $C = A + \text{\path{infectious_period}}$ \\ \hline
-	\path{infectious_peak_prop} & $\textbf{frac}$ & $B = A + (C - A) * \text{\path{infectious_peak_prop}}$ \\ \hline
-	\path{sympt_time_prop} & $\textbf{frac}$ & $S = \text{\path{sympt_time_prop}}$. This is effectively only a behavioural factor, as it causes people to notice their infection and potentially isolate. \\ \hline
+	\path{symptomatic_time} & $\textbf{number}$ & $S = \text{\path{symptomatic_time}}$. This is a behavioural factor since it ties into noticing and tracing. It also acts as a foundation for the other disease parameters. \\ \hline
+	\path{infectious_post_sympt} & $\textbf{number}$ & $C = S + \text{\path{infectious_post_sympt}}$. How long agents remain infectious beyond presenting symptoms. \\ \hline
+	\path{infectious_start_prop} & $\textbf{frac}$ & $A = S \times \text{\path{infectious_period}}$. How much pre-symptomatic time is spent infectious. \\ \hline
+	\path{infectious_peak_prop} & $\textbf{frac}$ & $B = A + (C - A) * \text{\path{infectious_peak_prop}}$. This may or may not be greater than $S$. \\ \hline
 	\path{peak_infectivity} & $\textbf{number}$ & $P = \text{\path{peak_infectivity}}$ \\ \hline
 	\path{infectivity_het_std} & $\textbf{number}$ & Infection heterogeneity. This is the standard deviation for a LogNormal draw (around $1$) that contributes to $R$. \\ \hline
-	\path{hosp_days} & $\textbf{number}$ & How many days are spent in hospital. \\ \hline
-	\path{icu_hosp_risk} & $\textbf{frac}$ & The chance of being admitted to ICU given you are in hospital. \\ \hline
-	\path{icu_days} & $\textbf{frac}$ & How many days are spent in ICU on top of being in hospital. \\ \hline
 	\path{asymptomatic_prop} & $\textbf{frac}$ & The base proportion of asymptomatic cases. The proportions of asymptomatic 10 or 90 year-olds being is the base proportion multiplied by the age-specific proportions. These two points define a linear relationship on the log odds scale, which is then used to determine the proportions for all other ages. \\ \hline
 	\path{asymptomatic_at_10} & $\textbf{frac}$ & See above. \\ \hline
 	\path{asymptomatic_at_90} & $\textbf{frac}$ & See above. \\ \hline
 	\path{asymptomatic_infectiousness} & $\textbf{frac}$ & A multiplier that applies to $D$ for asymptomatic cases. \\ \hline
-	\path{fatality_risk_at_10} & $\textbf{frac}$ & Chance of death for 10 year-olds, extrapolated using the same system as \path{asymptomatic_prop}, but without the base proportion multiplier. \\ \hline
-	\path{fatality_risk_at_90} & $\textbf{frac}$ &  See above. \\ \hline
 	\path{hosp_risk_at_10} & $\textbf{frac}$ & Chance of hospitalisation, using the same system as 	\path{fatality_risk_at_10}. \\ \hline
 	\path{hosp_risk_at_90} & $\textbf{frac}$ & See above. \\ \hline
+	\path{hosp_days} & $\textbf{number}$ & How many days are spent in hospital. \\ \hline
+	\path{icu_hosp_risk} & $\textbf{frac}$ & The chance of being admitted to ICU given you are in hospital. \\ \hline
+	\path{icu_days} & $\textbf{frac}$ & How many days are spent in ICU on top of being in hospital. \\ \hline
+	\path{fatality_risk_at_10} & $\textbf{frac}$ & Chance of death for 10 year-olds, extrapolated using the same system as \path{asymptomatic_prop}, but without the base proportion multiplier. \\ \hline
+	\path{fatality_risk_at_90} & $\textbf{frac}$ &  See above. \\ \hline
 	\path{incursion_day} & $\textbf{integer}$ & The day from which the disease becomes available. Incursions are generated with this variant. \\ \hline
 	\path{replacement_chance} & $\textbf{frac}$ & The chance of infection events spontaneously generating this variant (ie person A has Delta and magically infects person B with Epsilon). The old model had this, we might want something more sophisticated. \\ \hline
 	\path{escape_factor} & $\textbf{number}$ & An odds ratio for vaccine and immune escape for all protection parameters. See Section \ref{sec:immune_escape}. \\ \hline
