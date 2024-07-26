@@ -1,12 +1,13 @@
+use csv;
+use serde::Serialize;
 use std::error::Error;
-use std::{cell::RefCell, fs, rc::Rc};
+use std::{cell::RefCell, fs, path, rc::Rc};
 
+use crate::MAX_AGE;
 use agent::Agent;
 use infection::InfectStatus;
 use policy::Policy;
-
-use csv;
-use serde::Serialize;
+use simulation::Simulation;
 
 use crate::simulation::SimConfig;
 
@@ -223,6 +224,83 @@ impl Observer {
 		&self.daily_data.last().unwrap()
 	}
 
+	fn get_file_writer(
+		file: &Box<path::PathBuf>,
+		config: &SimConfig,
+	) -> Result<csv::Writer<fs::File>, Box<dyn Error>> {
+		let out_file = config.out_path.join(&**file);
+		if let Some(parent) = out_file.parent() {
+			std::fs::create_dir_all(parent)?;
+		}
+		Ok(csv::Writer::from_path(&out_file)?)
+	}
+
+	fn output_init_vaccine(
+		agents: &Vec<Rc<RefCell<Agent>>>,
+		config: &SimConfig,
+	) -> Result<(), Box<dyn Error>> {
+		let mut counts = [[0.0; 6]; 5];
+		let mut min_day = 2000;
+		for agent in agents {
+			let agent = agent.borrow();
+			let day = if let Some(vac) = &agent.vaccination {
+				-vac.start_day as u32
+			} else {
+				1999
+			};
+			if day < min_day {
+				min_day = day;
+			}
+		}
+		for agent in agents {
+			let agent = agent.borrow();
+			let age = agent.person_type.age;
+			let age_cat = if age < 5 {
+				0
+			} else if age < 15 {
+				1
+			} else if age < 50 {
+				2
+			} else if age < 65 {
+				3
+			} else {
+				4
+			};
+			let day = if let Some(vac) = &agent.vaccination {
+				-vac.start_day as u32
+			} else {
+				1999
+			};
+			let year = if day < min_day + 150 {
+				0
+			} else if day < min_day + 150 + 1 * 365 {
+				1
+			} else if day < min_day + 150 + 2 * 365 {
+				2
+			} else if day < min_day + 150 + 3 * 365 {
+				3
+			} else if day < min_day + 150 + 4 * 365 {
+				4
+			} else {
+				5
+			};
+			counts[age_cat][year] += 1.0;
+		}
+		let mut writer = Self::get_file_writer(&Box::new(path::PathBuf::from("init_vaccine.csv")), &config)?;
+		for line in counts.iter() {
+			let sum: f64 = line.iter().sum();
+			writer.serialize::<Vec<f64>>(line.iter().map(|x| x / sum).collect())?;
+		}
+		Ok(())
+	}
+
+	pub fn init_output(self: &Self, state: &Simulation) -> Result<(), Box<dyn Error>> {
+		if state.config.output.output_init_vaccine {
+			Self::output_init_vaccine(&state.agents, &state.config)?;
+		}
+		Ok(())
+	}
+
 	pub fn update(self: &mut Self, day: u32, agents: &Vec<Rc<RefCell<Agent>>>, policy: &Policy) {
 		let mut day_data = self
 			.events_today
@@ -237,11 +315,7 @@ impl Observer {
 
 	pub fn write_output(self: &Self, config: &SimConfig) -> Result<(), Box<dyn Error>> {
 		if let Some(output_file) = &config.output.output_file {
-			let out_file = config.out_path.join(&**output_file);
-			if let Some(parent) = out_file.parent() {
-				std::fs::create_dir_all(parent)?;
-			}
-			let mut writer = csv::Writer::from_path(&out_file)?;
+			let mut writer = Self::get_file_writer(&output_file, &config)?;
 			for line in self.daily_data.iter() {
 				writer.serialize(&line)?;
 			}

@@ -33,13 +33,13 @@
 			"data/test/disease_parameters.csv"
 		],
 		"post_disease_prot" : [
-			"data/test/post_infection_immunity.csv"
+			["data/test/post_infection_immunity.csv", "Direct"]
 		]
 	},
 	"vaccine_params" : {
 		"vaccine_schedule" : "data/test/vaccine_schedule.csv",
 		"vaccine_prot" : [
-			"data/test/base_vaccine.csv"
+			["data/test/base_vaccine.csv", "Direct"]
 		]
 	},
 	"policy_params" : {

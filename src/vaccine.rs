@@ -11,6 +11,7 @@ use error;
 use input;
 
 #[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct VaccineWave {
 	pub start_day: i32,
 	pub end_day: i32,
@@ -19,7 +20,7 @@ pub struct VaccineWave {
 	pub uptake: f64,
 	pub vaccine_id: Option<u32>,
 	pub need_prev_vac: Option<u32>,
-	pub need_prev_schedule: Option<i32>,
+	pub need_prev_wave: Option<i32>,
 	pub disease_id: Option<u32>,
 	pub offset_id: Option<u32>,
 }
@@ -92,7 +93,7 @@ impl VaccineRollout {
 							"Disease rows of vaccine schedule cannot schedule disease incidence for the future.",
 						);
 					}
-					let can_infect = (if let Some(req_schedule) = wave.need_prev_schedule {
+					let can_infect = (if let Some(req_schedule) = wave.need_prev_wave {
 						running_wave_id == req_schedule
 					} else {
 						true
@@ -117,7 +118,7 @@ impl VaccineRollout {
 						}
 					} else {
 						true
-					}) && (if let Some(req_schedule) = wave.need_prev_schedule {
+					}) && (if let Some(req_schedule) = wave.need_prev_wave {
 						running_wave_id == req_schedule
 					} else {
 						true

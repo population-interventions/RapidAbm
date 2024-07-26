@@ -19,3 +19,4 @@ icu_days,0,0,2,14,LogUniform
 incursion_day,0,0,0,0,Fixed
 replacement_chance,0.01,0,0,0,Fixed
 escape_factor,1,0,0,0,Fixed
+base_disease,-1,0,0,0,Fixed

@@ -11,10 +11,12 @@ use structmap_derive::FromMap;
 use agent;
 use dist;
 use error;
-use protection::ProtectionParameters;
+use protection::{ProtFileType, ProtectionParameters};
 use simulation;
 use util;
 use vaccine::VaccineWave;
+
+use crate::protection;
 
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -115,7 +117,7 @@ impl Default for AgentConfig {
 pub struct VaccineConfig {
 	pub(crate) vaccine_schedule: Box<PathBuf>,
 	pub(crate) schedule_offsets: Option<Box<PathBuf>>,
-	pub(crate) vaccine_prot: Vec<Box<PathBuf>>,
+	pub(crate) vaccine_prot: Vec<(Box<PathBuf>, ProtFileType)>,
 	pub(crate) vaccine_percentile: Option<f64>,
 }
 
@@ -124,7 +126,10 @@ impl Default for VaccineConfig {
 		VaccineConfig {
 			vaccine_schedule: Box::new(PathBuf::from("data/test/vaccine_schedule.csv")),
 			schedule_offsets: None,
-			vaccine_prot: vec![Box::new(PathBuf::from("data/test/base_vaccine.csv"))],
+			vaccine_prot: vec![(
+				Box::new(PathBuf::from("data/test/base_vaccine.csv")),
+				ProtFileType::Direct,
+			)],
 			vaccine_percentile: None,
 		}
 	}
@@ -137,7 +142,7 @@ pub struct DiseaseConfig {
 	pub(crate) hosp_duration: u32,
 	pub(crate) default_disease_id: Option<u32>,
 	pub(crate) disease_variants: Vec<Box<PathBuf>>,
-	pub(crate) post_disease_prot: Vec<Box<PathBuf>>,
+	pub(crate) post_disease_prot: Vec<(Box<PathBuf>, ProtFileType)>,
 	pub(crate) infectivity_mult: f64,
 	pub(crate) disease_percentile: Option<f64>,
 }
@@ -150,7 +155,10 @@ impl Default for DiseaseConfig {
 			hosp_duration: 10,
 			default_disease_id: Some(0),
 			disease_variants: vec![Box::new(PathBuf::from("data/test/disease_parameters.csv"))],
-			post_disease_prot: vec![Box::new(PathBuf::from("data/test/post_infection_immunity.csv"))],
+			post_disease_prot: vec![(
+				Box::new(PathBuf::from("data/test/post_infection_immunity.csv")),
+				ProtFileType::Direct,
+			)],
 			disease_percentile: None,
 		}
 	}
@@ -189,7 +197,10 @@ impl Default for CalibrationConfig {
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct OutputConfig {
+	#[serde(default)]
 	pub(crate) output_gif: bool,
+	#[serde(default)]
+	pub(crate) output_init_vaccine: bool,
 	pub(crate) output_file: Option<Box<PathBuf>>,
 }
 
@@ -197,12 +208,14 @@ impl Default for OutputConfig {
 	fn default() -> Self {
 		OutputConfig {
 			output_gif: false,
+			output_init_vaccine: false,
 			output_file: None,
 		}
 	}
 }
 
 #[derive(Default, Debug, Deserialize, Clone)]
+#[serde(deny_unknown_fields)]
 pub struct PolicyParameters {
 	pub(crate) stage: u32,
 	pub(crate) min_days: u32,
@@ -231,6 +244,7 @@ pub struct PolicyParameters {
 }
 
 #[derive(FromMap, Debug, Deserialize, Clone)]
+#[serde(deny_unknown_fields)]
 pub struct DiseaseParameters {
 	pub(crate) symptomatic_time: f64,
 	pub(crate) infectious_post_sympt: f64,
@@ -277,6 +291,7 @@ impl DiseaseParameters {
 			|| self.incursion_day == -100.0
 			|| self.replacement_chance == -100.0
 			|| self.escape_factor == -100.0
+			|| self.base_disease == -100.0
 	}
 }
 
@@ -303,7 +318,7 @@ impl Default for DiseaseParameters {
 			incursion_day: -100.0,
 			replacement_chance: -100.0,
 			escape_factor: -100.0,
-			base_disease: -1.0, // Can be default
+			base_disease: -100.0,
 		}
 	}
 }
@@ -604,12 +619,12 @@ pub fn read_vaccine_scheule_offests_file(
 
 #[rustfmt::skip]
 pub fn read_protection_files(
-	file_list: &Vec<Box<PathBuf>>,
+	file_list: &Vec<(Box<PathBuf>, ProtFileType)>,
 	force_percentile: &Option<f64>,
 	rng: &mut StdRng,
 ) -> Result<Vec<ProtectionParameters>, Box<dyn Error>> {
 	let mut prot_list: Vec<ProtectionParameters> = Vec::new();
-	for path in file_list.iter() {
+	for (path, file_type) in file_list.iter() {
 		let rdr = csv::Reader::from_path(path.as_path());
 		let mut map = structmap::GenericMap::new();
 		for result in rdr?.deserialize() {

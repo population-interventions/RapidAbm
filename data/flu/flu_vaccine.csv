@@ -1,0 +1,13 @@
+parameter,mean,std,min,max,distribution
+infectivity,0.999,0,0,0,Fixed
+disease,0.999,0,0,0,Fixed
+symptomatic,0.999,0,0,0,Fixed
+hosp,0.999,0,0,0,Fixed
+fatality,0.999,0,0,0,Fixed
+infectivity_wane,0.02,0,0,0,Fixed
+disease_wane,0.02,0,0,0,Fixed
+symptomatic_wane,0.02,0,0,0,Fixed
+hosp_wane,0.02,0,0,0,Fixed
+fatality_wane,0.02,0,0,0,Fixed
+escape_factor,1,0,0,0,Fixed
+extra,1,1,0,1,Fixed

@@ -39,6 +39,7 @@ pub struct SimConfig {
 }
 
 #[derive(FromMap, Debug, Deserialize, Clone)]
+#[serde(deny_unknown_fields)]
 pub struct SimParameters {
 	pub(crate) isolation_effect: f64,
 	pub(crate) bad_mask_effect: f64,
@@ -89,14 +90,14 @@ impl Default for SimConfig {
 }
 
 pub struct Simulation {
-	world: Rc<RefCell<World>>,
-	observer: Observer,
-	agents: Vec<Rc<RefCell<Agent>>>,
-	rng: StdRng,
-	config: SimConfig,
-	infection_selector: InfectionSelector,
-	policy: Policy,
-	out_gif: Option<Gif>,
+	pub(crate) world: Rc<RefCell<World>>,
+	pub(crate) observer: Observer,
+	pub(crate) agents: Vec<Rc<RefCell<Agent>>>,
+	pub(crate) rng: StdRng,
+	pub(crate) config: SimConfig,
+	pub(crate) infection_selector: InfectionSelector,
+	pub(crate) policy: Policy,
+	pub(crate) out_gif: Option<Gif>,
 }
 
 impl Simulation {
@@ -152,6 +153,7 @@ impl Simulation {
 			policy: policy,
 			out_gif: opt_out_gif,
 		};
+		state.observer.init_output(&state)?;
 		Ok(state)
 	}
 

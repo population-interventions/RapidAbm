@@ -174,9 +174,9 @@ The model is configured by a specification file found in \path{model_specs}. The
 
 \subsection{Input Files}\label{sec:inputFile}
 
-Model parameters of type $\textbf{path[csv]}$ refer to standalone csv tables. Many of these files drawable parameter files, which means they share the same format consisting of the following six columns; \path{parameter}, \path{mean}, \path{std}, \path{min}, \path{max} and \path{distribution}. Each row is an input parameter, with the \path{parameter} column containing the name of the parameter, and the remaining columns specifying how the parameter is drawn. The interpretation of the numeric columns depends on the \path{distribution}.
+Model parameters of type $\textbf{path[csv]}$ refer to standalone csv tables. Many of these files drawable parameter files, which means they share the same format consisting of the following six columns; \path{parameter}, \path{mean}, \path{std}, \path{min}, \path{max} and \path{distribution}. Each row is an input parameter, with the \path{parameter} column containing the name of the parameter, and the remaining columns specifying how the parameter is drawn. Files of this type have no optimal parameters because there is no (nice) way to check for typos, so requiring every parameter is the only way to be sure about the input data.
 
-The following distributions are available. Every distribution that uses \path{mean} and \path{std} has the specified mean and standard deviation. The values are not converted onto other scales.
+The interpretation of the numeric columns depends on the \path{distribution}. The following distributions are available. Every distribution that uses \path{mean} and \path{std} has the specified mean and standard deviation. The values are not converted onto other scales.
 \begin{xltabular}{\linewidth}{| l | X |} \hline
 	Type & Description \\ \hline 
 	\path{Fixed} & Takes the value of \path{mean}. \\ \hline
@@ -321,7 +321,7 @@ Each disease file in  has the following rows, and is formatted as in Section \re
 	\path{incursion_day} & $\textbf{integer}$ & The day from which the disease becomes available. Incursions are generated with this variant. \\ \hline
 	\path{replacement_chance} & $\textbf{frac}$ & The chance of infection events spontaneously generating this variant (ie person A has Delta and magically infects person B with Epsilon). The old model had this, we might want something more sophisticated. \\ \hline
 	\path{escape_factor} & $\textbf{number}$ & An odds ratio for vaccine and immune escape for all protection parameters. See Section \ref{sec:immune_escape}. \\ \hline
-	\path{base_disease*} & $\textbf{integer}$ & The disease ID of the disease to base this disease on. Must be loaded after the base disease. \\ \hline
+	\path{base_disease} & $\textbf{integer}$ & The disease ID of the disease to base this disease on. Must be loaded after the base disease. Set to $-1$ to ignore. \\ \hline
 \end{xltabular}
 Setting \path{base_disease} causes all the non-escape parameters to be interpreted as multipliers for the base disease. Parameters that are usually of type $\textbf{frac}$ are instead read as multiplier on the odds scale for the underlying values in the base disease. 
 
@@ -401,6 +401,7 @@ The disease parameter is then multiplied by $(1 - m)$, and this is repeated for 
 
 The case noticing and tracking parameters are set in the \path{contact_tracing} table of the model specification. Many of these could be put in a parameter file so that they can be drawn with uncertainty.
 \begin{xltabular}{\linewidth}{| l | l | X |} \hline
+	Name & Type & Description \\ \hline 
 	\path{notice_chance} & $\textbf{frac}$ & The base chance that a case will notice that they are sick, and act on it. \\ \hline
 	\path{asymptomatic_notice_mult} & $\textbf{frac}$ & Asymptomatic cases apply their multiplier to the chance of noticing their own case. \\ \hline
 	\path{track_from_notice_chance} & $\textbf{frac}$ & The chance that a noticed case will track themselves. \\ \hline
@@ -491,18 +492,24 @@ The \path{policy_file} defines public health measures for each stage of restrict
 
 \subsection{Calibration}\label{conf:calibration}
 
-Calibration is specified with the optional table \path{calibration} table in the model specification.
+Calibration is specified with the optional \path{calibration} table in the model specification.
 
 \begin{xltabular}{\linewidth}{| l | l | X |} \hline
 	Name & Type & Description \\ \hline 
 	\path{only_initial_cases_infect*} & $\textbf{bool}$ & When \path{true}, infections acquired after day 0 have no infectivity. This is used in $R_0$ calibration. \\ \hline
 	\path{end_after_initial_cases*} & $\textbf{bool}$ & When \path{true}, the simulation ends after the initial cases have all recovered. \\ \hline
-	
 \end{xltabular}
 
 \subsection{Output}\label{conf:output}
 
-Docs TODO
+Output is specified in the \path{output}. A lot of this is going to be booleans with ad-hoc implementations behind them.
+
+\begin{xltabular}{\linewidth}{| l | l | X |} \hline
+	Name & Type & Description \\ \hline 
+	\path{output_file} & $\textbf{string}$ & Name of the output file. \\ \hline
+	\path{output_init_vaccine*} & $\textbf{bool}$ & Whether to output a file of the initial vaccination setup. \\ \hline
+	\path{output_gif*} & $\textbf{bool}$ & Whether to output an animation of the model world. Causes the model to run very slowly. \\ \hline
+\end{xltabular}
 
 \section{Initialisation}
 

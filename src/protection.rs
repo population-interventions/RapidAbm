@@ -1,4 +1,4 @@
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use structmap::FromMap;
 use structmap_derive::FromMap;
 
@@ -9,7 +9,13 @@ pub struct Protection {
 	pub params: ProtectionParameters,
 }
 
+#[derive(PartialEq, Debug, Clone, Serialize, Deserialize)]
+pub enum ProtFileType {
+	Direct,
+}
+
 #[derive(FromMap, Debug, Deserialize, Clone)]
+#[serde(deny_unknown_fields)]
 pub struct ProtectionParameters {
 	pub(crate) infectivity: f64,
 	pub(crate) infectivity_wane: f64,

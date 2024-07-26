@@ -33,7 +33,7 @@
 			"data/test/disease_parameters.csv"
 		],
 		"post_disease_prot" : [
-			"data/test/post_infection_immunity.csv"
+			["data/test/post_infection_immunity.csv", "Direct"]
 		]
 	},
 	"vaccine_params" : {
@@ -41,7 +41,7 @@
 		"schedule_offsets" : "data/test/schedule_offsets.csv",
 		"vaccine_percentile" : 0.5,
 		"vaccine_prot" : [
-			"data/test/base_vaccine.csv"
+			["data/test/base_vaccine.csv", "Direct"]
 		]
 	},
 	"policy_params" : {

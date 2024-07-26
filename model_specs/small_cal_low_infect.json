@@ -37,7 +37,7 @@
 			"data/test/disease_parameters.csv"
 		],
 		"post_disease_prot" : [
-			"data/test/post_infection_immunity.csv"
+			["data/test/post_infection_immunity.csv", "Direct"]
 		]
 	},
 	"vaccine_params" : {
