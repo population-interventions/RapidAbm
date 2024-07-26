@@ -12,6 +12,7 @@ pub struct Protection {
 #[derive(PartialEq, Debug, Clone, Serialize, Deserialize)]
 pub enum ProtFileType {
 	Direct,
+	OddsRatioMethod,
 }
 
 #[derive(FromMap, Debug, Deserialize, Clone)]
@@ -44,6 +45,7 @@ impl ProtectionParameters {
 			|| self.fatality == -100.0
 			|| self.fatality_wane == -100.0
 			|| self.escape_factor == -100.0
+			|| self.base_protection == -100.0
 	}
 }
 
@@ -61,7 +63,7 @@ impl Default for ProtectionParameters {
 			fatality: -100.0,
 			fatality_wane: -100.0,
 			escape_factor: -100.0,
-			base_protection: -1.0, // Can be default
+			base_protection: -100.0,
 		}
 	}
 }

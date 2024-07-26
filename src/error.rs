@@ -8,6 +8,11 @@ pub struct MyError;
 pub struct ModelSpecError {
 	pub source: String,
 }
+pub fn raw_error(error: &str) -> ModelSpecError {
+	ModelSpecError {
+		source: String::from(error),
+	}
+}
 
 pub fn error<T>(error: &'static str) -> Result<T, Box<dyn Error>> {
 	Err(Box::new(ModelSpecError {

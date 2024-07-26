@@ -1,5 +1,5 @@
 use rand::{rngs::StdRng, seq::SliceRandom, RngCore, SeedableRng};
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::{self, error::Error, path::Path, path::PathBuf};
 
 use csv;
@@ -617,6 +617,50 @@ pub fn read_vaccine_scheule_offests_file(
 	}
 }
 
+fn read_number_from_map(
+	key: &str,
+	err_string: &str,
+	map: &BTreeMap<String, Value>,
+) -> Result<f64, Box<dyn Error>> {
+	let value = map
+		.get(key)
+		.ok_or(error::raw_error(&err_string))?
+		.f64()
+		.ok_or(error::raw_error(&err_string))?;
+	Ok(value)
+}
+
+fn process_odds_ratio_protection_file(
+	map: BTreeMap<String, Value>,
+) -> Result<ProtectionParameters, Box<dyn Error>> {
+	let fatality = read_number_from_map("fatality", "Cannot read fatality from protection file", &map)?;
+	let infectivity = read_number_from_map("infectivity", "infectivity not found", &map)?;
+	let step_or = read_number_from_map("step_odds_ratio", "step_odds_ratio not found", &map)?;
+	let wane_all = read_number_from_map("wane_all", "wane_all not found", &map)?;
+	let escape_factor = read_number_from_map("escape_factor", "escape_factor not found", &map)?;
+	let base_protection = read_number_from_map("base_protection", "base_protection not found", &map)?;
+
+	let hosp = util::pr_to_odds(fatality) * step_or;
+	let symptomatic = hosp * step_or;
+	let disease = symptomatic * step_or;
+
+	let prot = ProtectionParameters {
+		infectivity: infectivity,
+		infectivity_wane: wane_all,
+		disease: util::odds_to_pr(disease),
+		disease_wane: wane_all,
+		symptomatic: util::odds_to_pr(symptomatic),
+		symptomatic_wane: wane_all,
+		hosp: util::odds_to_pr(hosp),
+		hosp_wane: wane_all,
+		fatality: fatality,
+		fatality_wane: wane_all,
+		escape_factor: escape_factor,
+		base_protection: base_protection,
+	};
+	Ok(prot)
+}
+
 #[rustfmt::skip]
 pub fn read_protection_files(
 	file_list: &Vec<(Box<PathBuf>, ProtFileType)>,
@@ -642,8 +686,12 @@ pub fn read_protection_files(
 				)?),
 			);
 		}
-		let mut dis = ProtectionParameters::from_genericmap(map);
+		let mut dis = match file_type {
+			ProtFileType::Direct => ProtectionParameters::from_genericmap(map),
+			ProtFileType::OddsRatioMethod => process_odds_ratio_protection_file(map)?,
+		};
 		if dis.has_default() {
+			println!("{:?}: {:?}", path, dis);
 			return error::error("Missing row in protection file");
 		}
 		if dis.base_protection >= 0.0 {

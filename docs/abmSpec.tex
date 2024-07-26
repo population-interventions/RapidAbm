@@ -265,7 +265,7 @@ The disease parameters are set in the \path{disease_params} table in the model s
 	\path{hosp_admit_time_prop} & $\textbf{frac}$ & The proportion of infective time at which someone is admitted to hospital. In the notation below, hospitalisation day is $A + (C - A) * \text{\path{hosp_admit_time_prop}}$. \\ \hline
 	\path{hosp_duration} & $\textbf{integer}$ & How many days someone is in hospital. \\ \hline
 	\path{disease_variants} & $\textbf{list[path[csv]]}$ & A list of disease specification files. The position in the list is the disease ID of the disease, starting at zero. \\ \hline
-	\path{post_disease_prot} & $\textbf{list[path[csv]]}$ & A list of disease vaccinations that each disease ID confers after the agent recovers. \\ \hline
+	\path{post_disease_prot} & $\textbf{list[\ldots]}$ & A list of pairs $(\textbf{path[csv]}, \textbf{file type})$ that specify protection conferred by recovering from the corresponding disease ID. See Section \ref{conf:prot_params}.\\ \hline
 	\path{disease_percentile*} & $\textbf{frac}$ & Percentile to use for disease parameter draws. \\ \hline
 \end{xltabular}
 
@@ -332,7 +332,7 @@ The vaccine parameters are set in the \path{disease_params} table in the model s
 	Name & Type & Description \\ \hline 
 	\path{vaccine_schedule} & $\textbf{path[csv]}$ & A file that defines the vaccine rollouts as well as previous vaccination and infection. \\ \hline
 	\path{schedule_offsets*} & $\textbf{path[csv]}$ & A parameter file that defines random offsets for protection periods. This is perhaps most useful for defining offsets to past vaccination and infection. \\ \hline
-	\path{vaccine_prot} & $\textbf{list[path[csv]]}$ & A list of vaccination specifications, with the vaccine ID of the vaccine being its position in the list, starting at zero. \\ \hline
+	\path{vaccine_prot} & $\textbf{list[\ldots]}$ & A list of pairs $(\textbf{path[csv]}, \textbf{file type})$ that specify vaccinations that can be given by vaccine schedules. \\ \hline
 \end{xltabular}
 
 Each row of \path{vaccine_schedule} defines a separate vaccine rollout. The columns are as follows.
@@ -356,7 +356,9 @@ The \path{schedule_offsets} file is a drawable parameter file, as per Section \r
 
 Each agent's individual vaccine schedule is determined in full during model initialisation. This is done by reading each row of the vaccine schedule, checking for eligibility, then drawing a day uniformly at random between the start and end day (closed on the left, open on the right). As such, the order of the rows can be important, so vaccines that require previous doses should be placed below their prior doses.
 
-Vaccine parameters are defined in the \path{vaccine_prot} files, which is a row-indexed file with the standard format described in Section \ref{sec:inputFile}. The rows are defined below. The \path{disease.post_disease_prot} files have the same format, and are essentially vaccines that are applied at the end of a disease.
+\subsubsection{Protection Types}\label{conf:prot_params}
+
+Protection parameters are defined in the \path{vaccine.vaccine_prot} and \path{disease.post_disease_prot} lists, which both have the same format. These are row-indexed files with the standard format described in Section \ref{sec:inputFile}. The rows are defined below.
 \begin{xltabular}{\linewidth}{| l | l | X |} \hline
 	Row Name & Type & Description \\ \hline 
 	\path{infectivity} & $\textbf{frac}$ & Proportional reduction in infectivity. \\ \hline
@@ -370,9 +372,22 @@ Vaccine parameters are defined in the \path{vaccine_prot} files, which is a row-
 	\path{hosp_wane} & $\textbf{number}$ & Daily waning on the log odds scale. \\ \hline
 	\path{fatality_wane} & $\textbf{number}$ & Daily waning on the log odds scale. \\ \hline
 	\path{escape_factor} & $\textbf{number}$ & The amount that the vaccination resists immune escape. \\ \hline
-	\path{base_protection*} & $\textbf{integer}$ & The protection ID of the protection to base this on. The ID is the position of the protection within a vaccine or post-disease list, starting at zero, and cannot cross lists. \\ \hline
+	\path{base_protection} & $\textbf{integer}$ & The protection ID of the protection to base this on. The ID is the position of the protection within a vaccine or post-disease list, starting at zero, and cannot cross lists. \\ \hline
 \end{xltabular}
 Setting \path{base_protection} causes the non-escape parameters to be interpreted as multipliers. Parameters that are usually of type $\textbf{frac}$ are instead read as multiplier on the odds scale.
+
+The second parameter in the protection lists lets different types of correlation definitions be selected. It can have the following values.
+\begin{xltabular}{\linewidth}{| l | X |} \hline
+	Name & Description \\ \hline 
+	\path{Direct} & The file uses every row as defined above. \\ \hline
+	\path{OddsRatioMethod} & The file has \path{fatality}, \path{infection}, \path{wane_all}, \path{step_odds_ratio}, \path{escape_factor}, \path{base_protection}. \\ \hline
+\end{xltabular}
+The waning parameters of \path{OddsRatioMethod} all use \path{wane_all}, and the others are filled in as follows.
+\begin{align*}
+	\text{Odds}(\text{\path{disease}}) &:= \text{\path{step_odds_ratio}}^3 \times \text{Odds}(\text{\path{fatality}}) \\
+	\text{Odds}(\text{\path{symptomatic}}) &:= \text{\path{step_odds_ratio}}^2 \times \text{Odds}(\text{\path{fatality}}) \\
+	\text{Odds}(\text{\path{hosp}}) &:= \text{\path{step_odds_ratio}} \times \text{Odds}(\text{\path{fatality}})
+\end{align*}
 
 \subsubsection{Waning and Immune Escape}\label{sec:immune_escape}
 

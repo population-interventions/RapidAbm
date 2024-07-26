@@ -10,3 +10,4 @@ symptomatic_wane,0.02,0,0,0,Fixed
 hosp_wane,0.02,0,0,0,Fixed
 fatality_wane,0.02,0,0,0,Fixed
 escape_factor,1,0,0,0,Fixed
+base_protection,-1,0,0,0,Fixed
