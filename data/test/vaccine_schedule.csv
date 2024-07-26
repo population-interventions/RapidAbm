@@ -1,4 +1,4 @@
-start_day,end_day,min_age,max_age,uptake,vaccine_id,require_previous,disease_id,offset_id
--100,-10,0,110,0.02,,,0,
--5,0,0,110,0.1,,,0,
-40,50,0,110,0.999,0,,,0
+start_day,end_day,min_age,max_age,uptake,vaccine_id,need_prev_vac,need_prev_wave,disease_id,offset_id
+-100,-10,0,110,0.02,,,,0,
+-5,0,0,110,0.1,,,,0,
+40,50,0,110,0.999,0,,,,0

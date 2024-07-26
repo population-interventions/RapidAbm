@@ -279,10 +279,7 @@ impl InfectionType {
 		}
 
 		let notice_day = if dist::with_probability(notice_chance, rng) {
-			Some(dist::random_round(
-				self.notice_time,
-				rng,
-			) as u32)
+			Some(dist::random_round(self.notice_time, rng) as u32)
 		} else {
 			None
 		};

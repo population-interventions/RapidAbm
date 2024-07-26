@@ -23,6 +23,8 @@
 \usepackage{xcolor}
 \newcommand\textr[1]{\textcolor{red}{#1}}
 
+\usepackage{algpseudocode}
+
 % Custom colors
 \usepackage{color}
 \definecolor{deepblue}{rgb}{0,0,0.5}
@@ -343,7 +345,8 @@ Each row of \path{vaccine_schedule} defines a separate vaccine rollout. The colu
 	\path{max_age} & $\textbf{integer}$ & The maximum age of vaccination. \\ \hline
 	\path{uptake} & $\textbf{frac}$ & The proportion of eligible people who end up vaccinated. \\ \hline
 	\path{vaccine_id*} & $\textbf{integer}$ & The vaccine ID of the vaccine, which is its position in \path{vaccine_prot}, starting at zero. \\ \hline
-	\path{require_previous*} & $\textbf{integer}$ & Whether and which vaccine the agent needs in order to be eligible. Leave blank, or enter a vaccine ID. \\ \hline
+	\path{need_prev_vac*} & $\textbf{integer}$ & Whether the agent needs to already have a vaccine with ID that is at least this value. Leave blank, or enter a vaccine ID. \\ \hline
+	\path{need_prev_wave*} & $\textbf{integer}$ & Whether the agent needs to have been affected by a vaccine or disease schedule of the specified row ID, with the first row being indexed at zero. Leave blank, enter a row, or set $-1$ to require agents with no previous row. \\ \hline
 	\path{disease_id*} & $\textbf{integer}$ & The disease ID of the disease given to the agent, which is its position in \path{disease.disease_variants}, starting at zero. This row must have non-positive \path{end_day}, as diseases can only be applied pre-simulation. \\ \hline
 	\path{offset_id*} & $\textbf{integer}$ & The offset ID that corresponds to a drawn number that is added to the start and end days. \\ \hline
 \end{xltabular}
@@ -410,7 +413,42 @@ The case noticing and tracking parameters are set in the \path{contact_tracing} 
 	\path{track_attempts} & $\textbf{integer}$ & The number of tracking attempts that can be made on a case before the case is lost. This is essentially the number of days since becoming traceable that the case remains traceable. \\ \hline
 \end{xltabular}
 
-TODO, list all the transitions and levels of tracking. How it all works.
+Contact tracing and behaviour works by giving each infected agent one of the following states.
+\begin{xltabular}{\linewidth}{| l  | X |} \hline
+	State Name & Description \\ \hline 
+	\path{Unknown} & The agent behaves exactly as if they are not infected. \\ \hline
+	\path{Noticed} & The agent exhibits some avoidance and isolation behaviours. \\ \hline
+	\path{Tracked} & The agent exhibits higher intensity avoidance and isolation behaviours and downstream infected agents have a chance to become tracked. The agent also counts towards a global count of known cases, which can be used to shift the lockdown stage. \\ \hline
+	\path{Hospitalised} & The agent has no infectivity and counts towards the global count of hospitalised, in addition to tracked cases. We usually want to minimise this count below hospital capacity, however there is no capacity modelled in the simulation at the moment. \\ \hline
+	\path{Icu} & As above, but also counts towards intensive care usage. \\ \hline
+\end{xltabular}
+The states are hierarchical in the sense that agents can only move down the table and that lower states also count towards higher ones. If something would cause an agent to move up the table, then the event is ignored. All infections start at \path{Unknown}.
+
+Agents become \path{Noticed} on \path{disease.symptomatic_time} with probability \path{notice_chance}, which is further scaled by \path{asymptomatic_notice_mult} if they are asymptomatic.
+
+Agents can become \path{Tracked} in one of two ways. The first way is for a \path{Noticed} case to convert to \path{Tracked} on day \path{disease.symptomatic_time} plus \path{track_from_notice_delay}, with probability \path{track_from_notice_chance}. The second way involves contact tracing.
+
+Each day, the model sets \path{global_traces_remaining} by drawing a normal distribution with \path{daily_trace_limit} and \path{daily_trace_limit_std}. Each agent has an \path{agent_state} and starts with zero \path{agent_attempts}. The following happens each day for each infected non-\path{Tracked} agent, in a random order.
+
+\begin{algorithmic}
+	\If{\path{infector_state} $\geq$ \path{Tracked} \textbf{and} \path{my_attempts} $<$ \path{track_attempts}} 
+	\State $\text{\path{my_attempts}} \gets \text{\path{my_attempts}} + 1$
+	\If{$\text{\path{global_traces_remaining}} > 0$}
+	\State $p \gets$ \path{track_chance}
+	\If{\path{my_asymptomatic}}
+		\State $p \gets p \times \text{\path{asymptomatic_track_mult}}$ 
+	\EndIf
+	\If{With probability $p$}
+		\State $\text{\path{global_traces_remaining}} \gets \text{\path{global_traces_remaining}} - 1$
+		\State \path{my_state} $\gets$ \path{Tracked}
+	\EndIf
+	\EndIf
+	\EndIf
+\end{algorithmic}
+
+Notably, having a tracked infector uses up personal track attempts, even if the system is overwhelmed and never attempts to track the agent. 
+
+Agents become \path{Hospitalised} or \path{Icu} when determined by their disease progression.
 
 \subsection{Policy}\label{conf:policy_params}
 

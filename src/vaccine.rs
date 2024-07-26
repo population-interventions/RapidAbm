@@ -18,7 +18,8 @@ pub struct VaccineWave {
 	pub max_age: u32,
 	pub uptake: f64,
 	pub vaccine_id: Option<u32>,
-	pub require_previous: Option<u32>,
+	pub need_prev_vac: Option<u32>,
+	pub need_prev_schedule: Option<i32>,
 	pub disease_id: Option<u32>,
 	pub offset_id: Option<u32>,
 }
@@ -56,11 +57,13 @@ impl VaccineRollout {
 		let mut previous_infection_id = None;
 		let mut previous_infection_day = None;
 
+		let mut running_wave_id = -1;
 		let mut running_vac_id: Option<u32> = None;
 		let mut running_vac_day: Option<i32> = None;
 		let mut past_vac_id: Option<u32> = None;
 		let mut past_vac_day: Option<i32> = None;
 		let mut future_vaccines = Vec::new();
+		let mut wave_id = 0;
 		for wave in self.waves.iter() {
 			if person.age >= wave.min_age && person.age < wave.max_age {
 				let mut day =
@@ -81,7 +84,7 @@ impl VaccineRollout {
 							"Vaccine schedule row cannot contain both vaccine_id and disease_id.",
 						);
 					}
-					if wave.require_previous.is_some() {
+					if wave.need_prev_vac.is_some() {
 						return error::error("Disease rows of vaccine schedule cannot require_previous.");
 					}
 					if day > 0 {
@@ -89,7 +92,12 @@ impl VaccineRollout {
 							"Disease rows of vaccine schedule cannot schedule disease incidence for the future.",
 						);
 					}
-					if dist::with_probability(wave.uptake, &mut self.rng) {
+					let can_infect = (if let Some(req_schedule) = wave.need_prev_schedule {
+						running_wave_id == req_schedule
+					} else {
+						true
+					}) && dist::with_probability(wave.uptake, &mut self.rng);
+					if can_infect {
 						previous_infection_id = Some(disease_id);
 						previous_infection_day = Some(day);
 					}
@@ -101,12 +109,16 @@ impl VaccineRollout {
 							);
 						}
 					}
-					let can_vaccinate = (if let Some(req_prev) = wave.require_previous {
+					let can_vaccinate = (if let Some(req_vac) = wave.need_prev_vac {
 						if let Some(prev_id) = &running_vac_id {
-							prev_id >= &req_prev
+							prev_id >= &req_vac
 						} else {
 							false
 						}
+					} else {
+						true
+					}) && (if let Some(req_schedule) = wave.need_prev_schedule {
+						running_wave_id == req_schedule
 					} else {
 						true
 					}) && dist::with_probability(wave.uptake, &mut self.rng);
@@ -114,6 +126,7 @@ impl VaccineRollout {
 						if can_vaccinate {
 							running_vac_id = Some(vaccine_id);
 							running_vac_day = Some(day);
+							running_wave_id = wave_id;
 							past_vac_id = Some(vaccine_id);
 							past_vac_day = Some(day);
 						}
@@ -121,6 +134,7 @@ impl VaccineRollout {
 						if can_vaccinate {
 							running_vac_id = Some(vaccine_id);
 							running_vac_day = Some(day);
+							running_wave_id = wave_id;
 							future_vaccines.push(Protection::new(
 								&self.vaccine_types.get(vaccine_id as usize).unwrap(),
 								day,
@@ -131,6 +145,7 @@ impl VaccineRollout {
 					return error::error("Every row of vaccine schedule needs a vaccine_id or disease_id.");
 				}
 			}
+			wave_id += 1;
 		}
 
 		if let Some(vaccine_id) = past_vac_id {
