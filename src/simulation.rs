@@ -46,6 +46,7 @@ pub struct SimParameters {
 	pub(crate) good_mask_effect: f64,
 	pub(crate) infectivity_draw: f64,
 	pub(crate) max_house_spread: f64,
+	pub(crate) incursion_probability: f64,
 }
 
 impl SimParameters {
@@ -55,6 +56,7 @@ impl SimParameters {
 			|| self.good_mask_effect == -100.0
 			|| self.infectivity_draw == -100.0
 			|| self.max_house_spread == -100.0
+			|| self.incursion_probability == -100.0
 	}
 }
 
@@ -66,6 +68,7 @@ impl Default for SimParameters {
 			good_mask_effect: -100.0,
 			infectivity_draw: -100.0,
 			max_house_spread: -100.0,
+			incursion_probability: -100.0,
 		}
 	}
 }
@@ -96,6 +99,7 @@ pub struct Simulation {
 	pub(crate) rng: StdRng,
 	pub(crate) config: SimConfig,
 	pub(crate) infection_selector: InfectionSelector,
+	pub(crate) vaccine_schedule: VaccineRollout,
 	pub(crate) policy: Policy,
 	pub(crate) out_gif: Option<Gif>,
 }
@@ -149,6 +153,7 @@ impl Simulation {
 			agents: agents,
 			config: config,
 			infection_selector: infection_selector,
+			vaccine_schedule: vaccine_schedule,
 			rng: master_rng,
 			policy: policy,
 			out_gif: opt_out_gif,
@@ -187,14 +192,27 @@ impl Simulation {
 			);
 		}
 
+		let mut have_incursion =
+			dist::with_probability(self.policy.get_incursion_probability(), &mut self.rng);
 		for agent in &mut self.agents {
-			agent.borrow_mut().recieve_infections(
+			let mut agent = agent.borrow_mut();
+			agent.recieve_infections(
 				&mut world,
 				&mut self.infection_selector,
 				Some(&mut self.observer),
 				day as i32,
 				&mut self.rng,
 			);
+			if have_incursion
+				&& agent.give_incursion_infection(
+					&mut world,
+					&mut self.infection_selector,
+					&mut self.observer,
+					self.config.disease.default_disease_id.unwrap_or(0),
+					day,
+				) {
+				have_incursion = false;
+			}
 		}
 
 		if let Some(gif) = &mut self.out_gif {
@@ -203,7 +221,9 @@ impl Simulation {
 		self.observer.update(day, &self.agents, &self.policy);
 		let observer_status = self.observer.get_current_status();
 		print!(
-			"{}, {}, {}, {}\n",
+			"Stage, Track: {}, {}, HIRD: {}, {}, {}, {}\n",
+			self.policy.current_stage_index,
+			observer_status.cur_tracked,
 			observer_status.cur_healthy,
 			observer_status.cur_infected,
 			observer_status.cur_recovered,

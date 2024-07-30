@@ -8,6 +8,7 @@ use agent::Agent;
 use infection::InfectStatus;
 use policy::Policy;
 use simulation::Simulation;
+use vaccine::VaccineRollout;
 
 use crate::simulation::SimConfig;
 
@@ -102,6 +103,25 @@ impl DayData {
 		self.agg_tracked = previous.agg_tracked + self.new_tracked;
 		self.agg_hosp = previous.agg_hosp + self.new_hosp;
 		self.agg_icu = previous.agg_icu + self.new_icu;
+	}
+}
+
+#[derive(Default, Clone, Serialize)]
+pub struct OutEntry {
+	pub source: String,
+	pub id: i32,
+	pub param: String,
+	pub value: f64,
+}
+
+impl OutEntry {
+	pub fn new(source: &str, id: i32, param: &str, value: f64) -> OutEntry {
+		OutEntry {
+			source: String::from(source),
+			id,
+			param: String::from(param),
+			value,
+		}
 	}
 }
 
@@ -294,9 +314,26 @@ impl Observer {
 		Ok(())
 	}
 
+	pub fn output_vervose_init(state: &Simulation) -> Result<(), Box<dyn Error>> {
+		let mut writer =
+			Self::get_file_writer(&Box::new(path::PathBuf::from("init_state.csv")), &state.config)?;
+		let disease_states = state.infection_selector.write_init_state();
+		for line in disease_states.iter() {
+			writer.serialize(line)?;
+		}
+		let vaccine_states = state.vaccine_schedule.write_init_state();
+		for line in vaccine_states.iter() {
+			writer.serialize(line)?;
+		}
+		Ok(())
+	}
+
 	pub fn init_output(self: &Self, state: &Simulation) -> Result<(), Box<dyn Error>> {
 		if state.config.output.output_init_vaccine {
 			Self::output_init_vaccine(&state.agents, &state.config)?;
+		}
+		if state.config.output.output_verbose_init {
+			Self::output_vervose_init(&state)?;
 		}
 		Ok(())
 	}

@@ -201,6 +201,8 @@ pub struct OutputConfig {
 	pub(crate) output_gif: bool,
 	#[serde(default)]
 	pub(crate) output_init_vaccine: bool,
+	#[serde(default)]
+	pub(crate) output_verbose_init: bool,
 	pub(crate) output_file: Option<Box<PathBuf>>,
 }
 
@@ -209,6 +211,7 @@ impl Default for OutputConfig {
 		OutputConfig {
 			output_gif: false,
 			output_init_vaccine: false,
+			output_verbose_init: false,
 			output_file: None,
 		}
 	}

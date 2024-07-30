@@ -12,7 +12,7 @@
 		"school_location_count" : 10
 	},
 	"init_params" : {
-		"infections" : 100,
+		"infections" : 20,
 		"stage" : 0
 	},
 	"agent_params" : {
@@ -44,7 +44,7 @@
 		]
 	},
 	"policy_params" : {
-		"policy_file" : "data/test/policy.csv"
+		"policy_file" : "data/flu/moderate_elim.csv"
 	},
 	"contact_tracing" : {
 		"daily_trace_limit" : 50,

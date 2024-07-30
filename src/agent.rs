@@ -345,6 +345,21 @@ impl Agent {
 		self.progress_infection(world, fake_observer, &mut traces, rng);
 	}
 
+	pub fn give_incursion_infection(
+		self: &mut Self,
+		world: &mut World,
+		infection_selector: &mut InfectionSelector,
+		obs: &mut Observer,
+		disease_id: u32,
+		day: u32,
+	) -> bool {
+		if self.infection.is_some() || self.dead {
+			return false;
+		}
+		self.set_new_infection(world, infection_selector, None, Some(obs), disease_id, day as i32);
+		true
+	}
+
 	pub fn update_move(self: &mut Self, world: &mut World, policy: &Policy, rng: &mut StdRng) {
 		if self.dead {
 			return;

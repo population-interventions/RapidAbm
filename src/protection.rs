@@ -2,6 +2,7 @@ use serde::{Deserialize, Serialize};
 use structmap::FromMap;
 use structmap_derive::FromMap;
 
+use observer::OutEntry;
 use util;
 
 pub struct Protection {
@@ -46,6 +47,24 @@ impl ProtectionParameters {
 			|| self.fatality_wane == -100.0
 			|| self.escape_factor == -100.0
 			|| self.base_protection == -100.0
+	}
+
+	#[cfg_attr(rustfmt, rustfmt_skip)]
+	pub fn write_init_state(self: &Self, name: &str, id: i32) -> Vec<OutEntry> {
+		let mut output = Vec::<OutEntry>::new();
+		output.push(OutEntry::new(name, id, "infectivity", util::ln_odds_to_pr(self.infectivity)));
+		output.push(OutEntry::new(name, id, "disease", util::ln_odds_to_pr(self.disease)));
+		output.push(OutEntry::new(name, id, "symptomatic", util::ln_odds_to_pr(self.symptomatic)));
+		output.push(OutEntry::new(name, id, "hosp", util::ln_odds_to_pr(self.hosp)));
+		output.push(OutEntry::new(name, id, "fatality", util::ln_odds_to_pr(self.fatality)));
+		output.push(OutEntry::new(name, id, "hosp_to_death_odds", self.hosp.exp() / self.fatality.exp()));
+
+		output.push(OutEntry::new(name, id, "infectivity_wane_log_odds", self.infectivity_wane));
+		output.push(OutEntry::new(name, id, "disease_wane_log_odds", self.disease_wane));
+		output.push(OutEntry::new(name, id, "symptomatic_wane_log_odds", self.symptomatic_wane));
+		output.push(OutEntry::new(name, id, "hosp_wane_log_odds", self.hosp_wane));
+		output.push(OutEntry::new(name, id, "fatality_wane_log_odds", self.fatality_wane));
+		output
 	}
 }
 

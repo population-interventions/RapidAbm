@@ -6,7 +6,7 @@ use agent::Agent;
 use dist;
 use input;
 use input::DiseaseParameters;
-use observer::Observer;
+use observer::{self, Observer, OutEntry};
 use protection::{Protection, ProtectionParameters};
 use simulation::SimConfig;
 use util;
@@ -46,32 +46,32 @@ pub struct Infection {
 }
 
 pub struct InfectionType {
-	non_infectious_period: f64,
-	infectious_period: f64,
-	infectious_peak_prop: f64,
-	notice_time: f64,
-	peak_strength: f64,
-	infectivity_het_dist: dist::DistType,
-	hosp_admit_time_prop: f64,
-	hosp_duration: u32,
-	track_attempts: u32,
-	track_chance: f64,
-	asymptomatic_track_mult: f64,
-	notice_chance: f64,
-	asymptomatic_notice_mult: f64,
-	track_from_notice_chance: f64,
-	track_from_notice_delay: u32,
-	asymptomatic_chance: [f64; MAX_AGE as usize],
-	hosp_chance: [f64; MAX_AGE as usize],
-	fataly_chance: [f64; MAX_AGE as usize],
-	icu_given_hosp_chance: f64,
-	asymptomatic_infectiousness: f64,
-	only_initial_cases_infect: bool,
-	incursion_day: f64,
-	replacement_chance: f64,
-	disease_type_id: u32,
-	escape_factor: f64,
-	post_immunity_params: ProtectionParameters,
+	pub non_infectious_period: f64,
+	pub infectious_period: f64,
+	pub infectious_peak_prop: f64,
+	pub notice_time: f64,
+	pub peak_strength: f64,
+	pub infectivity_het_dist: dist::DistType,
+	pub hosp_admit_time_prop: f64,
+	pub hosp_duration: u32,
+	pub track_attempts: u32,
+	pub track_chance: f64,
+	pub asymptomatic_track_mult: f64,
+	pub notice_chance: f64,
+	pub asymptomatic_notice_mult: f64,
+	pub track_from_notice_chance: f64,
+	pub track_from_notice_delay: u32,
+	pub asymptomatic_chance: [f64; MAX_AGE as usize],
+	pub hosp_chance: [f64; MAX_AGE as usize],
+	pub fataly_chance: [f64; MAX_AGE as usize],
+	pub icu_given_hosp_chance: f64,
+	pub asymptomatic_infectiousness: f64,
+	pub only_initial_cases_infect: bool,
+	pub incursion_day: f64,
+	pub replacement_chance: f64,
+	pub disease_type_id: u32,
+	pub escape_factor: f64,
+	pub post_immunity_params: ProtectionParameters,
 }
 
 pub struct InfectionSelector {
@@ -138,6 +138,38 @@ impl InfectionSelector {
 			&mut self.rng,
 		)
 	}
+
+	#[cfg_attr(rustfmt, rustfmt_skip)]
+	pub fn write_init_state(self: &Self) -> Vec<OutEntry> {
+		let mut output = Vec::<OutEntry>::new();
+		for disease in self.disease_list.iter() {
+			let id = disease.disease_type_id as i32;
+			output.push(OutEntry::new("disease", id, "peak_strength", disease.peak_strength));
+			output.push(OutEntry::new("disease", id, "start_day", disease.non_infectious_period));
+			output.push(OutEntry::new("disease", id, "symptomatic_day", disease.notice_time));
+			output.push(OutEntry::new("disease", id, "peak_day",
+				disease.non_infectious_period + disease.infectious_peak_prop * disease.infectious_period
+			));
+			output.push(OutEntry::new("disease", id, "end_day",
+				disease.non_infectious_period + disease.infectious_period
+			));
+			output.push(OutEntry::new("disease", id, "infectious_period", disease.infectious_period));
+			output.push(OutEntry::new("disease", id, "infectious_peak_prop", disease.infectious_peak_prop));
+			output.push(OutEntry::new("disease", id, "pre_symptomatic_prop",
+				(disease.notice_time - disease.non_infectious_period) / disease.non_infectious_period
+			));
+			output.push(OutEntry::new("disease", id, "asymptomatic_risk_10", disease.asymptomatic_chance[10]));
+			output.push(OutEntry::new("disease", id, "asymptomatic_risk_90", disease.asymptomatic_chance[90]));
+			output.push(OutEntry::new("disease", id, "hosp_risk_10", disease.hosp_chance[10]));
+			output.push(OutEntry::new("disease", id, "hosp_risk_90", disease.hosp_chance[90]));
+			output.push(OutEntry::new("disease", id, "icu_risk_given_hosp", disease.icu_given_hosp_chance));
+			output.push(OutEntry::new("disease", id, "hosp_days", disease.hosp_duration as f64));
+			output.push(OutEntry::new("disease", id, "fatality_risk_10", disease.fataly_chance[10]));
+			output.push(OutEntry::new("disease", id, "fatality_risk_90", disease.fataly_chance[90]));
+			output.append(&mut disease.post_immunity_params.write_init_state("disease_prot", id));
+		}
+		output
+	}
 }
 
 impl InfectionType {
@@ -147,12 +179,12 @@ impl InfectionType {
 		config: &SimConfig,
 		disease_type_id: u32,
 	) -> Result<InfectionType, Box<dyn Error>> {
-		let non_infectious_period = parameters.infectious_start_prop * parameters.symptomatic_time;
+		let non_infectious_period = (1.0 - parameters.infectious_start_prop) * parameters.symptomatic_time;
 		let infectious_end = parameters.symptomatic_time + parameters.infectious_post_sympt;
 		let gen = InfectionType {
 			non_infectious_period: non_infectious_period,
 			infectious_period: (infectious_end - non_infectious_period),
-			infectious_peak_prop: parameters.infectious_peak_prop * (infectious_end - non_infectious_period),
+			infectious_peak_prop: parameters.infectious_peak_prop,
 			notice_time: parameters.symptomatic_time,
 			peak_strength: config.disease.infectivity_mult
 				* config.global.infectivity_draw

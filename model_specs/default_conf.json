@@ -60,6 +60,7 @@
 	},
 	"output" : {
 		"output_file" : "daily_output.csv",
+		"output_verbose_init" : true,
 		"output_gif" : false
 	}
 }

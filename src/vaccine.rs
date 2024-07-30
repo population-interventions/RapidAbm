@@ -5,6 +5,7 @@ use family::Person;
 use protection::{Protection, ProtectionParameters};
 use rand::rngs::StdRng;
 use simulation::SimConfig;
+use observer::OutEntry;
 
 use dist;
 use error;
@@ -48,6 +49,14 @@ impl VaccineRollout {
 			vaccine_types: vaccine_types,
 			rng: rng,
 		})
+	}
+
+	pub fn write_init_state(self: &Self) -> Vec<OutEntry> {
+		let mut output = Vec::<OutEntry>::new();
+		for (id, vaccine) in self.vaccine_types.iter().enumerate() {
+			output.append(&mut vaccine.write_init_state("vaccine", id as i32));
+		}
+		output
 	}
 
 	pub fn get_previous_immunity_and_future_vaccines(

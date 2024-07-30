@@ -38,6 +38,7 @@ pub struct PolicyStage {
 	pub(crate) worker_prop: f64,
 	pub(crate) essential_prop: f64,
 	pub(crate) student_prop: f64,
+	pub(crate) incursion_probability: f64,
 }
 
 pub struct Policy {
@@ -81,6 +82,7 @@ impl PolicyStage {
 			worker_prop: raw.worker_prop,
 			essential_prop: raw.essential_prop,
 			student_prop: raw.student_prop,
+			incursion_probability: config.global.incursion_probability,
 		}
 	}
 }
@@ -214,5 +216,9 @@ impl Policy {
 			WorkType::Worker => self.current_stage.worker_prop,
 			WorkType::None => 0.0,
 		}
+	}
+
+	pub fn get_incursion_probability(self: &Self) -> f64 {
+		self.current_stage.incursion_probability
 	}
 }
