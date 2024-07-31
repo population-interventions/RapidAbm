@@ -28,7 +28,10 @@ def EvaluateGuess(modelData, abmSpec, abmName, guesses, value):
 	util.WriteJsonFile(abmSpec, '../model_specs/gen/{}'.format(abmName))
 	results = []
 	for i in range(modelData['iterationsPerGuess']):
-		exitCode = subprocess.check_call(['../target/release/rapid_abm.exe', 'gen/{}'.format(abmName), str(i)], cwd='..')
+		if os.name == 'nt':
+			exitCode = subprocess.check_call(['../target/release/rapid_abm.exe', 'gen/{}'.format(abmName), str(i)], cwd='..')
+		else:
+			exitCode = subprocess.check_call(['target/release/rapid_abm', 'gen/{}'.format(abmName), str(i)], cwd='..')
 		results.append(GetR0(GetOutputPath('gen/{}'.format(abmName), i)))
 	
 	mean = np.average(results)

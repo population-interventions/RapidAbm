@@ -16,7 +16,7 @@
 		"school_location_count" : 800
 	},
 	"init_params" : {
-		"infections" : 1000,
+		"infections" : 2000,
 		"stage" : 0
 	},
 	"agent_params" : {
