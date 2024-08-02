@@ -25,7 +25,8 @@
 		"agent_speed" : 1,
 		"population_file" : "data/test/pop.csv",
 		"workplace_matrix_file" : "data/test/workplace_matrix.csv",
-		"work_radius" : 18.0
+		"work_radius" : 18.0,
+		"work_schedule_file" : "data/test/work_schedule.csv"
 	},
 	"disease_params" : {
 		"default_disease_id" : 0,
