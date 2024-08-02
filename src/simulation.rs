@@ -16,6 +16,8 @@ use world::World;
 use dist;
 use input;
 
+use MAKE_CONTACT_MATRIX;
+
 #[derive(PartialEq, Debug, Clone, Serialize, Deserialize)]
 pub enum FamilyGenerator {
 	Victoria,
@@ -104,7 +106,7 @@ pub struct Simulation {
 	pub(crate) out_gif: Option<Gif>,
 }
 
-impl Simulation {
+impl<'a> Simulation {
 	pub fn init_simulation(config: SimConfig, mut master_rng: StdRng) -> Result<Simulation, Box<dyn Error>> {
 		let world_rng = StdRng::seed_from_u64(master_rng.next_u64());
 		let infection_rng = StdRng::seed_from_u64(master_rng.next_u64());
@@ -213,6 +215,10 @@ impl Simulation {
 				) {
 				have_incursion = false;
 			}
+		}
+
+		if MAKE_CONTACT_MATRIX {
+			self.observer.update_contact_matrix(&self.agents, &world);
 		}
 
 		if let Some(gif) = &mut self.out_gif {

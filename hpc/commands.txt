@@ -9,4 +9,7 @@ conda activate /data/gpfs/projects/punim1497/env/defaultEnv
 cd ../hpc_out/
 python ../rapidAbm/wrapper/run_cal_r0.py
 
+cargo flamegraph -- big_model
+
+
 Default memory is 4000

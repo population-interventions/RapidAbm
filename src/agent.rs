@@ -18,6 +18,7 @@ use input;
 use vaccine::VaccineRollout;
 
 use crate::MAX_AGE;
+use MAKE_CONTACT_MATRIX;
 
 #[derive(PartialEq, Debug, Clone)]
 pub enum HomeType {
@@ -155,6 +156,7 @@ impl Agent {
 			is_isolating: false,
 			in_infect_cache: false,
 		};
+		world.add_agent_to_cache(&agent);
 		if let Some(disease_id) = prev_infection_id {
 			if let Some(disease_day) = prev_infection_day {
 				agent.init_with_prev_infection(

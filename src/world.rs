@@ -8,6 +8,8 @@ use simulation::SimConfig;
 
 use rand::{rngs::StdRng, Rng};
 
+use MAKE_CONTACT_MATRIX;
+
 #[derive(Debug, PartialEq, Clone)]
 pub struct Location {
 	pub x: f64,
@@ -200,6 +202,8 @@ pub struct World {
 	pub rng: StdRng,
 	infected_cache: HashMap<Patch, HashSet<u32, RandomState>, RandomState>,
 	infected_house_cache: HashMap<u32, HashSet<u32, RandomState>, RandomState>,
+	pub agent_cache: Option<HashMap<Patch, HashSet<u32, RandomState>, RandomState>>,
+	pub agent_house_cache: Option<HashMap<u32, HashSet<u32, RandomState>, RandomState>>,
 	pub agents_ordered: Vec<Rc<RefCell<Agent>>>,
 	gather_locations: LocationGrid,
 	workplaces: LocationGrid,
@@ -245,6 +249,16 @@ impl World {
 			rng: rng,
 			infected_cache: HashMap::default(),
 			infected_house_cache: HashMap::default(),
+			agent_cache: if MAKE_CONTACT_MATRIX {
+				Some(HashMap::default())
+			} else {
+				None
+			},
+			agent_house_cache: if MAKE_CONTACT_MATRIX {
+				Some(HashMap::default())
+			} else {
+				None
+			},
 			agents_ordered: Vec::new(),
 			gather_locations: gather_locations,
 			workplaces: workplaces,
@@ -343,6 +357,26 @@ impl World {
 		//print!("{:?}, {:?}, {:?}\n", agent.infection.is_some(), add_infection, remove_infection);
 	}
 
+	pub fn add_agent_to_cache(self: &mut Self, agent: &Agent) {
+		if !MAKE_CONTACT_MATRIX {
+			return;
+		}
+		let agents_at_loc = self
+			.agent_cache
+			.as_mut()
+			.unwrap()
+			.entry(Patch::from(&agent.location))
+			.or_insert(HashSet::default());
+		agents_at_loc.insert(agent.agent_id);
+		let agents_in_house = self
+			.agent_house_cache
+			.as_mut()
+			.unwrap()
+			.entry(agent.home_id)
+			.or_insert(HashSet::default());
+		agents_in_house.insert(agent.agent_id);
+	}
+
 	pub fn update_agent_location(self: &mut Self, agent: &mut Agent, location: Location) {
 		if agent.infection.is_none() {
 			agent.location = location;
@@ -353,6 +387,25 @@ impl World {
 		agent.location = location;
 		if old_patch == new_patch {
 			return;
+		}
+		if MAKE_CONTACT_MATRIX {
+			let agents_at_loc = self
+				.agent_cache
+				.as_mut()
+				.unwrap()
+				.entry(old_patch.clone())
+				.or_insert(HashSet::default());
+			agents_at_loc.remove(&agent.agent_id);
+			if agents_at_loc.is_empty() {
+				self.infected_cache.remove(&old_patch);
+			}
+			let agents_at_loc = self
+				.agent_cache
+				.as_mut()
+				.unwrap()
+				.entry(new_patch.clone())
+				.or_insert(HashSet::default());
+			agents_at_loc.insert(agent.agent_id);
 		}
 		if agent.in_infect_cache {
 			let agents_at_loc = self

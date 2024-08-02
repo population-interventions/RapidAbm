@@ -3,12 +3,13 @@ use serde::Serialize;
 use std::error::Error;
 use std::{cell::RefCell, fs, path, rc::Rc};
 
-use crate::MAX_AGE;
+use crate::{MAX_AGE, MAKE_CONTACT_MATRIX};
 use agent::Agent;
 use infection::InfectStatus;
 use policy::Policy;
 use simulation::Simulation;
 use vaccine::VaccineRollout;
+use world::World;
 
 use crate::simulation::SimConfig;
 
@@ -128,6 +129,9 @@ impl OutEntry {
 pub struct Observer {
 	daily_data: Vec<DayData>,
 	events_today: DayData,
+	community_contact: Option<Box<[[f64; MAX_AGE as usize]; MAX_AGE as usize]>>,
+	house_contact: Option<Box<[[f64; MAX_AGE as usize]; MAX_AGE as usize]>>,
+	total_contact: Option<Box<[[f64; MAX_AGE as usize]; MAX_AGE as usize]>>,
 }
 
 pub fn get_current_agent_states(agents: &Vec<Rc<RefCell<Agent>>>) -> CurData {
@@ -166,7 +170,7 @@ pub fn get_current_agent_states(agents: &Vec<Rc<RefCell<Agent>>>) -> CurData {
 	data
 }
 
-impl Observer {
+impl<'a> Observer {
 	pub fn new(agents: &Vec<Rc<RefCell<Agent>>>, policy: &Policy) -> Observer {
 		let mut daily_data = Vec::new();
 		let mut init_data = DayData::from(get_current_agent_states(agents));
@@ -176,6 +180,9 @@ impl Observer {
 		Observer {
 			daily_data: daily_data,
 			events_today: DayData::new(),
+			house_contact: if MAKE_CONTACT_MATRIX {Some(Box::new([[0.0; MAX_AGE as usize]; MAX_AGE as usize]))} else {None},
+			community_contact: if MAKE_CONTACT_MATRIX {Some(Box::new([[0.0; MAX_AGE as usize]; MAX_AGE as usize]))} else {None},
+			total_contact: if MAKE_CONTACT_MATRIX {Some(Box::new([[0.0; MAX_AGE as usize]; MAX_AGE as usize]))} else {None},
 		}
 	}
 
@@ -183,6 +190,9 @@ impl Observer {
 		Observer {
 			daily_data: Vec::new(),
 			events_today: DayData::new(),
+			house_contact: None,
+			community_contact: None,
+			total_contact: None,
 		}
 	}
 
@@ -255,6 +265,14 @@ impl Observer {
 		Ok(csv::Writer::from_path(&out_file)?)
 	}
 
+	fn get_file_writer_str(
+		file_str: &str,
+		config: &SimConfig,
+
+	) -> Result<csv::Writer<fs::File>, Box<dyn Error>> {
+		Self::get_file_writer(&Box::new(path::PathBuf::from(&file_str)), config)
+	}
+
 	fn output_init_vaccine(
 		agents: &Vec<Rc<RefCell<Agent>>>,
 		config: &SimConfig,
@@ -306,7 +324,7 @@ impl Observer {
 			};
 			counts[age_cat][year] += 1.0;
 		}
-		let mut writer = Self::get_file_writer(&Box::new(path::PathBuf::from("init_vaccine.csv")), &config)?;
+		let mut writer = Self::get_file_writer_str("init_vaccine.csv", &config)?;
 		for line in counts.iter() {
 			let sum: f64 = line.iter().sum();
 			writer.serialize::<Vec<f64>>(line.iter().map(|x| x / sum).collect())?;
@@ -316,7 +334,7 @@ impl Observer {
 
 	pub fn output_vervose_init(state: &Simulation) -> Result<(), Box<dyn Error>> {
 		let mut writer =
-			Self::get_file_writer(&Box::new(path::PathBuf::from("init_state.csv")), &state.config)?;
+			Self::get_file_writer_str("init_state.csv", &state.config)?;
 		let disease_states = state.infection_selector.write_init_state();
 		for line in disease_states.iter() {
 			writer.serialize(line)?;
@@ -338,6 +356,61 @@ impl Observer {
 		Ok(())
 	}
 
+	pub fn update_contact_matrix(self: &mut Self, agents: &Vec<Rc<RefCell<Agent>>>, world: &World) {
+		let mut total_pop = [0; MAX_AGE as usize];
+		let mut community_contact = [[0.0; MAX_AGE as usize]; MAX_AGE as usize];
+		if let Some(agent_cache) = &world.agent_cache {
+			for (_patch, agent_id_list) in agent_cache.iter() {
+				let mut present = [0; MAX_AGE as usize];
+				for agent_id in agent_id_list.iter() {
+					if let Some(agent) = world.agents_ordered.get(*agent_id as usize) {
+						let agent = agent.borrow();
+						present[agent.person_type.age as usize] += 1;
+						total_pop[agent.person_type.age as usize] += 1;
+					}
+				}
+				for i in 0..MAX_AGE as usize {
+					for j in 0..MAX_AGE as usize {
+						community_contact[i][j] += (present[i] * present[j]) as f64;
+						if i == j {
+							community_contact[i][j] -= present[i] as f64;
+						}
+					}
+				}
+			}
+		}
+		let mut house_contact = [[0.0; MAX_AGE as usize]; MAX_AGE as usize];
+		if let Some(agent_house_cache) = &world.agent_house_cache {
+			for (_house_id, agent_id_list) in agent_house_cache.iter() {
+				let mut present = [0; MAX_AGE as usize];
+				for agent_id in agent_id_list.iter() {
+					if let Some(agent) = world.agents_ordered.get(*agent_id as usize) {
+						let agent = agent.borrow();
+						present[agent.person_type.age as usize] += 1;
+					}
+				}
+				for i in 0..MAX_AGE as usize {
+					for j in 0..MAX_AGE as usize {
+						house_contact[i][j] += (present[i] * present[j]) as f64;
+						if i == j {
+							house_contact[i][j] -= present[i] as f64;
+						}
+					}
+				}
+			}
+		}
+		let com = self.community_contact.as_deref_mut().unwrap();
+		for i in 0..MAX_AGE as usize {
+			for j in 0..MAX_AGE as usize {
+				if total_pop[i] > 0 {
+					self.community_contact.as_deref_mut().unwrap()[i][j] += community_contact[i][j] / total_pop[i] as f64;
+					self.house_contact.as_deref_mut().unwrap()[i][j] += house_contact[i][j] / total_pop[i] as f64;
+					self.total_contact.as_deref_mut().unwrap()[i][j] += (house_contact[i][j] + community_contact[i][j]) / total_pop[i] as f64;
+				}
+			}
+		}
+	}
+
 	pub fn update(self: &mut Self, day: u32, agents: &Vec<Rc<RefCell<Agent>>>, policy: &Policy) {
 		let mut day_data = self
 			.events_today
@@ -354,6 +427,23 @@ impl Observer {
 		if let Some(output_file) = &config.output.output_file {
 			let mut writer = Self::get_file_writer(&output_file, &config)?;
 			for line in self.daily_data.iter() {
+				writer.serialize(&line)?;
+			}
+		}
+		if MAKE_CONTACT_MATRIX {
+			let mut writer = Self::get_file_writer_str("contact_community.csv", &config)?;
+			for line in self.community_contact.as_ref().unwrap().iter() {
+				let line: Vec<f64> = line.iter().map(|x| x / config.sim_days as f64).collect();
+				writer.serialize(&line)?;
+			}
+			let mut writer = Self::get_file_writer_str("contact_house.csv", &config)?;
+			for line in self.house_contact.as_ref().unwrap().iter() {
+				let line: Vec<f64> = line.iter().map(|x| x / config.sim_days as f64).collect();
+				writer.serialize(&line)?;
+			}
+			let mut writer = Self::get_file_writer_str("contact_total.csv", &config)?;
+			for line in self.total_contact.as_ref().unwrap().iter() {
+				let line: Vec<f64> = line.iter().map(|x| x / config.sim_days as f64).collect();
 				writer.serialize(&line)?;
 			}
 		}

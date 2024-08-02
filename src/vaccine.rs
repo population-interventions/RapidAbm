@@ -2,10 +2,10 @@ use serde::Deserialize;
 use std::error::Error;
 
 use family::Person;
+use observer::OutEntry;
 use protection::{Protection, ProtectionParameters};
 use rand::rngs::StdRng;
 use simulation::SimConfig;
-use observer::OutEntry;
 
 use dist;
 use error;
