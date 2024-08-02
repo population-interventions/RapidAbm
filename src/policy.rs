@@ -12,6 +12,16 @@ use util;
 
 use crate::MAX_AGE;
 
+#[derive(Debug)]
+pub struct WorkSchedule {
+	pub(crate) school: [f64; 7],
+	pub(crate) essential: [f64; 7],
+	pub(crate) work: [f64; 7],
+	pub(crate) gather: [f64; 7],
+	pub(crate) gather_odds: [f64; 7],
+	pub(crate) spread_odds: [f64; 7],
+}
+
 #[derive(Debug, Clone)]
 pub struct PolicyStage {
 	pub(crate) stage: u32,
@@ -32,9 +42,9 @@ pub struct PolicyStage {
 	pub(crate) move_radius: f64,
 	pub(crate) avoid_prop: f64,
 	pub(crate) avoid_time: f64,
-	pub(crate) gather_freq: f64,
+	pub(crate) gather_freq: [f64; 7],
 	pub(crate) gather_radius: f64,
-	pub(crate) spread_freq: f64,
+	pub(crate) spread_freq: [f64; 7],
 	pub(crate) worker_prop: f64,
 	pub(crate) essential_prop: f64,
 	pub(crate) student_prop: f64,
@@ -46,11 +56,12 @@ pub struct Policy {
 	pub current_stage: PolicyStage,
 	pub days_in_stage: u32,
 	stage_parameters: Vec<PolicyStage>,
+	work_schedule: WorkSchedule,
 	rng: StdRng,
 }
 
 impl PolicyStage {
-	pub fn new(config: &SimConfig, raw: &PolicyParameters) -> Self {
+	pub fn new(config: &SimConfig, raw: &PolicyParameters, work_schedule: &WorkSchedule) -> Self {
 		let isolate_effect = config.global.isolation_effect;
 		let bad_mask_effect = config.global.bad_mask_effect;
 		let good_mask_effect = config.global.good_mask_effect;
@@ -76,9 +87,13 @@ impl PolicyStage {
 			move_radius: raw.move_radius,
 			avoid_prop: raw.avoid_prop,
 			avoid_time: raw.avoid_time,
-			gather_freq: raw.gather_freq,
+			gather_freq: work_schedule
+				.gather_odds
+				.map(|x| util::odds_to_pr(util::pr_to_odds(raw.gather_freq) * x)),
 			gather_radius: raw.gather_radius,
-			spread_freq: raw.spread_freq,
+			spread_freq: work_schedule
+				.spread_odds
+				.map(|x| util::odds_to_pr(util::pr_to_odds(raw.spread_freq) * x)),
 			worker_prop: raw.worker_prop,
 			essential_prop: raw.essential_prop,
 			student_prop: raw.student_prop,
@@ -90,9 +105,10 @@ impl PolicyStage {
 impl Policy {
 	pub fn new(config: &SimConfig, rng: StdRng) -> Result<Self, Box<dyn Error>> {
 		let raw_policy = input::read_policy_file(config)?;
+		let work_schedule = input::read_work_schedule_file(config)?;
 		let mut stage_parameters = Vec::new();
 		for raw in raw_policy.iter() {
-			stage_parameters.push(PolicyStage::new(config, &raw));
+			stage_parameters.push(PolicyStage::new(config, &raw, &work_schedule));
 		}
 		let current_stage_index = config.init.stage;
 		let policy = Policy {
@@ -103,6 +119,7 @@ impl Policy {
 				.clone(),
 			days_in_stage: 0,
 			stage_parameters: stage_parameters,
+			work_schedule: work_schedule,
 			rng: rng,
 		};
 		Ok(policy)
@@ -197,11 +214,11 @@ impl Policy {
 	}
 
 	pub fn super_spread_chance(self: &Self, week_day: u32) -> f64 {
-		self.current_stage.spread_freq
+		self.current_stage.spread_freq[week_day as usize]
 	}
 
 	pub fn gather_chance(self: &Self, week_day: u32) -> f64 {
-		self.current_stage.gather_freq
+		self.current_stage.gather_freq[week_day as usize]
 	}
 
 	pub fn gather_radius(self: &Self) -> f64 {
@@ -209,13 +226,19 @@ impl Policy {
 	}
 
 	pub fn work_chance(self: &Self, work_type: &WorkType, work_place_type: &WorkType, week_day: u32) -> f64 {
-		match work_type {
+		(match work_place_type {
+			WorkType::Essential => self.work_schedule.essential[week_day as usize],
+			WorkType::Student => self.work_schedule.school[week_day as usize],
+			WorkType::Gather => self.work_schedule.gather[week_day as usize],
+			WorkType::Worker => self.work_schedule.work[week_day as usize],
+			WorkType::None => 0.0,
+		}) * (match work_type {
 			WorkType::Essential => self.current_stage.essential_prop,
 			WorkType::Student => self.current_stage.student_prop,
 			WorkType::Gather => self.current_stage.worker_prop,
 			WorkType::Worker => self.current_stage.worker_prop,
 			WorkType::None => 0.0,
-		}
+		})
 	}
 
 	pub fn get_incursion_probability(self: &Self) -> f64 {

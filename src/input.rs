@@ -1,6 +1,6 @@
 use rand::{rngs::StdRng, seq::SliceRandom, RngCore, SeedableRng};
 use std::collections::{BTreeMap, HashMap};
-use std::{self, error::Error, path::Path, path::PathBuf};
+use std::{self, convert::TryInto, error::Error, path::Path, path::PathBuf};
 
 use csv;
 use serde::{Deserialize, Serialize};
@@ -11,6 +11,7 @@ use structmap_derive::FromMap;
 use agent;
 use dist;
 use error;
+use policy;
 use protection::{ProtFileType, ProtectionParameters};
 use simulation;
 use util;
@@ -97,6 +98,7 @@ pub struct AgentConfig {
 	pub(crate) population_file: Box<PathBuf>,
 	pub(crate) work_radius: f64,
 	pub(crate) workplace_matrix_file: Box<PathBuf>,
+	pub(crate) work_schedule_file: Box<PathBuf>,
 }
 
 impl Default for AgentConfig {
@@ -108,6 +110,7 @@ impl Default for AgentConfig {
 			population_file: Box::new(PathBuf::from("data/test/pop.csv")),
 			work_radius: 15.0,
 			workplace_matrix_file: Box::new(PathBuf::from("data/test/workplace_matrix.csv")),
+			work_schedule_file: Box::new(PathBuf::from("data/test/work_schedule.csv")),
 		}
 	}
 }
@@ -244,6 +247,18 @@ pub struct PolicyParameters {
 	pub(crate) worker_prop: f64,
 	pub(crate) essential_prop: f64,
 	pub(crate) student_prop: f64,
+}
+
+#[derive(Default, Debug, Deserialize, Clone)]
+#[serde(deny_unknown_fields)]
+pub struct WorkScheduleRow {
+	pub(crate) day_index: u32,
+	pub(crate) school: f64,
+	pub(crate) essential: f64,
+	pub(crate) work: f64,
+	pub(crate) gather: f64,
+	pub(crate) gather_odds: f64,
+	pub(crate) spread_odds: f64,
 }
 
 #[derive(FromMap, Debug, Deserialize, Clone)]
@@ -583,6 +598,62 @@ pub fn read_policy_file(config: &simulation::SimConfig) -> Result<Vec<PolicyPara
 		stage += 1;
 	}
 	Ok(rows)
+}
+
+pub fn read_work_schedule_file(
+	config: &simulation::SimConfig,
+) -> Result<policy::WorkSchedule, Box<dyn Error>> {
+	let rdr = csv::Reader::from_path(&*config.agent.work_schedule_file);
+	let mut rows: Vec<WorkScheduleRow> = Vec::new();
+	let mut day_index = 0;
+	for result in rdr?.deserialize() {
+		let record: WorkScheduleRow = result?;
+		if record.day_index != day_index {
+			return error::error("Work schedule file stages must count up from zero.");
+		}
+		rows.push(record);
+		day_index += 1;
+	}
+	if day_index != 7 {
+		return error::error("Work schedule file must contain seven days.");
+	}
+	let schedule = policy::WorkSchedule {
+		school: match rows.iter().map(|x| x.school).collect::<Vec<f64>>().try_into() {
+			Ok(arr) => arr,
+			Err(_) => panic!(),
+		},
+		essential: match rows.iter().map(|x| x.essential).collect::<Vec<f64>>().try_into() {
+			Ok(arr) => arr,
+			Err(_) => panic!(),
+		},
+		work: match rows.iter().map(|x| x.work).collect::<Vec<f64>>().try_into() {
+			Ok(arr) => arr,
+			Err(_) => panic!(),
+		},
+		gather: match rows.iter().map(|x| x.gather).collect::<Vec<f64>>().try_into() {
+			Ok(arr) => arr,
+			Err(_) => panic!(),
+		},
+		gather_odds: match rows
+			.iter()
+			.map(|x| x.gather_odds)
+			.collect::<Vec<f64>>()
+			.try_into()
+		{
+			Ok(arr) => arr,
+			Err(_) => panic!(),
+		},
+		spread_odds: match rows
+			.iter()
+			.map(|x| x.spread_odds)
+			.collect::<Vec<f64>>()
+			.try_into()
+		{
+			Ok(arr) => arr,
+			Err(_) => panic!(),
+		},
+	};
+	Ok(schedule)
 }
 
 pub fn read_vaccine_scheule_offests_file(

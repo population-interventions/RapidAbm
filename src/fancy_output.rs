@@ -1,6 +1,6 @@
 use gif::Repeat;
 use std::fs::File;
-use std::{cell::RefCell, rc::Rc, path::PathBuf};
+use std::{cell::RefCell, path::PathBuf, rc::Rc};
 
 use agent::Agent;
 
@@ -46,7 +46,7 @@ impl Gif {
 				pixels[pos + 2] = 60;
 			} else {
 				pixels[pos] = (pixels[pos] + 2).min(255).max(150);
-				pixels[pos + 1] = if agent.person_type.age > 20 {20} else {240};
+				pixels[pos + 1] = if agent.person_type.age > 20 { 20 } else { 240 };
 				pixels[pos + 2] = 20 + (agent.person_type.age * 2) as u8;
 			}
 		}

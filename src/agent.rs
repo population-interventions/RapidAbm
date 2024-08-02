@@ -118,10 +118,12 @@ impl Agent {
 				if let Some(patch) = work_patch {
 					Ok((patch, workplace_type))
 				} else {
-					Ok((Patch::from(world.get_random_point_in_radius(
-						&Location::from(&home_patch),
-						&work_radius,
-					)), workplace_type))
+					Ok((
+						Patch::from(
+							world.get_random_point_in_radius(&Location::from(&home_patch), &work_radius),
+						),
+						workplace_type,
+					))
 				}
 			}
 		}?;
@@ -370,12 +372,15 @@ impl Agent {
 		}
 		let new_location = if !self.is_isolating && dist::with_probability(self.move_chance, rng) {
 			let move_to_patch = {
-				if dist::with_probability(policy.super_spread_chance(week_day), rng) {
+				if dist::with_probability(
+					policy.work_chance(&self.work_type, &self.work_place_type, week_day),
+					rng,
+				) {
+					Some(self.work_patch.clone())
+				} else if dist::with_probability(policy.super_spread_chance(week_day), rng) {
 					world.get_any_gather_location()
 				} else if dist::with_probability(policy.gather_chance(week_day), rng) {
 					world.get_nearby_gather_location(&self.home_patch, policy.gather_radius())
-				} else if dist::with_probability(policy.work_chance(&self.work_type, &self.work_place_type, week_day), rng) {
-					Some(self.work_patch.clone())
 				} else {
 					None
 				}
