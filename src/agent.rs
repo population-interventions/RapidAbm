@@ -53,6 +53,7 @@ pub struct Agent {
 	pub dead: bool,
 	pub home_patch: Patch,
 	pub work_type: WorkType,
+	pub work_place_type: WorkType,
 	pub work_patch: Patch,
 	pub home_id: u32,
 	pub move_chance: f64,
@@ -106,21 +107,21 @@ impl Agent {
 		let loc = world.sample_location();
 		let worker_type = dist::pick_random_option(&worker_type_options, rng)?;
 		let work_radius = age_cohort.work_radius_mult * config.agent.work_radius;
-		let work_patch = match &worker_type {
-			WorkType::None => Ok(Patch::default()),
+		let (work_patch, work_place_type) = match &worker_type {
+			WorkType::None => Ok((Patch::default(), WorkType::None)),
 			WorkType::Gather => Err(error::ModelSpecError {
-				source: String::from("Worker ended up initialising to type Gather"),
+				source: String::from("Worker tried to take work type Gather"),
 			}),
 			other => {
 				let workplace_type = dist::pick_random_option(workplace_options.get(other).unwrap(), rng)?;
 				let work_patch = world.get_workplace(&workplace_type, &home_patch, work_radius);
 				if let Some(patch) = work_patch {
-					Ok(patch)
+					Ok((patch, workplace_type))
 				} else {
-					Ok(Patch::from(world.get_random_point_in_radius(
+					Ok((Patch::from(world.get_random_point_in_radius(
 						&Location::from(&home_patch),
 						&work_radius,
-					)))
+					)), workplace_type))
 				}
 			}
 		}?;
@@ -142,6 +143,7 @@ impl Agent {
 			home_patch: home_patch,
 			home_id: home_id,
 			work_type: worker_type,
+			work_place_type: work_place_type,
 			work_patch: work_patch,
 			move_chance: dist::beta(age_cohort.move_mean, age_cohort.move_std, 0.0, 1.0, rng)?,
 			isolate_prop: dist::draw_uniform(0.0, 1.0, rng),
@@ -201,8 +203,8 @@ impl Agent {
 				worker_type.clone(),
 				vec![
 					dist::RandomItem::new(workplace.place_essential, WorkType::Essential),
-					dist::RandomItem::new(workplace.place_school, WorkType::Worker),
-					dist::RandomItem::new(workplace.place_work, WorkType::Student),
+					dist::RandomItem::new(workplace.place_work, WorkType::Worker),
+					dist::RandomItem::new(workplace.place_school, WorkType::Student),
 					dist::RandomItem::new(workplace.place_gather, WorkType::Gather),
 				],
 			);
@@ -362,17 +364,17 @@ impl Agent {
 		true
 	}
 
-	pub fn update_move(self: &mut Self, world: &mut World, policy: &Policy, rng: &mut StdRng) {
+	pub fn update_move(self: &mut Self, world: &mut World, policy: &Policy, week_day: u32, rng: &mut StdRng) {
 		if self.dead {
 			return;
 		}
 		let new_location = if !self.is_isolating && dist::with_probability(self.move_chance, rng) {
 			let move_to_patch = {
-				if dist::with_probability(policy.super_spread_chance(), rng) {
+				if dist::with_probability(policy.super_spread_chance(week_day), rng) {
 					world.get_any_gather_location()
-				} else if dist::with_probability(policy.gather_chance(), rng) {
+				} else if dist::with_probability(policy.gather_chance(week_day), rng) {
 					world.get_nearby_gather_location(&self.home_patch, policy.gather_radius())
-				} else if dist::with_probability(policy.work_chance(&self.work_type), rng) {
+				} else if dist::with_probability(policy.work_chance(&self.work_type, &self.work_place_type, week_day), rng) {
 					Some(self.work_patch.clone())
 				} else {
 					None

@@ -49,6 +49,7 @@ pub struct SimParameters {
 	pub(crate) infectivity_draw: f64,
 	pub(crate) max_house_spread: f64,
 	pub(crate) incursion_probability: f64,
+	pub(crate) start_week_day: f64,
 }
 
 impl SimParameters {
@@ -59,6 +60,7 @@ impl SimParameters {
 			|| self.infectivity_draw == -100.0
 			|| self.max_house_spread == -100.0
 			|| self.incursion_probability == -100.0
+			|| self.start_week_day == -100.0
 	}
 }
 
@@ -71,6 +73,7 @@ impl Default for SimParameters {
 			infectivity_draw: -100.0,
 			max_house_spread: -100.0,
 			incursion_probability: -100.0,
+			start_week_day: -100.0,
 		}
 	}
 }
@@ -106,7 +109,7 @@ pub struct Simulation {
 	pub(crate) out_gif: Option<Gif>,
 }
 
-impl<'a> Simulation {
+impl Simulation {
 	pub fn init_simulation(config: SimConfig, mut master_rng: StdRng) -> Result<Simulation, Box<dyn Error>> {
 		let world_rng = StdRng::seed_from_u64(master_rng.next_u64());
 		let infection_rng = StdRng::seed_from_u64(master_rng.next_u64());
@@ -139,7 +142,8 @@ impl<'a> Simulation {
 
 		let opt_out_gif = if config.output.output_gif {
 			let mut out_gif = Gif::new(
-				String::from("output/output.gif"),
+				String::from("output.gif"),
+				&config.out_path,
 				world.borrow().width as u16,
 				world.borrow().height as u16,
 			);
@@ -167,6 +171,7 @@ impl<'a> Simulation {
 	fn run_iteration(self: &mut Self, day: u32) -> Result<(), Box<dyn Error>> {
 		let mut world = self.world.borrow_mut();
 		self.policy.update_stage(&self.observer);
+		let week_day = (day + (self.config.global.start_week_day.floor() as u32)) % 7;
 
 		self.agents.shuffle(&mut self.rng);
 		let mut traces_remaining = dist::draw_normal_integer(
@@ -184,7 +189,7 @@ impl<'a> Simulation {
 
 		for agent in &mut self.agents {
 			let mut agent_mut = agent.borrow_mut();
-			agent_mut.update_move(&mut world, &self.policy, &mut self.rng);
+			agent_mut.update_move(&mut world, &self.policy, week_day, &mut self.rng);
 			agent_mut.update_vaccine(&(day as i32));
 			agent_mut.progress_infection(
 				&mut world,

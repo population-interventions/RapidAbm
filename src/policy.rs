@@ -196,11 +196,11 @@ impl Policy {
 		self.current_stage.good_mask_effect
 	}
 
-	pub fn super_spread_chance(self: &Self) -> f64 {
+	pub fn super_spread_chance(self: &Self, week_day: u32) -> f64 {
 		self.current_stage.spread_freq
 	}
 
-	pub fn gather_chance(self: &Self) -> f64 {
+	pub fn gather_chance(self: &Self, week_day: u32) -> f64 {
 		self.current_stage.gather_freq
 	}
 
@@ -208,7 +208,7 @@ impl Policy {
 		self.current_stage.gather_radius
 	}
 
-	pub fn work_chance(self: &Self, work_type: &WorkType) -> f64 {
+	pub fn work_chance(self: &Self, work_type: &WorkType, work_place_type: &WorkType, week_day: u32) -> f64 {
 		match work_type {
 			WorkType::Essential => self.current_stage.essential_prop,
 			WorkType::Student => self.current_stage.student_prop,

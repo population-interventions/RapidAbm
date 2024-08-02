@@ -1,6 +1,6 @@
 use gif::Repeat;
 use std::fs::File;
-use std::{cell::RefCell, rc::Rc};
+use std::{cell::RefCell, rc::Rc, path::PathBuf};
 
 use agent::Agent;
 
@@ -12,11 +12,13 @@ pub struct Gif {
 }
 
 impl Gif {
-	pub fn new(name: String, width: u16, height: u16) -> Gif {
+	pub fn new(name: String, out_path: &Box<PathBuf>, width: u16, height: u16) -> Gif {
 		let pixels_per_patch = 4;
 		let width = width * pixels_per_patch;
 		let height = height * pixels_per_patch;
-		let image = File::create(name).unwrap();
+		let gif_file_path = out_path.join(PathBuf::from(name));
+		println!("Gif path: {:?}", gif_file_path);
+		let image = File::create(gif_file_path).unwrap();
 		let mut encoder = gif::Encoder::new(image, width, height, &[]).unwrap();
 		encoder.set_repeat(Repeat::Infinite).unwrap();
 		Gif {
@@ -43,9 +45,9 @@ impl Gif {
 				pixels[pos + 1] = 255;
 				pixels[pos + 2] = 60;
 			} else {
-				pixels[pos] = 60;
-				pixels[pos + 1] = 255;
-				pixels[pos + 2] = 60;
+				pixels[pos] = (pixels[pos] + 2).min(255).max(150);
+				pixels[pos + 1] = if agent.person_type.age > 20 {20} else {240};
+				pixels[pos + 2] = 20 + (agent.person_type.age * 2) as u8;
 			}
 		}
 

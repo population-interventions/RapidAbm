@@ -3,7 +3,7 @@ use serde::Serialize;
 use std::error::Error;
 use std::{cell::RefCell, fs, path, rc::Rc};
 
-use crate::{MAX_AGE, MAKE_CONTACT_MATRIX};
+use crate::{MAKE_CONTACT_MATRIX, MAX_AGE};
 use agent::Agent;
 use infection::InfectStatus;
 use policy::Policy;
@@ -180,9 +180,21 @@ impl<'a> Observer {
 		Observer {
 			daily_data: daily_data,
 			events_today: DayData::new(),
-			house_contact: if MAKE_CONTACT_MATRIX {Some(Box::new([[0.0; MAX_AGE as usize]; MAX_AGE as usize]))} else {None},
-			community_contact: if MAKE_CONTACT_MATRIX {Some(Box::new([[0.0; MAX_AGE as usize]; MAX_AGE as usize]))} else {None},
-			total_contact: if MAKE_CONTACT_MATRIX {Some(Box::new([[0.0; MAX_AGE as usize]; MAX_AGE as usize]))} else {None},
+			house_contact: if MAKE_CONTACT_MATRIX {
+				Some(Box::new([[0.0; MAX_AGE as usize]; MAX_AGE as usize]))
+			} else {
+				None
+			},
+			community_contact: if MAKE_CONTACT_MATRIX {
+				Some(Box::new([[0.0; MAX_AGE as usize]; MAX_AGE as usize]))
+			} else {
+				None
+			},
+			total_contact: if MAKE_CONTACT_MATRIX {
+				Some(Box::new([[0.0; MAX_AGE as usize]; MAX_AGE as usize]))
+			} else {
+				None
+			},
 		}
 	}
 
@@ -268,7 +280,6 @@ impl<'a> Observer {
 	fn get_file_writer_str(
 		file_str: &str,
 		config: &SimConfig,
-
 	) -> Result<csv::Writer<fs::File>, Box<dyn Error>> {
 		Self::get_file_writer(&Box::new(path::PathBuf::from(&file_str)), config)
 	}
@@ -333,8 +344,7 @@ impl<'a> Observer {
 	}
 
 	pub fn output_vervose_init(state: &Simulation) -> Result<(), Box<dyn Error>> {
-		let mut writer =
-			Self::get_file_writer_str("init_state.csv", &state.config)?;
+		let mut writer = Self::get_file_writer_str("init_state.csv", &state.config)?;
 		let disease_states = state.infection_selector.write_init_state();
 		for line in disease_states.iter() {
 			writer.serialize(line)?;
@@ -399,13 +409,15 @@ impl<'a> Observer {
 				}
 			}
 		}
-		let com = self.community_contact.as_deref_mut().unwrap();
 		for i in 0..MAX_AGE as usize {
 			for j in 0..MAX_AGE as usize {
 				if total_pop[i] > 0 {
-					self.community_contact.as_deref_mut().unwrap()[i][j] += community_contact[i][j] / total_pop[i] as f64;
-					self.house_contact.as_deref_mut().unwrap()[i][j] += house_contact[i][j] / total_pop[i] as f64;
-					self.total_contact.as_deref_mut().unwrap()[i][j] += (house_contact[i][j] + community_contact[i][j]) / total_pop[i] as f64;
+					self.community_contact.as_deref_mut().unwrap()[i][j] +=
+						community_contact[i][j] / total_pop[i] as f64;
+					self.house_contact.as_deref_mut().unwrap()[i][j] +=
+						house_contact[i][j] / total_pop[i] as f64;
+					self.total_contact.as_deref_mut().unwrap()[i][j] +=
+						(house_contact[i][j] + community_contact[i][j]) / total_pop[i] as f64;
 				}
 			}
 		}

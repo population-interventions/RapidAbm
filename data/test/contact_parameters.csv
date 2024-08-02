@@ -5,3 +5,4 @@ good_mask_effect,0.8,0.1,0,1,Beta
 infectivity_draw,1,0,0,0,Fixed
 max_house_spread,10,0,0,0,Fixed
 incursion_probability,0,0,0,0,Fixed
+start_week_day,0,0,0,7,Uniform

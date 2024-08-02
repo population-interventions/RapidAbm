@@ -275,6 +275,7 @@ impl Error for UncertaintySpecifiationError {
 	}
 }
 
+#[derive(Debug)]
 pub struct RandomItem<T> {
 	pub chance: f64,
 	pub value: T,
@@ -517,4 +518,71 @@ pub fn pick_random_option_ref<'a, T>(
 			total
 		)),
 	}));
+}
+
+#[cfg(test)]
+mod tests {
+	use super::*;
+	use more_asserts;
+
+	#[test]
+	fn draw_from_list() {
+		let mut rng = StdRng::seed_from_u64(12);
+		let item_list = vec![
+			RandomItem {
+				chance: 0.0,
+				value: 0,
+			},
+			RandomItem {
+				chance: 0.8,
+				value: 1,
+			},
+			RandomItem {
+				chance: 0.0,
+				value: 2,
+			},
+			RandomItem {
+				chance: 0.2,
+				value: 3,
+			},
+		];
+
+		let mut results: Vec<u32> = Vec::new();
+		for _ in 0..10000 {
+			results.push(pick_random_option(&item_list, &mut rng).unwrap());
+		}
+		let total: u32 = results.iter().sum();
+		more_asserts::assert_gt!(total, 13800);
+		more_asserts::assert_lt!(total, 14200);
+	}
+
+	#[test]
+	fn draw_from_list_exact() {
+		let mut rng = StdRng::seed_from_u64(12);
+		let item_list = vec![
+			RandomItem {
+				chance: 0.0,
+				value: 0,
+			},
+			RandomItem {
+				chance: 1.0,
+				value: 1,
+			},
+			RandomItem {
+				chance: 0.0,
+				value: 2,
+			},
+			RandomItem {
+				chance: 0.0,
+				value: 3,
+			},
+		];
+
+		let mut results: Vec<u32> = Vec::new();
+		for _ in 0..10000 {
+			results.push(pick_random_option(&item_list, &mut rng).unwrap());
+		}
+		let total: u32 = results.iter().sum();
+		assert_eq!(total, 10000);
+	}
 }

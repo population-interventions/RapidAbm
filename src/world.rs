@@ -378,7 +378,7 @@ impl World {
 	}
 
 	pub fn update_agent_location(self: &mut Self, agent: &mut Agent, location: Location) {
-		if agent.infection.is_none() {
+		if agent.infection.is_none() && !MAKE_CONTACT_MATRIX {
 			agent.location = location;
 			return;
 		}
