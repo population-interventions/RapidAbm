@@ -20,8 +20,11 @@ structmap-derive = "0.1"
 [profile.dev]
 opt-level = 0
 
+[rust]
+debuginfo-level = 1
+
 [profile.release]
 opt-level = 3
-debug = true
+debug = 1
 codegen-units = 1
 lto = "fat"
