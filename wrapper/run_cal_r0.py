@@ -8,9 +8,7 @@ import os
 
 import source.include.utilities as util
 
-
-modelName = 'r0_cal_small'
-
+modelName = sys.argv[1] if len(sys.argv) > 1 else 'r0_cal_small'
 
 def GetR0(outPath):
 	df = pd.read_csv('{}daily_output.csv'.format(outPath), index_col=[0])

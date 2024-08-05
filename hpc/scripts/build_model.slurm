@@ -1,0 +1,11 @@
+#!/bin/bash
+#SBATCH --partition cascade
+#SBATCH -A punim1497
+#SBATCH --time 0:02:00 
+#SBATCH --cpus-per-task=4
+#SBATCH --job-name="Build"
+#SBATCH --array=0
+
+module load Rust/1.78.0
+cd /data/gpfs/projects/punim1497/abm/rapidAbm
+cargo build --release
