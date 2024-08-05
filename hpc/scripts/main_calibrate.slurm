@@ -12,6 +12,6 @@ module load Anaconda3/2022.10
 
 eval "$(conda shell.bash hook)"
 conda activate /data/gpfs/projects/punim1497/env/defaultEnv
-cd /data/gpfs/projects/punim1497/abm/wrapper
+cd /data/gpfs/projects/punim1497/abm/rapidAbm/wrapper
 
 python run_cal_r0.py
