@@ -9,7 +9,7 @@ name=$(echo ${1:-calibration})
 
 #scratch="/data/gpfs/projects/punim1497/pmslt/scratch"
 scratch="/data/scratch/projects/punim1497/abm"
-scriptDir=/data/gpfs/projects/punim1497/abm/rapidAbm/slurm_out/$name
+scriptDir=/data/gpfs/projects/punim1497/abm/slurm_out/$name
 mkdir -p scriptDir/
 
 echo $name
