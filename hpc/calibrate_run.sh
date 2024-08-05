@@ -32,11 +32,11 @@ hpcTime=$(python readParamForBash.py $name hpc_time 1:00:00)
 
 cd $BASE_FOLDER
 
-BUILD=$(sbatch --export=name=$name --output=$scriptDir/slurm-%j-build.out --time=0:04:00 --array=0 build_model.slurm)
+BUILD=$(sbatch --export=name=$name --output=$scriptDir/slurm-%j-build.out --time=4:00 --array=0 build_model.slurm)
 echo $BUILD
 SUB_BUILD=$(echo ${BUILD##* })
 
-MAIN=$(sbatch --export=name=$name --output=$scriptDir/slurm-%j-calibrate.out --time=0:04:00 --array=0 --dependency=afterok:$SUB_BUILD --time=$hpcTime --mem-per-cpu=$hpcMem main_calibrate.slurm)
+MAIN=$(sbatch --export=name=$name --output=$scriptDir/slurm-%j-calibrate.out --array=0 --dependency=afterok:$SUB_BUILD --time=$hpcTime --mem-per-cpu=$hpcMem main_calibrate.slurm)
 echo $MAIN
 SUB_MAIN=$(echo ${MAIN##* })
 
