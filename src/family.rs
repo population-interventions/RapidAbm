@@ -29,12 +29,7 @@ impl Person {
 	}
 
 	pub fn to_index(self: &Self) -> usize {
-		(self.age
-			+ if self.sex == Sex::Female {
-				0
-			} else {
-				MAX_AGE as u32
-			}) as usize
+		(self.age + if self.sex == Sex::Female { 0 } else { MAX_AGE as u32 }) as usize
 	}
 
 	pub const fn cohort_count() -> usize {
@@ -118,13 +113,7 @@ impl Family {
 		family.members.push(Person::new(
 			Sex::Female,
 			if parent_age_draw < 0.785 {
-				dist::draw_normal_integer(
-					32.2 + family_age * 0.75,
-					3.3,
-					16.8 + family_age * 1.1,
-					MAX_AGE,
-					rng,
-				)
+				dist::draw_normal_integer(32.2 + family_age * 0.75, 3.3, 16.8 + family_age * 1.1, MAX_AGE, rng)
 			} else if parent_age_draw < 0.895 {
 				dist::draw_normal_integer(57.0, 4.0, 25.0 + family_age, MAX_AGE, rng)
 			} else {
@@ -135,13 +124,7 @@ impl Family {
 		family.members.push(Person::new(
 			Sex::Male,
 			if parent_age_draw < 0.76 {
-				dist::draw_normal_integer(
-					34.0 + family_age * 0.75,
-					3.5,
-					19.0 + family_age * 0.85,
-					MAX_AGE,
-					rng,
-				)
+				dist::draw_normal_integer(34.0 + family_age * 0.75, 3.5, 19.0 + family_age * 0.85, MAX_AGE, rng)
 			} else if parent_age_draw < 0.93 {
 				dist::draw_normal_integer(59.5, 5.2, 30.0 + family_age * 0.5, MAX_AGE, rng)
 			} else {
@@ -209,16 +192,14 @@ impl Family {
 		family.members.push(if dist::with_probability(0.21, rng) {
 			Person::new(
 				Sex::Male,
-				dist::draw_normal_integer(32.5 + family_age * 1.3, 6.0, 20.0 + family_age, 100.0, rng)?
-					as u32,
+				dist::draw_normal_integer(32.5 + family_age * 1.3, 6.0, 20.0 + family_age, 100.0, rng)? as u32,
 				&agent::HomeType::SingleFamily,
 			)
 		} else {
 			Person::new(
 				Sex::Female,
 				if dist::with_probability(0.84, rng) {
-					dist::draw_normal_integer(31.0 + family_age * 1.2, 8.0, 16.0 + family_age, 100.0, rng)?
-						as u32
+					dist::draw_normal_integer(31.0 + family_age * 1.2, 8.0, 16.0 + family_age, 100.0, rng)? as u32
 				} else {
 					dist::draw_normal_integer(62.0 + family_age, 8.0, 20.0 + family_age, 100.0, rng)? as u32
 				},
@@ -291,23 +272,13 @@ impl Family {
 						if dist::with_probability(0.85, rng) {
 							dist::draw_normal_integer(group_age + 12.0, 8.0, 18.0, MAX_AGE, rng)? as u32
 						} else {
-							dist::draw_normal_integer(
-								f64::max(25.0, group_age - 16.0),
-								5.0,
-								19.0,
-								MAX_AGE,
-								rng,
-							)? as u32
+							dist::draw_normal_integer(f64::max(25.0, group_age - 16.0), 5.0, 19.0, MAX_AGE, rng)? as u32
 						}
 					} else {
 						dist::draw_normal_integer(
 							group_age + 1.0,
 							4.0,
-							if dist::with_probability(0.6, rng) {
-								18.0
-							} else {
-								19.0
-							},
+							if dist::with_probability(0.6, rng) { 18.0 } else { 19.0 },
 							MAX_AGE,
 							rng,
 						)? as u32
@@ -387,11 +358,7 @@ impl Family {
 			(
 				dist::draw_normal(29.0, 4.7, 10.0, MAX_AGE, rng)?,
 				3.0,
-				if dist::with_probability(0.1, rng) {
-					12.0
-				} else {
-					0.7
-				},
+				if dist::with_probability(0.1, rng) { 12.0 } else { 0.7 },
 			)
 		} else {
 			(dist::draw_normal(66.1, 10.0, 10.0, MAX_AGE, rng)?, 4.7, 2.0)
@@ -425,17 +392,7 @@ impl Family {
 
 	fn generate_huge_family(rng: &mut StdRng) -> Result<Self, Box<dyn Error>> {
 		let size_dist = &vec![RandomItem::new(1.0, 250)];
-		Self::generate_generic_group_family(
-			size_dist,
-			62.0,
-			14.0,
-			45,
-			100,
-			0.52,
-			2.0,
-			&agent::HomeType::Group,
-			rng,
-		)
+		Self::generate_generic_group_family(size_dist, 62.0, 14.0, 45, 100, 0.52, 2.0, &agent::HomeType::Group, rng)
 	}
 
 	pub fn get_huge_family(rng: &mut StdRng) -> Result<Self, Box<dyn Error>> {
@@ -486,7 +443,7 @@ mod tests {
 			0.006802468, 0.006789587, 0.006776705, 0.006763824, 0.006750942, 0.006738061, 0.006718025,
 			0.006697989, 0.006677953, 0.006657918, 0.006637882, 0.006531887, 0.006425892, 0.006319897,
 			0.006213902, 0.006107906, 0.006032689, 0.005957471, 0.005882253, 0.005807035, 0.005731817,
-			0.005593851, 0.005455885, 0.005391759, 0.005253793, 0.005115827, 0.005019373, 0.004922919, 
+			0.005593851, 0.005455885, 0.005391759, 0.005253793, 0.005115827, 0.005019373, 0.004922919,
 			0.004826465, 0.004730011, 0.004633557, 0.004384781, 0.004136005, 0.003887229, 0.003638453,
 			0.003389676, 0.003207922, 0.003026167, 0.002844412, 0.002662657, 0.002480902, 0.002312179,
 			0.002143457, 0.001974735, 0.001806012, 0.00163729, 0.001490132, 0.001342975, 0.001195818,
@@ -506,7 +463,7 @@ mod tests {
 			0.002970648, 0.002780518, 0.002590388, 0.002400258, 0.002210128, 0.002019998, 0.001842729,
 			0.00166546, 0.001488191, 0.001310922, 0.001133653, 0.001008466, 0.000883279, 0.000758092,
 			0.000632905, 0.000507718, 0.00042931, 0.000350903, 0.000272495, 0.000194088, 0.00011568,
-			9.36966E-05, 7.17129E-05, 4.88718E-05, 2.6888E-05, 4.90432E-06, 4.90432E-06, 4.90432E-06, 
+			9.36966E-05, 7.17129E-05, 4.88718E-05, 2.6888E-05, 4.90432E-06, 4.90432E-06, 4.90432E-06,
 		];
 		
 		for i in 0..Person::cohort_count() {

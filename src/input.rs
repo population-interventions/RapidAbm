@@ -82,10 +82,7 @@ pub struct InitConfig {
 
 impl Default for InitConfig {
 	fn default() -> Self {
-		InitConfig {
-			stage: 0,
-			infections: 1,
-		}
+		InitConfig { stage: 0, infections: 1 }
 	}
 }
 
@@ -129,10 +126,7 @@ impl Default for VaccineConfig {
 		VaccineConfig {
 			vaccine_schedule: Box::new(PathBuf::from("data/test/vaccine_schedule.csv")),
 			schedule_offsets: None,
-			vaccine_prot: vec![(
-				Box::new(PathBuf::from("data/test/base_vaccine.csv")),
-				ProtFileType::Direct,
-			)],
+			vaccine_prot: vec![(Box::new(PathBuf::from("data/test/base_vaccine.csv")), ProtFileType::Direct)],
 			vaccine_percentile: None,
 		}
 	}
@@ -426,10 +420,7 @@ fn value_to_u32_option(value: serde_json::Value) -> Option<u32> {
 	}
 }
 
-pub fn read_model_spec(
-	model_name: String,
-	draw_index: Option<u64>,
-) -> Result<(simulation::SimConfig, StdRng), Box<dyn Error>> {
+pub fn read_model_spec(model_name: String, draw_index: Option<u64>) -> Result<(simulation::SimConfig, StdRng), Box<dyn Error>> {
 	// This function is extremely silly. I had unsolveable lifetime and ownership problems with
 	// using a strongly typed json reader. Also, reading the config may end up having complicated
 	// optional branches.
@@ -440,8 +431,7 @@ pub fn read_model_spec(
 	let reader = std::io::BufReader::new(file);
 	let raw_config: serde_json::Value = serde_json::from_reader(reader)?;
 
-	let draw_index =
-		draw_index.unwrap_or_else(|| serde_json::from_value(raw_config["draw_index"].clone()).unwrap());
+	let draw_index = draw_index.unwrap_or_else(|| serde_json::from_value(raw_config["draw_index"].clone()).unwrap());
 	let mut master_rng = if serde_json::from_value(raw_config["fixed_draws"].clone()).unwrap() {
 		StdRng::seed_from_u64(draw_index)
 	} else {
@@ -463,8 +453,7 @@ pub fn read_model_spec(
 		vaccine: serde_json::from_value::<VaccineConfig>(raw_config["vaccine_params"].clone()).unwrap(),
 		disease: serde_json::from_value::<DiseaseConfig>(raw_config["disease_params"].clone()).unwrap(),
 		policy: serde_json::from_value::<PolicyConfig>(raw_config["policy_params"].clone()).unwrap(),
-		calibrate: serde_json::from_value::<Option<CalibrationConfig>>(raw_config["calibration"].clone())
-			.unwrap(),
+		calibrate: serde_json::from_value::<Option<CalibrationConfig>>(raw_config["calibration"].clone()).unwrap(),
 		output: serde_json::from_value::<OutputConfig>(raw_config["output"].clone()).unwrap(),
 		out_path: Box::new(PathBuf::from(format!("output/{}/{}/", model_name, draw_index))),
 	};
@@ -483,9 +472,7 @@ pub fn get_population_structure(file: &Path) -> Result<Vec<Cohort>, Box<dyn Erro
 	Ok(rows)
 }
 
-pub fn get_workplace_matrix(
-	file: &Path,
-) -> Result<HashMap<agent::WorkType, WorkerDistribution>, Box<dyn Error>> {
+pub fn get_workplace_matrix(file: &Path) -> Result<HashMap<agent::WorkType, WorkerDistribution>, Box<dyn Error>> {
 	let rdr = csv::Reader::from_path(file);
 	let mut map: HashMap<agent::WorkType, WorkerDistribution> = HashMap::new();
 	for result in rdr?.deserialize() {
@@ -567,14 +554,8 @@ pub fn read_sim_parameters(
 		map.insert(
 			record.parameter,
 			structmap::value::Value::new(
-				dist::DistType::get_distribution(
-					record.distribution,
-					record.mean,
-					record.std,
-					record.min,
-					record.max,
-				)?
-				.draw_maybe_percentile(&param_percentile, rng)?,
+				dist::DistType::get_distribution(record.distribution, record.mean, record.std, record.min, record.max)?
+					.draw_maybe_percentile(&param_percentile, rng)?,
 			),
 		);
 	}
@@ -600,9 +581,7 @@ pub fn read_policy_file(config: &simulation::SimConfig) -> Result<Vec<PolicyPara
 	Ok(rows)
 }
 
-pub fn read_work_schedule_file(
-	config: &simulation::SimConfig,
-) -> Result<policy::WorkSchedule, Box<dyn Error>> {
+pub fn read_work_schedule_file(config: &simulation::SimConfig) -> Result<policy::WorkSchedule, Box<dyn Error>> {
 	let rdr = csv::Reader::from_path(&*config.agent.work_schedule_file);
 	let mut rows: Vec<WorkScheduleRow> = Vec::new();
 	let mut day_index = 0;
@@ -634,21 +613,11 @@ pub fn read_work_schedule_file(
 			Ok(arr) => arr,
 			Err(_) => panic!(),
 		},
-		gather_odds: match rows
-			.iter()
-			.map(|x| x.gather_odds)
-			.collect::<Vec<f64>>()
-			.try_into()
-		{
+		gather_odds: match rows.iter().map(|x| x.gather_odds).collect::<Vec<f64>>().try_into() {
 			Ok(arr) => arr,
 			Err(_) => panic!(),
 		},
-		spread_odds: match rows
-			.iter()
-			.map(|x| x.spread_odds)
-			.collect::<Vec<f64>>()
-			.try_into()
-		{
+		spread_odds: match rows.iter().map(|x| x.spread_odds).collect::<Vec<f64>>().try_into() {
 			Ok(arr) => arr,
 			Err(_) => panic!(),
 		},
@@ -656,10 +625,7 @@ pub fn read_work_schedule_file(
 	Ok(schedule)
 }
 
-pub fn read_vaccine_scheule_offests_file(
-	config: &simulation::SimConfig,
-	rng: &mut StdRng,
-) -> Result<Vec<i32>, Box<dyn Error>> {
+pub fn read_vaccine_scheule_offests_file(config: &simulation::SimConfig, rng: &mut StdRng) -> Result<Vec<i32>, Box<dyn Error>> {
 	if let Some(file) = &config.vaccine.schedule_offsets {
 		let rdr = csv::Reader::from_path(&**file);
 		let mut offsets = Vec::new();
@@ -668,19 +634,11 @@ pub fn read_vaccine_scheule_offests_file(
 			let record: ParameterRow = result?;
 			let row_id: u32 = record.parameter.trim().parse()?;
 			if row_id != required_id {
-				return error::error(
-					"Parameter column of schedule_offsets must start at 0 and increment by 1",
-				);
+				return error::error("Parameter column of schedule_offsets must start at 0 and increment by 1");
 			}
 			offsets.push(dist::random_round(
-				dist::DistType::get_distribution(
-					record.distribution,
-					record.mean,
-					record.std,
-					record.min,
-					record.max,
-				)?
-				.draw_maybe_percentile(&None, rng)?,
+				dist::DistType::get_distribution(record.distribution, record.mean, record.std, record.min, record.max)?
+					.draw_maybe_percentile(&None, rng)?,
 				rng,
 			));
 			required_id += 1;
@@ -691,11 +649,7 @@ pub fn read_vaccine_scheule_offests_file(
 	}
 }
 
-fn read_number_from_map(
-	key: &str,
-	err_string: &str,
-	map: &BTreeMap<String, Value>,
-) -> Result<f64, Box<dyn Error>> {
+fn read_number_from_map(key: &str, err_string: &str, map: &BTreeMap<String, Value>) -> Result<f64, Box<dyn Error>> {
 	let value = map
 		.get(key)
 		.ok_or(error::raw_error(&err_string))?
@@ -704,9 +658,7 @@ fn read_number_from_map(
 	Ok(value)
 }
 
-fn process_odds_ratio_protection_file(
-	map: BTreeMap<String, Value>,
-) -> Result<ProtectionParameters, Box<dyn Error>> {
+fn process_odds_ratio_protection_file(map: BTreeMap<String, Value>) -> Result<ProtectionParameters, Box<dyn Error>> {
 	let fatality = read_number_from_map("fatality", "Cannot read fatality from protection file", &map)?;
 	let infectivity = read_number_from_map("infectivity", "infectivity not found", &map)?;
 	let step_or = read_number_from_map("step_odds_ratio", "step_odds_ratio not found", &map)?;

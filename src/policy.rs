@@ -113,10 +113,7 @@ impl Policy {
 		let current_stage_index = config.init.stage;
 		let policy = Policy {
 			current_stage_index: current_stage_index,
-			current_stage: stage_parameters
-				.get(current_stage_index as usize)
-				.unwrap()
-				.clone(),
+			current_stage: stage_parameters.get(current_stage_index as usize).unwrap().clone(),
 			days_in_stage: 0,
 			stage_parameters: stage_parameters,
 			work_schedule: work_schedule,
@@ -152,11 +149,7 @@ impl Policy {
 		}
 		if stage_direction != 0 {
 			self.current_stage_index = (self.current_stage_index as i32 + stage_direction) as u32;
-			self.current_stage = self
-				.stage_parameters
-				.get(self.current_stage_index as usize)
-				.unwrap()
-				.clone();
+			self.current_stage = self.stage_parameters.get(self.current_stage_index as usize).unwrap().clone();
 			self.days_in_stage = 0;
 		} else {
 			self.days_in_stage += 1;
@@ -178,9 +171,7 @@ impl Policy {
 				InfectStatus::Tracked => self.current_stage.track_isolate,
 				_ => 0.0,
 			};
-			if agent.isolate_prop < isolate_prop
-				&& dist::with_probability(self.current_stage.iso_chance, &mut self.rng)
-			{
+			if agent.isolate_prop < isolate_prop && dist::with_probability(self.current_stage.iso_chance, &mut self.rng) {
 				return (self.current_stage.isolate_effect, true);
 			}
 		}
@@ -192,9 +183,7 @@ impl Policy {
 		if agent.avoid_modifier != 1.0 {
 			avoid_prop = util::odds_to_pr(util::pr_to_odds(avoid_prop) * agent.avoid_modifier);
 		}
-		if agent.avoid_prop < avoid_prop
-			&& dist::with_probability(self.current_stage.avoid_time, &mut self.rng)
-		{
+		if agent.avoid_prop < avoid_prop && dist::with_probability(self.current_stage.avoid_time, &mut self.rng) {
 			return 1.0;
 		}
 		0.0

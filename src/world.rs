@@ -55,10 +55,7 @@ impl UsageTracker {
 		self.used_patches.insert(patch.clone());
 	}
 
-	pub fn get_and_use_free_patch(
-		self: &mut Self,
-		rng: &mut StdRng,
-	) -> Result<Patch, Box<error::ModelSpecError>> {
+	pub fn get_and_use_free_patch(self: &mut Self, rng: &mut StdRng) -> Result<Patch, Box<error::ModelSpecError>> {
 		let mut new_patch = Patch { x: 0, y: 0 };
 		for _i in 0..20_000 {
 			new_patch.x = rng.gen_range(0..self.width);
@@ -142,12 +139,8 @@ impl LocationGrid {
 		let cy = ((origin.y + self.period_y / 2) / self.period_y) as i32;
 		let ex = ((radius as u32) / self.period_x) as i32;
 		let ey = ((radius as u32) / self.period_y) as i32;
-		let rx = rng
-			.gen_range((cx - ex)..(cx - ex + 1))
-			.rem_euclid(self.size_x as i32) as u32;
-		let ry = rng
-			.gen_range((cy - ey)..(cy - ey + 1))
-			.rem_euclid(self.size_y as i32) as u32;
+		let rx = rng.gen_range((cx - ex)..(cx - ex + 1)).rem_euclid(self.size_x as i32) as u32;
+		let ry = rng.gen_range((cy - ey)..(cy - ey + 1)).rem_euclid(self.size_y as i32) as u32;
 		//print!("{:?}, {:?}\n", rx, ry);
 		Some(Patch {
 			x: rx * self.period_x + self.offset_x,
@@ -249,16 +242,8 @@ impl World {
 			rng: rng,
 			infected_cache: HashMap::default(),
 			infected_house_cache: HashMap::default(),
-			agent_cache: if MAKE_CONTACT_MATRIX {
-				Some(HashMap::default())
-			} else {
-				None
-			},
-			agent_house_cache: if MAKE_CONTACT_MATRIX {
-				Some(HashMap::default())
-			} else {
-				None
-			},
+			agent_cache: if MAKE_CONTACT_MATRIX { Some(HashMap::default()) } else { None },
+			agent_house_cache: if MAKE_CONTACT_MATRIX { Some(HashMap::default()) } else { None },
 			agents_ordered: Vec::new(),
 			gather_locations: gather_locations,
 			workplaces: workplaces,
@@ -329,14 +314,8 @@ impl World {
 
 		if add_infection || remove_infection {
 			let patch = Patch::from(&agent.location);
-			let agents_at_loc = self
-				.infected_cache
-				.entry(patch.clone())
-				.or_insert(HashSet::default());
-			let agents_in_house = self
-				.infected_house_cache
-				.entry(agent.home_id)
-				.or_insert(HashSet::default());
+			let agents_at_loc = self.infected_cache.entry(patch.clone()).or_insert(HashSet::default());
+			let agents_in_house = self.infected_house_cache.entry(agent.home_id).or_insert(HashSet::default());
 
 			if add_infection {
 				agents_at_loc.insert(agent.agent_id);
@@ -408,10 +387,7 @@ impl World {
 			agents_at_loc.insert(agent.agent_id);
 		}
 		if agent.in_infect_cache {
-			let agents_at_loc = self
-				.infected_cache
-				.entry(old_patch.clone())
-				.or_insert(HashSet::default());
+			let agents_at_loc = self.infected_cache.entry(old_patch.clone()).or_insert(HashSet::default());
 			agents_at_loc.remove(&agent.agent_id);
 			if agents_at_loc.is_empty() {
 				self.infected_cache.remove(&old_patch);
@@ -436,20 +412,14 @@ impl World {
 	//}
 
 	pub fn get_nearby_gather_location(self: &mut Self, origin: &Patch, radius: f64) -> Option<Patch> {
-		self.gather_locations
-			.get_random_nearby(&origin, radius, &mut self.rng)
+		self.gather_locations.get_random_nearby(&origin, radius, &mut self.rng)
 	}
 
 	pub fn get_any_gather_location(self: &mut Self) -> Option<Patch> {
 		self.gather_locations.get_random_global(&mut self.rng)
 	}
 
-	pub fn get_workplace(
-		self: &mut Self,
-		work_type: &WorkType,
-		origin: &Patch,
-		radius: f64,
-	) -> Option<Patch> {
+	pub fn get_workplace(self: &mut Self, work_type: &WorkType, origin: &Patch, radius: f64) -> Option<Patch> {
 		let locations = match work_type {
 			WorkType::Essential => &self.essential_workplaces,
 			WorkType::Gather => &self.gather_locations,
@@ -460,10 +430,7 @@ impl World {
 		locations.get_random_nearby(&origin, radius, &mut self.rng)
 	}
 
-	pub fn get_infected_agent_ids_at_location<'a>(
-		self: &'a Self,
-		location: &Location,
-	) -> Option<impl Iterator<Item = &u32>> {
+	pub fn get_infected_agent_ids_at_location<'a>(self: &'a Self, location: &Location) -> Option<impl Iterator<Item = &u32>> {
 		let patch = Patch::from(location);
 		match self.infected_cache.get(&patch) {
 			Some(set) => Some(set.iter()),
@@ -471,10 +438,7 @@ impl World {
 		}
 	}
 
-	pub fn get_infected_agent_ids_in_house<'a>(
-		self: &'a Self,
-		house_id: u32,
-	) -> Option<impl Iterator<Item = &u32>> {
+	pub fn get_infected_agent_ids_in_house<'a>(self: &'a Self, house_id: u32) -> Option<impl Iterator<Item = &u32>> {
 		match self.infected_house_cache.get(&house_id) {
 			Some(set) => Some(set.iter()),
 			None => None,

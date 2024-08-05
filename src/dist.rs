@@ -64,13 +64,7 @@ pub enum DistType {
 }
 
 impl DistType {
-	pub fn get_distribution(
-		distribution: InputDistType,
-		mean: f64,
-		std: f64,
-		lower: f64,
-		upper: f64,
-	) -> Result<DistType, Box<dyn Error>> {
+	pub fn get_distribution(distribution: InputDistType, mean: f64, std: f64, lower: f64, upper: f64) -> Result<DistType, Box<dyn Error>> {
 		Ok(match distribution {
 			InputDistType::Beta => DistType::get_beta_parameters(mean, std, lower, upper)?,
 			InputDistType::Normal => DistType::Normal {
@@ -97,12 +91,7 @@ impl DistType {
 		})
 	}
 
-	fn get_log_normal_parameters(
-		mean: f64,
-		std: f64,
-		lower: f64,
-		upper: f64,
-	) -> Result<DistType, Box<dyn Error>> {
+	fn get_log_normal_parameters(mean: f64, std: f64, lower: f64, upper: f64) -> Result<DistType, Box<dyn Error>> {
 		let log_mean = f64::ln(mean.powi(2) / f64::sqrt(mean.powi(2) + std.powi(2)));
 		let log_std = f64::sqrt(f64::ln(1.0 + std.powi(2) / mean.powi(2)));
 		Ok(DistType::LogNormal {
@@ -114,24 +103,10 @@ impl DistType {
 		})
 	}
 
-	fn get_normal_percentile(
-		mean: f64,
-		std: f64,
-		lower: Option<f64>,
-		upper: Option<f64>,
-		percentile: f64,
-	) -> Result<f64, Box<dyn Error>> {
+	fn get_normal_percentile(mean: f64, std: f64, lower: Option<f64>, upper: Option<f64>, percentile: f64) -> Result<f64, Box<dyn Error>> {
 		let dist = statrs::distribution::Normal::new(mean, std)?;
-		let lower_percentile = if let Some(lower) = lower {
-			dist.cdf(lower)
-		} else {
-			0.0
-		};
-		let upper_percentile = if let Some(upper) = upper {
-			dist.cdf(upper)
-		} else {
-			1.0
-		};
+		let lower_percentile = if let Some(lower) = lower { dist.cdf(lower) } else { 0.0 };
+		let upper_percentile = if let Some(upper) = upper { dist.cdf(upper) } else { 1.0 };
 		let percentile = lower_percentile + (upper_percentile - lower_percentile) * percentile;
 		Ok(dist.inverse_cdf(percentile))
 	}
@@ -158,22 +133,12 @@ impl DistType {
 		result
 	}
 
-	fn get_beta_percentile(
-		alpha: f64,
-		beta: f64,
-		scale: f64,
-		offset: f64,
-		percentile: f64,
-	) -> Result<f64, Box<dyn Error>> {
+	fn get_beta_percentile(alpha: f64, beta: f64, scale: f64, offset: f64, percentile: f64) -> Result<f64, Box<dyn Error>> {
 		let dist = statrs::distribution::Beta::new(alpha, beta)?;
 		Ok(dist.inverse_cdf(percentile) * scale + offset)
 	}
 
-	pub fn draw_maybe_percentile(
-		self: &Self,
-		draw_percentile: &Option<f64>,
-		rng: &mut StdRng,
-	) -> Result<f64, Box<dyn Error>> {
+	pub fn draw_maybe_percentile(self: &Self, draw_percentile: &Option<f64>, rng: &mut StdRng) -> Result<f64, Box<dyn Error>> {
 		if let Some(percentile) = draw_percentile {
 			return match self {
 				DistType::Beta {
@@ -182,13 +147,7 @@ impl DistType {
 					beta,
 					scale,
 					offset,
-				} => Ok(DistType::get_beta_percentile(
-					*alpha,
-					*beta,
-					*scale,
-					*offset,
-					*percentile,
-				)?),
+				} => Ok(DistType::get_beta_percentile(*alpha, *beta, *scale, *offset, *percentile)?),
 				DistType::Normal {
 					dist,
 					mean,
@@ -208,21 +167,11 @@ impl DistType {
 					log_std,
 					log_lower,
 					log_upper,
-				} => Ok(DistType::get_normal_percentile(
-					*log_mean,
-					*log_std,
-					*log_lower,
-					Some(*log_upper),
-					*percentile,
-				)?
-				.exp()),
+				} => Ok(DistType::get_normal_percentile(*log_mean, *log_std, *log_lower, Some(*log_upper), *percentile)?.exp()),
 				DistType::Uniform { lower, upper } => Ok((lower * (1.0 - percentile) + upper) * percentile),
-				DistType::LogUniform { lower, upper } => Ok(f64::exp(
-					f64::ln(*lower) * (1.0 - percentile) + f64::ln(*upper) * percentile,
-				)),
+				DistType::LogUniform { lower, upper } => Ok(f64::exp(f64::ln(*lower) * (1.0 - percentile) + f64::ln(*upper) * percentile)),
 				DistType::LogOddsUniform { lower, upper } => Ok(util::ln_odds_to_pr(
-					util::pr_to_ln_odds(*lower) * (1.0 - percentile)
-						+ util::pr_to_ln_odds(*upper) * percentile,
+					util::pr_to_ln_odds(*lower) * (1.0 - percentile) + util::pr_to_ln_odds(*upper) * percentile,
 				)),
 				DistType::Fixed { value } => Ok(*value),
 			};
@@ -255,9 +204,7 @@ impl DistType {
 			} => draw_normal_from_dist(log_dist, log_lower.unwrap_or(-1000000000.0), *log_upper, rng).exp(),
 			DistType::Uniform { lower, upper } => draw_uniform(*lower, *upper, rng),
 			DistType::LogUniform { lower, upper } => draw_log_uniform(*lower, *upper, rng),
-			DistType::LogOddsUniform { lower, upper } => {
-				util::odds_to_pr(draw_log_uniform(*lower, *upper, rng))
-			}
+			DistType::LogOddsUniform { lower, upper } => util::odds_to_pr(draw_log_uniform(*lower, *upper, rng)),
 			DistType::Fixed { value } => *value,
 		}
 	}
@@ -331,13 +278,7 @@ pub fn draw_sex(male_chance: f64, rng: &mut StdRng) -> family::Sex {
 	}
 }
 
-pub fn draw_normal_integer(
-	mean: f64,
-	std: f64,
-	lower: f64,
-	upper: f64,
-	rng: &mut StdRng,
-) -> Result<i32, Box<dyn Error>> {
+pub fn draw_normal_integer(mean: f64, std: f64, lower: f64, upper: f64, rng: &mut StdRng) -> Result<i32, Box<dyn Error>> {
 	if std == 0.0 {
 		return Ok(mean.floor() as i32);
 	}
@@ -359,13 +300,7 @@ pub fn draw_normal_from_dist(dist: &Normal<f64>, lower: f64, upper: f64, rng: &m
 	result
 }
 
-pub fn draw_normal(
-	mean: f64,
-	std: f64,
-	lower: f64,
-	upper: f64,
-	rng: &mut StdRng,
-) -> Result<f64, Box<dyn Error>> {
+pub fn draw_normal(mean: f64, std: f64, lower: f64, upper: f64, rng: &mut StdRng) -> Result<f64, Box<dyn Error>> {
 	let normal = Normal::new(mean, std)?;
 	let mut result = normal.sample(rng);
 	while result < lower || result >= upper {
@@ -387,57 +322,32 @@ pub fn beta(mean: f64, std: f64, lower: f64, upper: f64, rng: &mut StdRng) -> Re
 	Ok(result)
 }
 
-pub fn offset_beta(
-	mean: f64,
-	max_deviation: f64,
-	alpha_beta: f64,
-	rng: &mut StdRng,
-) -> Result<f64, Box<dyn Error>> {
+pub fn offset_beta(mean: f64, max_deviation: f64, alpha_beta: f64, rng: &mut StdRng) -> Result<f64, Box<dyn Error>> {
 	let beta = Beta::new(alpha_beta, alpha_beta)?;
 	Ok(mean + (beta.sample(rng) - 0.5) * max_deviation * 2.0)
 }
 
-pub fn rounded_offset_beta(
-	mean: f64,
-	max_deviation: f64,
-	alpha_beta: f64,
-	rng: &mut StdRng,
-) -> Result<u32, Box<dyn Error>> {
+pub fn rounded_offset_beta(mean: f64, max_deviation: f64, alpha_beta: f64, rng: &mut StdRng) -> Result<u32, Box<dyn Error>> {
 	Ok(f64::max(0.0, offset_beta(mean, max_deviation, alpha_beta, rng)?).round() as u32)
 }
 
-pub fn draw_beta_integer(
-	mean: f64,
-	std: f64,
-	lower: u32,
-	upper: u32,
-	rng: &mut StdRng,
-) -> Result<u32, Box<dyn Error>> {
+pub fn draw_beta_integer(mean: f64, std: f64, lower: u32, upper: u32, rng: &mut StdRng) -> Result<u32, Box<dyn Error>> {
 	let range = (upper as f64 - lower as f64);
 	let mean = (mean + 0.5 - lower as f64) / range;
 	let std = std / range;
 	let draw = beta(mean, std, 0.0, 1.0, rng)?;
 	let result = draw * range + lower as f64;
-	Ok(u32::max(
-		lower,
-		u32::min(upper, f64::max(0.0, result).floor() as u32),
-	))
+	Ok(u32::max(lower, u32::min(upper, f64::max(0.0, result).floor() as u32)))
 }
 
-pub fn pick_random_option<T: Clone>(
-	item_list: &Vec<RandomItem<T>>,
-	rng: &mut StdRng,
-) -> Result<T, Box<dyn Error>> {
+pub fn pick_random_option<T: Clone>(item_list: &Vec<RandomItem<T>>, rng: &mut StdRng) -> Result<T, Box<dyn Error>> {
 	let mut total: f64 = 0.0;
 	for item in item_list.iter() {
 		total += item.chance;
 	}
 	if total > 1.0000000000001 || total < 0.999999999 {
 		return Err(Box::new(UncertaintySpecifiationError {
-			details: String::from(format!(
-				"total probability of random options sums to {:?} instead of 1",
-				total
-			)),
+			details: String::from(format!("total probability of random options sums to {:?} instead of 1", total)),
 		}));
 	}
 	let mut total: f64 = 0.0;
@@ -449,27 +359,18 @@ pub fn pick_random_option<T: Clone>(
 		}
 	}
 	return Err(Box::new(UncertaintySpecifiationError {
-		details: String::from(format!(
-			"total probability of random options sums to {:?} instead of 1",
-			total
-		)),
+		details: String::from(format!("total probability of random options sums to {:?} instead of 1", total)),
 	}));
 }
 
-pub fn pick_random_option_mut_ref<'a, T>(
-	item_list: &'a mut Vec<RandomItem<T>>,
-	rng: &mut StdRng,
-) -> Result<&'a mut T, Box<dyn Error>> {
+pub fn pick_random_option_mut_ref<'a, T>(item_list: &'a mut Vec<RandomItem<T>>, rng: &mut StdRng) -> Result<&'a mut T, Box<dyn Error>> {
 	let mut total: f64 = 0.0;
 	for item in item_list.iter() {
 		total += item.chance;
 	}
 	if total != 1.0 {
 		return Err(Box::new(UncertaintySpecifiationError {
-			details: String::from(format!(
-				"total probability of random options sums to {:?} instead of 1",
-				total
-			)),
+			details: String::from(format!("total probability of random options sums to {:?} instead of 1", total)),
 		}));
 	}
 	let mut total: f64 = 0.0;
@@ -481,27 +382,18 @@ pub fn pick_random_option_mut_ref<'a, T>(
 		}
 	}
 	return Err(Box::new(UncertaintySpecifiationError {
-		details: String::from(format!(
-			"total probability of random options sums to {:?} instead of 1",
-			total
-		)),
+		details: String::from(format!("total probability of random options sums to {:?} instead of 1", total)),
 	}));
 }
 
-pub fn pick_random_option_ref<'a, T>(
-	item_list: &'a Vec<RandomItem<T>>,
-	rng: &mut StdRng,
-) -> Result<&'a T, Box<dyn Error>> {
+pub fn pick_random_option_ref<'a, T>(item_list: &'a Vec<RandomItem<T>>, rng: &mut StdRng) -> Result<&'a T, Box<dyn Error>> {
 	let mut total: f64 = 0.0;
 	for item in item_list.iter() {
 		total += item.chance;
 	}
 	if total != 1.0 {
 		return Err(Box::new(UncertaintySpecifiationError {
-			details: String::from(format!(
-				"total probability of random options sums to {:?} instead of 1",
-				total
-			)),
+			details: String::from(format!("total probability of random options sums to {:?} instead of 1", total)),
 		}));
 	}
 	let mut total: f64 = 0.0;
@@ -513,10 +405,7 @@ pub fn pick_random_option_ref<'a, T>(
 		}
 	}
 	return Err(Box::new(UncertaintySpecifiationError {
-		details: String::from(format!(
-			"total probability of random options sums to {:?} instead of 1",
-			total
-		)),
+		details: String::from(format!("total probability of random options sums to {:?} instead of 1", total)),
 	}));
 }
 
@@ -529,22 +418,10 @@ mod tests {
 	fn draw_from_list() {
 		let mut rng = StdRng::seed_from_u64(12);
 		let item_list = vec![
-			RandomItem {
-				chance: 0.0,
-				value: 0,
-			},
-			RandomItem {
-				chance: 0.8,
-				value: 1,
-			},
-			RandomItem {
-				chance: 0.0,
-				value: 2,
-			},
-			RandomItem {
-				chance: 0.2,
-				value: 3,
-			},
+			RandomItem { chance: 0.0, value: 0 },
+			RandomItem { chance: 0.8, value: 1 },
+			RandomItem { chance: 0.0, value: 2 },
+			RandomItem { chance: 0.2, value: 3 },
 		];
 
 		let mut results: Vec<u32> = Vec::new();
@@ -560,22 +437,10 @@ mod tests {
 	fn draw_from_list_exact() {
 		let mut rng = StdRng::seed_from_u64(12);
 		let item_list = vec![
-			RandomItem {
-				chance: 0.0,
-				value: 0,
-			},
-			RandomItem {
-				chance: 1.0,
-				value: 1,
-			},
-			RandomItem {
-				chance: 0.0,
-				value: 2,
-			},
-			RandomItem {
-				chance: 0.0,
-				value: 3,
-			},
+			RandomItem { chance: 0.0, value: 0 },
+			RandomItem { chance: 1.0, value: 1 },
+			RandomItem { chance: 0.0, value: 2 },
+			RandomItem { chance: 0.0, value: 3 },
 		];
 
 		let mut results: Vec<u32> = Vec::new();

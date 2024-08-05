@@ -45,15 +45,10 @@ fn main() {
 	} else {
 		String::from("default_conf")
 	};
-	let draw_index: Option<u64> = if args.len() > 2 {
-		args[2].trim().parse::<u64>().ok()
-	} else {
-		None
-	};
+	let draw_index: Option<u64> = if args.len() > 2 { args[2].trim().parse::<u64>().ok() } else { None };
 	println!("Running {} draw index {:?}", model_spec, draw_index);
 
-	let (config, master_rng) =
-		input::read_model_spec(model_spec, draw_index).expect("Error reading model spec");
+	let (config, master_rng) = input::read_model_spec(model_spec, draw_index).expect("Error reading model spec");
 	let state = simulation::Simulation::init_simulation(config, master_rng);
 	let init_elapsed = init_start.elapsed();
 

@@ -34,8 +34,7 @@ impl Gif {
 		for ref_agent in agents.iter() {
 			let agent = &ref_agent.borrow();
 			let pos = (3 * f64::floor(agent.location.x * self.pixels_per_patch) as usize)
-				+ (usize::from(self.width) * 3)
-					* (f64::floor(agent.location.y * self.pixels_per_patch) as usize);
+				+ (usize::from(self.width) * 3) * (f64::floor(agent.location.y * self.pixels_per_patch) as usize);
 			if agent.infection.is_some() {
 				pixels[pos] = 255;
 				pixels[pos + 1] = 60;

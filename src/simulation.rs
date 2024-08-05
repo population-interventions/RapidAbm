@@ -191,16 +191,10 @@ impl Simulation {
 			let mut agent_mut = agent.borrow_mut();
 			agent_mut.update_move(&mut world, &self.policy, week_day, &mut self.rng);
 			agent_mut.update_vaccine(&(day as i32));
-			agent_mut.progress_infection(
-				&mut world,
-				&mut self.observer,
-				&mut traces_remaining,
-				&mut self.rng,
-			);
+			agent_mut.progress_infection(&mut world, &mut self.observer, &mut traces_remaining, &mut self.rng);
 		}
 
-		let mut have_incursion =
-			dist::with_probability(self.policy.get_incursion_probability(), &mut self.rng);
+		let mut have_incursion = dist::with_probability(self.policy.get_incursion_probability(), &mut self.rng);
 		for agent in &mut self.agents {
 			let mut agent = agent.borrow_mut();
 			agent.recieve_infections(

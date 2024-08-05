@@ -35,11 +35,7 @@ pub struct VaccineRollout {
 
 impl VaccineRollout {
 	pub fn new(config: &SimConfig, mut rng: StdRng) -> Result<VaccineRollout, Box<dyn Error>> {
-		let vaccine_types = input::read_protection_files(
-			&config.vaccine.vaccine_prot,
-			&config.vaccine.vaccine_percentile,
-			&mut rng,
-		)?;
+		let vaccine_types = input::read_protection_files(&config.vaccine.vaccine_prot, &config.vaccine.vaccine_percentile, &mut rng)?;
 		let offsets = input::read_vaccine_scheule_offests_file(config, &mut rng)?;
 		let waves = input::read_vaccine_waves(&config)?;
 
@@ -76,8 +72,7 @@ impl VaccineRollout {
 		let mut wave_id = 0;
 		for wave in self.waves.iter() {
 			if person.age >= wave.min_age && person.age < wave.max_age {
-				let mut day =
-					dist::draw_uniform_integer(wave.start_day as f64, wave.end_day as f64, &mut self.rng);
+				let mut day = dist::draw_uniform_integer(wave.start_day as f64, wave.end_day as f64, &mut self.rng);
 				if let Some(offset_id) = wave.offset_id {
 					let offset = self.offsets.get(offset_id as usize);
 					if let Some(offset) = offset {
@@ -90,17 +85,13 @@ impl VaccineRollout {
 				};
 				if let Some(disease_id) = wave.disease_id {
 					if wave.vaccine_id.is_some() {
-						return error::error(
-							"Vaccine schedule row cannot contain both vaccine_id and disease_id.",
-						);
+						return error::error("Vaccine schedule row cannot contain both vaccine_id and disease_id.");
 					}
 					if wave.need_prev_vac.is_some() {
 						return error::error("Disease rows of vaccine schedule cannot require_previous.");
 					}
 					if day > 0 {
-						return error::error(
-							"Disease rows of vaccine schedule cannot schedule disease incidence for the future.",
-						);
+						return error::error("Disease rows of vaccine schedule cannot schedule disease incidence for the future.");
 					}
 					let can_infect = (if let Some(req_schedule) = wave.need_prev_wave {
 						running_wave_id == req_schedule
@@ -114,9 +105,7 @@ impl VaccineRollout {
 				} else if let Some(vaccine_id) = wave.vaccine_id {
 					if let Some(vac_day) = running_vac_day {
 						if vac_day >= day {
-							return error::error(
-								"Vaccine rows of vaccine schedule must be in chronological order.",
-							);
+							return error::error("Vaccine rows of vaccine schedule must be in chronological order.");
 						}
 					}
 					let can_vaccinate = (if let Some(req_vac) = wave.need_prev_vac {
@@ -145,10 +134,7 @@ impl VaccineRollout {
 							running_vac_id = Some(vaccine_id);
 							running_vac_day = Some(day);
 							running_wave_id = wave_id;
-							future_vaccines.push(Protection::new(
-								&self.vaccine_types.get(vaccine_id as usize).unwrap(),
-								day,
-							));
+							future_vaccines.push(Protection::new(&self.vaccine_types.get(vaccine_id as usize).unwrap(), day));
 						}
 					}
 				} else {
@@ -160,17 +146,9 @@ impl VaccineRollout {
 
 		if let Some(vaccine_id) = past_vac_id {
 			if let Some(day) = past_vac_day {
-				previous_vaccine = Some(Protection::new(
-					&self.vaccine_types.get(vaccine_id as usize).unwrap(),
-					day,
-				));
+				previous_vaccine = Some(Protection::new(&self.vaccine_types.get(vaccine_id as usize).unwrap(), day));
 			}
 		}
-		Ok((
-			previous_infection_id,
-			previous_infection_day,
-			previous_vaccine,
-			future_vaccines,
-		))
+		Ok((previous_infection_id, previous_infection_day, previous_vaccine, future_vaccines))
 	}
 }

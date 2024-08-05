@@ -119,9 +119,7 @@ impl Agent {
 					Ok((patch, workplace_type))
 				} else {
 					Ok((
-						Patch::from(
-							world.get_random_point_in_radius(&Location::from(&home_patch), &work_radius),
-						),
+						Patch::from(world.get_random_point_in_radius(&Location::from(&home_patch), &work_radius)),
 						workplace_type,
 					))
 				}
@@ -163,22 +161,13 @@ impl Agent {
 		world.add_agent_to_cache(&agent);
 		if let Some(disease_id) = prev_infection_id {
 			if let Some(disease_day) = prev_infection_day {
-				agent.init_with_prev_infection(
-					world,
-					fake_observer,
-					infection_selector,
-					disease_id,
-					disease_day,
-					rng,
-				);
+				agent.init_with_prev_infection(world, fake_observer, infection_selector, disease_id, disease_day, rng);
 			}
 		}
 		Ok(agent)
 	}
 
-	fn generate_worker_type_options(
-		population_structure: &Vec<input::Cohort>,
-	) -> Vec<Vec<dist::RandomItem<WorkType>>> {
+	fn generate_worker_type_options(population_structure: &Vec<input::Cohort>) -> Vec<Vec<dist::RandomItem<WorkType>>> {
 		let mut options: Vec<Vec<dist::RandomItem<WorkType>>> = Vec::with_capacity(MAX_AGE as usize);
 		for cohort in population_structure.iter() {
 			//print!(
@@ -300,18 +289,11 @@ impl Agent {
 		default_disease_id: u32,
 		day: i32,
 	) {
-		self.infection =
-			Some(infection_selector.new_infection(source, &self, opt_obs, default_disease_id, day));
+		self.infection = Some(infection_selector.new_infection(source, &self, opt_obs, default_disease_id, day));
 		world.update_infection_caches(self);
 	}
 
-	pub fn progress_infection(
-		self: &mut Self,
-		world: &mut World,
-		observer: &mut Observer,
-		traces_remaining: &mut u32,
-		rng: &mut StdRng,
-	) {
+	pub fn progress_infection(self: &mut Self, world: &mut World, observer: &mut Observer, traces_remaining: &mut u32, rng: &mut StdRng) {
 		let mut had_infection = false;
 		// It would be nice to have progress_disease return Option(Infection)
 		// in a nice way, rather than this hack.
@@ -372,10 +354,7 @@ impl Agent {
 		}
 		let new_location = if !self.is_isolating && dist::with_probability(self.move_chance, rng) {
 			let move_to_patch = {
-				if dist::with_probability(
-					policy.work_chance(&self.work_type, &self.work_place_type, week_day),
-					rng,
-				) {
+				if dist::with_probability(policy.work_chance(&self.work_type, &self.work_place_type, week_day), rng) {
 					Some(self.work_patch.clone())
 				} else if dist::with_probability(policy.super_spread_chance(week_day), rng) {
 					world.get_any_gather_location()
@@ -387,10 +366,7 @@ impl Agent {
 			};
 			match move_to_patch {
 				Some(target_patch) => world.random_spot_on_patch(&target_patch),
-				None => world.move_in_random_direction(
-					&Location::from(&self.home_patch),
-					&policy.get_move_radius(&self),
-				),
+				None => world.move_in_random_direction(&Location::from(&self.home_patch), &policy.get_move_radius(&self)),
 			}
 		} else {
 			world.random_spot_on_patch(&self.home_patch)
@@ -412,11 +388,7 @@ impl Agent {
 	fn get_disease_succeptiblity(self: &Self, day: i32, disease_escape: f64) -> f64 {
 		let mut susceptibility = self.susceptibility;
 		if let Some(prev_infection) = &self.previous_infection {
-			susceptibility = susceptibility
-				* (1.0
-					- prev_infection
-						.post_immunity
-						.get_disease_resistance(day, disease_escape));
+			susceptibility = susceptibility * (1.0 - prev_infection.post_immunity.get_disease_resistance(day, disease_escape));
 		}
 		if let Some(vaccine) = &self.vaccination {
 			susceptibility = susceptibility * (1.0 - vaccine.get_disease_resistance(day, disease_escape));

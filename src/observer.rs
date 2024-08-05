@@ -223,11 +223,7 @@ impl<'a> Observer {
 		}
 	}
 
-	pub fn infection_status_change_event(
-		self: &mut Self,
-		old_status: &InfectStatus,
-		new_status: &InfectStatus,
-	) {
+	pub fn infection_status_change_event(self: &mut Self, old_status: &InfectStatus, new_status: &InfectStatus) {
 		// There must be a nicer way to do this...
 		match new_status {
 			InfectStatus::Noticed => self.events_today.new_noticed += 1,
@@ -266,10 +262,7 @@ impl<'a> Observer {
 		&self.daily_data.last().unwrap()
 	}
 
-	fn get_file_writer(
-		file: &Box<path::PathBuf>,
-		config: &SimConfig,
-	) -> Result<csv::Writer<fs::File>, Box<dyn Error>> {
+	fn get_file_writer(file: &Box<path::PathBuf>, config: &SimConfig) -> Result<csv::Writer<fs::File>, Box<dyn Error>> {
 		let out_file = config.out_path.join(&**file);
 		if let Some(parent) = out_file.parent() {
 			std::fs::create_dir_all(parent)?;
@@ -277,17 +270,11 @@ impl<'a> Observer {
 		Ok(csv::Writer::from_path(&out_file)?)
 	}
 
-	fn get_file_writer_str(
-		file_str: &str,
-		config: &SimConfig,
-	) -> Result<csv::Writer<fs::File>, Box<dyn Error>> {
+	fn get_file_writer_str(file_str: &str, config: &SimConfig) -> Result<csv::Writer<fs::File>, Box<dyn Error>> {
 		Self::get_file_writer(&Box::new(path::PathBuf::from(&file_str)), config)
 	}
 
-	fn output_init_vaccine(
-		agents: &Vec<Rc<RefCell<Agent>>>,
-		config: &SimConfig,
-	) -> Result<(), Box<dyn Error>> {
+	fn output_init_vaccine(agents: &Vec<Rc<RefCell<Agent>>>, config: &SimConfig) -> Result<(), Box<dyn Error>> {
 		let mut counts = [[0.0; 6]; 5];
 		let mut min_day = 2000;
 		for agent in agents {
@@ -345,6 +332,9 @@ impl<'a> Observer {
 
 	pub fn output_vervose_init(state: &Simulation) -> Result<(), Box<dyn Error>> {
 		let mut writer = Self::get_file_writer_str("init_state.csv", &state.config)?;
+
+		writer.serialize(OutEntry::new("global", 0, "peak_strength", 3.2));
+
 		let disease_states = state.infection_selector.write_init_state();
 		for line in disease_states.iter() {
 			writer.serialize(line)?;
@@ -412,10 +402,8 @@ impl<'a> Observer {
 		for i in 0..MAX_AGE as usize {
 			for j in 0..MAX_AGE as usize {
 				if total_pop[i] > 0 {
-					self.community_contact.as_deref_mut().unwrap()[i][j] +=
-						community_contact[i][j] / total_pop[i] as f64;
-					self.house_contact.as_deref_mut().unwrap()[i][j] +=
-						house_contact[i][j] / total_pop[i] as f64;
+					self.community_contact.as_deref_mut().unwrap()[i][j] += community_contact[i][j] / total_pop[i] as f64;
+					self.house_contact.as_deref_mut().unwrap()[i][j] += house_contact[i][j] / total_pop[i] as f64;
 					self.total_contact.as_deref_mut().unwrap()[i][j] +=
 						(house_contact[i][j] + community_contact[i][j]) / total_pop[i] as f64;
 				}
@@ -424,10 +412,7 @@ impl<'a> Observer {
 	}
 
 	pub fn update(self: &mut Self, day: u32, agents: &Vec<Rc<RefCell<Agent>>>, policy: &Policy) {
-		let mut day_data = self
-			.events_today
-			.clone()
-			.merge_with_cur_data(get_current_agent_states(agents));
+		let mut day_data = self.events_today.clone().merge_with_cur_data(get_current_agent_states(agents));
 		day_data.increment_aggregates(self.daily_data.last().unwrap());
 		day_data.stage = policy.current_stage_index;
 		day_data.day = day as i32;

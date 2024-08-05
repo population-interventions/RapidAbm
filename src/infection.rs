@@ -82,11 +82,8 @@ pub struct InfectionSelector {
 impl InfectionSelector {
 	pub fn new(config: &SimConfig, mut rng: StdRng) -> Result<InfectionSelector, Box<dyn Error>> {
 		let parameters = input::read_disease_files_table(&config, &mut rng)?;
-		let protection_parameters = input::read_protection_files(
-			&config.disease.post_disease_prot,
-			&config.disease.disease_percentile,
-			&mut rng,
-		)?;
+		let protection_parameters =
+			input::read_protection_files(&config.disease.post_disease_prot, &config.disease.disease_percentile, &mut rng)?;
 		let mut disease_list = Vec::new();
 		for (id, parameter) in parameters.iter().enumerate() {
 			disease_list.push(InfectionType::new(
@@ -122,21 +119,12 @@ impl InfectionSelector {
 		};
 		if disease_type_id + 1 < self.disease_list.len() as u32 {
 			if f64::from(day) >= self.disease_list[(disease_type_id + 1) as usize].incursion_day {
-				if dist::with_probability(
-					self.disease_list[(disease_type_id + 1) as usize].replacement_chance,
-					&mut self.rng,
-				) {
+				if dist::with_probability(self.disease_list[(disease_type_id + 1) as usize].replacement_chance, &mut self.rng) {
 					disease_type_id += 1;
 				}
 			}
 		}
-		self.disease_list[disease_type_id as usize].new_infection(
-			source,
-			reciever,
-			opt_obs,
-			day,
-			&mut self.rng,
-		)
+		self.disease_list[disease_type_id as usize].new_infection(source, reciever, opt_obs, day, &mut self.rng)
 	}
 
 	#[cfg_attr(rustfmt, rustfmt_skip)]
@@ -186,9 +174,7 @@ impl InfectionType {
 			infectious_period: (infectious_end - non_infectious_period),
 			infectious_peak_prop: parameters.infectious_peak_prop,
 			notice_time: parameters.symptomatic_time,
-			peak_strength: config.disease.infectivity_mult
-				* config.global.infectivity_draw
-				* parameters.peak_infectivity,
+			peak_strength: config.disease.infectivity_mult * config.global.infectivity_draw * parameters.peak_infectivity,
 			infectivity_het_dist: dist::DistType::get_distribution(
 				dist::InputDistType::LogNormal,
 				1.0,
@@ -216,16 +202,8 @@ impl InfectionType {
 				parameters.asymptomatic_at_10,
 				parameters.asymptomatic_at_90,
 			),
-			hosp_chance: util::generate_outcome_age_cache(
-				1.0,
-				parameters.hosp_risk_at_10,
-				parameters.hosp_risk_at_90,
-			),
-			fataly_chance: util::generate_outcome_age_cache(
-				1.0,
-				parameters.fatality_risk_at_10,
-				parameters.fatality_risk_at_90,
-			),
+			hosp_chance: util::generate_outcome_age_cache(1.0, parameters.hosp_risk_at_10, parameters.hosp_risk_at_90),
+			fataly_chance: util::generate_outcome_age_cache(1.0, parameters.fatality_risk_at_10, parameters.fatality_risk_at_90),
 			icu_given_hosp_chance: parameters.icu_hosp_risk,
 			asymptomatic_infectiousness: parameters.asymptomatic_infectiousness,
 			incursion_day: parameters.incursion_day,
@@ -252,32 +230,15 @@ impl InfectionType {
 		let mut notice_chance = self.notice_chance;
 
 		if let Some(prev_infection) = &reciever.previous_infection {
-			infectivity_mult = infectivity_mult
-				* (1.0
-					- prev_infection
-						.post_immunity
-						.get_infectivity_reduction(day, self.escape_factor));
-			symptomatic_chance = symptomatic_chance
-				* (1.0
-					- prev_infection
-						.post_immunity
-						.get_symptomatic_resistance(day, self.escape_factor));
-			hosp_chance = hosp_chance
-				* (1.0
-					- prev_infection
-						.post_immunity
-						.get_hosp_resistance(day, self.escape_factor));
-			fatal_chance = fatal_chance
-				* (1.0
-					- prev_infection
-						.post_immunity
-						.get_fatality_resistance(day, self.escape_factor));
+			infectivity_mult = infectivity_mult * (1.0 - prev_infection.post_immunity.get_infectivity_reduction(day, self.escape_factor));
+			symptomatic_chance =
+				symptomatic_chance * (1.0 - prev_infection.post_immunity.get_symptomatic_resistance(day, self.escape_factor));
+			hosp_chance = hosp_chance * (1.0 - prev_infection.post_immunity.get_hosp_resistance(day, self.escape_factor));
+			fatal_chance = fatal_chance * (1.0 - prev_infection.post_immunity.get_fatality_resistance(day, self.escape_factor));
 		}
 		if let Some(vaccine) = &reciever.vaccination {
-			infectivity_mult =
-				infectivity_mult * (1.0 - vaccine.get_infectivity_reduction(day, self.escape_factor));
-			symptomatic_chance =
-				symptomatic_chance * (1.0 - vaccine.get_symptomatic_resistance(day, self.escape_factor));
+			infectivity_mult = infectivity_mult * (1.0 - vaccine.get_infectivity_reduction(day, self.escape_factor));
+			symptomatic_chance = symptomatic_chance * (1.0 - vaccine.get_symptomatic_resistance(day, self.escape_factor));
 			hosp_chance = hosp_chance * (1.0 - vaccine.get_hosp_resistance(day, self.escape_factor));
 			fatal_chance = fatal_chance * (1.0 - vaccine.get_fatality_resistance(day, self.escape_factor));
 		}
@@ -295,8 +256,7 @@ impl InfectionType {
 		// by sqrt(infectivity_mult) and the height by sqrt(infectivity_mult).
 		let duration_and_peak_mult = f64::sqrt(infectivity_mult);
 		let mut peak_strength = self.peak_strength * duration_and_peak_mult;
-		let peak_day = self.non_infectious_period
-			+ self.infectious_period * self.infectious_peak_prop * duration_and_peak_mult;
+		let peak_day = self.non_infectious_period + self.infectious_period * self.infectious_peak_prop * duration_and_peak_mult;
 		let infection_end_day = self.non_infectious_period + self.infectious_period * duration_and_peak_mult;
 
 		// Asymptomatic infection only reduces peak infectivity, not duration.
@@ -327,8 +287,7 @@ impl InfectionType {
 
 		let hosp_day = if dist::with_probability(hosp_chance, rng) {
 			Some(dist::random_round(
-				self.hosp_admit_time_prop * (infection_end_day - self.non_infectious_period)
-					+ self.non_infectious_period,
+				self.hosp_admit_time_prop * (infection_end_day - self.non_infectious_period) + self.non_infectious_period,
 				rng,
 			) as u32)
 		} else {
@@ -337,8 +296,7 @@ impl InfectionType {
 
 		let icu_day = if hosp_day.is_some() && dist::with_probability(self.icu_given_hosp_chance, rng) {
 			Some(dist::random_round(
-				self.hosp_admit_time_prop * (infection_end_day - self.non_infectious_period)
-					+ self.non_infectious_period,
+				self.hosp_admit_time_prop * (infection_end_day - self.non_infectious_period) + self.non_infectious_period,
 				rng,
 			) as u32)
 		} else {

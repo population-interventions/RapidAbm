@@ -100,11 +100,7 @@ impl Protection {
 			return 0.0;
 		}
 		let escape = f64::max(1.0, disease_escape / self.params.escape_factor);
-		util::odds_to_pr(
-			f64::exp(
-				self.params.infectivity - self.params.infectivity_wane * f64::from(day - self.start_day),
-			) / escape,
-		)
+		util::odds_to_pr(f64::exp(self.params.infectivity - self.params.infectivity_wane * f64::from(day - self.start_day)) / escape)
 	}
 
 	pub fn get_disease_resistance(self: &Self, day: i32, disease_escape: f64) -> f64 {
@@ -112,10 +108,7 @@ impl Protection {
 			return 0.0;
 		}
 		let escape = f64::max(1.0, disease_escape / self.params.escape_factor);
-		util::odds_to_pr(
-			f64::exp(self.params.disease - self.params.disease_wane * f64::from(day - self.start_day))
-				/ escape,
-		)
+		util::odds_to_pr(f64::exp(self.params.disease - self.params.disease_wane * f64::from(day - self.start_day)) / escape)
 	}
 
 	pub fn get_symptomatic_resistance(self: &Self, day: i32, disease_escape: f64) -> f64 {
@@ -123,11 +116,7 @@ impl Protection {
 			return 0.0;
 		}
 		let escape = f64::max(1.0, disease_escape / self.params.escape_factor);
-		util::odds_to_pr(
-			f64::exp(
-				self.params.symptomatic - self.params.symptomatic_wane * f64::from(day - self.start_day),
-			) / escape,
-		)
+		util::odds_to_pr(f64::exp(self.params.symptomatic - self.params.symptomatic_wane * f64::from(day - self.start_day)) / escape)
 	}
 
 	pub fn get_hosp_resistance(self: &Self, day: i32, disease_escape: f64) -> f64 {
@@ -135,9 +124,7 @@ impl Protection {
 			return 0.0;
 		}
 		let escape = f64::max(1.0, disease_escape / self.params.escape_factor);
-		util::odds_to_pr(
-			f64::exp(self.params.hosp - self.params.hosp_wane * f64::from(day - self.start_day)) / escape,
-		)
+		util::odds_to_pr(f64::exp(self.params.hosp - self.params.hosp_wane * f64::from(day - self.start_day)) / escape)
 	}
 
 	pub fn get_fatality_resistance(self: &Self, day: i32, disease_escape: f64) -> f64 {
@@ -145,10 +132,7 @@ impl Protection {
 			return 0.0;
 		}
 		let escape = f64::max(1.0, disease_escape / self.params.escape_factor);
-		util::odds_to_pr(
-			f64::exp(self.params.fatality - self.params.fatality_wane * f64::from(day - self.start_day))
-				/ escape,
-		)
+		util::odds_to_pr(f64::exp(self.params.fatality - self.params.fatality_wane * f64::from(day - self.start_day)) / escape)
 	}
 }
 
