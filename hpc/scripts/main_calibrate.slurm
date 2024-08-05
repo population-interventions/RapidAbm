@@ -6,7 +6,8 @@
 #SBATCH --job-name="Calib"
 #SBATCH --array=0
 
-module load Rust/1.78.0
+#module load GCCcore/11.3.0
+#module load Rust/1.78.0
 module load Anaconda3/2022.10
 
 eval "$(conda shell.bash hook)"
