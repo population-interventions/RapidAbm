@@ -80,12 +80,12 @@ for guess in modelData['initialGuesses']:
 
 guessRange = modelData['guessRandomRange']
 for i in tqdm.tqdm(range(modelData['iterations'])):
-	nextGuess = RunRegression(modelData, guesses)
-	print("Guess", i, nextGuess)
-	nextGuess = nextGuess * (1 + np.random.uniform()*2*guessRange - guessRange)
+	rawGuess = RunRegression(modelData, guesses)
+	nextGuess = rawGuess * (1 + np.random.uniform()*2*guessRange - guessRange)
 	if nextGuess < 0.05:
 		nextGuess = 0.05
 	EvaluateGuess(modelData, abmSpec, abmName, guesses, nextGuess)
+	print("Guess", i, rawGuess)
 
 nextGuess = RunRegression(modelData, guesses)
 print("Final Guess", nextGuess)

@@ -10,9 +10,9 @@
 	"world_params" : {
 		"world_width" : 491,
 		"world_height" : 491,
-		"gather_location_count" : 6500,
-		"work_location_count" : 30000,
-		"essential_location_count" : 6500,
+		"gather_location_count" : 5000,
+		"work_location_count" : 20000,
+		"essential_location_count" : 6000,
 		"school_location_count" : 800
 	},
 	"init_params" : {
@@ -25,7 +25,7 @@
 		"agent_speed" : 1,
 		"population_file" : "data/test/pop.csv",
 		"workplace_matrix_file" : "data/test/workplace_matrix.csv",
-		"work_radius" : 18.0,
+		"work_radius" : 25.0,
 		"work_schedule_file" : "data/test/work_schedule.csv"
 	},
 	"disease_params" : {
