@@ -10,9 +10,9 @@
 	"world_params" : {
 		"world_width" : 491,
 		"world_height" : 491,
-		"gather_location_count" : 5000,
+		"gather_location_count" : 3000,
 		"work_location_count" : 20000,
-		"essential_location_count" : 6000,
+		"essential_location_count" : 5000,
 		"school_location_count" : 800
 	},
 	"init_params" : {

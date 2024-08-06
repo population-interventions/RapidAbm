@@ -48,32 +48,30 @@ pub struct DayData {
 
 #[derive(Clone)]
 pub struct AgeAggregates {
-	pub agg_infected: [u32; MAX_AGE as usize],
-	pub agg_symptomatic: [u32; MAX_AGE as usize],
-	pub agg_recovered: [u32; MAX_AGE as usize],
-	pub agg_noticed: [u32; MAX_AGE as usize],
-	pub agg_tracked: [u32; MAX_AGE as usize],
-	pub agg_hosp: [u32; MAX_AGE as usize],
-	pub agg_icu: [u32; MAX_AGE as usize],
-	pub agg_dead: [u32; MAX_AGE as usize],
+	pub day: u32,
+	pub infected: [u32; MAX_AGE as usize],
+	pub symptomatic: [u32; MAX_AGE as usize],
+	pub recovered: [u32; MAX_AGE as usize],
+	pub noticed: [u32; MAX_AGE as usize],
+	pub tracked: [u32; MAX_AGE as usize],
+	pub hosp: [u32; MAX_AGE as usize],
+	pub icu: [u32; MAX_AGE as usize],
+	pub dead: [u32; MAX_AGE as usize],
 }
 
 impl AgeAggregates {
 	pub fn new() -> AgeAggregates {
 		AgeAggregates {
-			agg_infected: [0; MAX_AGE as usize],
-			agg_symptomatic: [0; MAX_AGE as usize],
-			agg_recovered: [0; MAX_AGE as usize],
-			agg_noticed: [0; MAX_AGE as usize],
-			agg_tracked: [0; MAX_AGE as usize],
-			agg_hosp: [0; MAX_AGE as usize],
-			agg_icu: [0; MAX_AGE as usize],
-			agg_dead: [0; MAX_AGE as usize],
+			day: 0,
+			infected: [0; MAX_AGE as usize],
+			symptomatic: [0; MAX_AGE as usize],
+			recovered: [0; MAX_AGE as usize],
+			noticed: [0; MAX_AGE as usize],
+			tracked: [0; MAX_AGE as usize],
+			hosp: [0; MAX_AGE as usize],
+			icu: [0; MAX_AGE as usize],
+			dead: [0; MAX_AGE as usize],
 		}
-	}
-
-	pub fn write_age_output(self: &Self, config: &SimConfig, day: u32) -> Result<(), Box<dyn Error>> {
-		Ok(())
 	}
 }
 
@@ -163,6 +161,7 @@ pub struct Observer {
 	events_today: DayData,
 	age_aggregates: Box<AgeAggregates>,
 	next_age_out_day: Option<u32>,
+	age_aggregate_outputs: Vec<AgeAggregates>,
 	community_contact: Option<Box<[[f64; MAX_AGE as usize]; MAX_AGE as usize]>>,
 	house_contact: Option<Box<[[f64; MAX_AGE as usize]; MAX_AGE as usize]>>,
 	total_contact: Option<Box<[[f64; MAX_AGE as usize]; MAX_AGE as usize]>>,
@@ -220,6 +219,7 @@ impl<'a> Observer {
 			daily_data: daily_data,
 			events_today: DayData::new(),
 			age_aggregates: Box::new(AgeAggregates::new()),
+			age_aggregate_outputs: Vec::new(),
 			next_age_out_day: next_age_out_day,
 			house_contact: if MAKE_CONTACT_MATRIX {
 				Some(Box::new([[0.0; MAX_AGE as usize]; MAX_AGE as usize]))
@@ -244,6 +244,7 @@ impl<'a> Observer {
 			daily_data: Vec::new(),
 			events_today: DayData::new(),
 			age_aggregates: Box::new(AgeAggregates::new()),
+			age_aggregate_outputs: Vec::new(),
 			next_age_out_day: None,
 			house_contact: None,
 			community_contact: None,
@@ -253,19 +254,20 @@ impl<'a> Observer {
 
 	pub fn infection_event(self: &mut Self, age: u32, is_symptomatic: bool) {
 		self.events_today.new_infected += 1;
-		self.age_aggregates.agg_infected[age as usize] += 1;
+		self.age_aggregates.infected[age as usize] += 1;
 		if is_symptomatic {
 			self.events_today.new_symptomatic += 1;
-			self.age_aggregates.agg_symptomatic[age as usize] += 1;
+			self.age_aggregates.symptomatic[age as usize] += 1;
 		}
 	}
 
 	pub fn infection_end_event(self: &mut Self, age: u32, died: bool) {
 		if died {
 			self.events_today.new_dead += 1;
-			self.age_aggregates.agg_dead[age as usize] += 1;
+			self.age_aggregates.dead[age as usize] += 1;
 		} else {
 			self.events_today.new_recovered += 1;
+			self.age_aggregates.recovered[age as usize] += 1;
 		}
 	}
 
@@ -274,42 +276,42 @@ impl<'a> Observer {
 		match new_status {
 			InfectStatus::Noticed => {
 				self.events_today.new_noticed += 1;
-				self.age_aggregates.agg_noticed[age as usize] += 1;
+				self.age_aggregates.noticed[age as usize] += 1;
 			}
 			InfectStatus::Tracked => {
 				self.events_today.new_tracked += 1;
-				self.age_aggregates.agg_tracked[age as usize] += 1;
+				self.age_aggregates.tracked[age as usize] += 1;
 				if old_status < &InfectStatus::Noticed {
 					self.events_today.new_noticed += 1;
-					self.age_aggregates.agg_noticed[age as usize] += 1;
+					self.age_aggregates.noticed[age as usize] += 1;
 				}
 			}
 			InfectStatus::Hospitalised => {
 				self.events_today.new_hosp += 1;
-				self.age_aggregates.agg_hosp[age as usize] += 1;
+				self.age_aggregates.hosp[age as usize] += 1;
 				if old_status < &InfectStatus::Noticed {
 					self.events_today.new_noticed += 1;
-					self.age_aggregates.agg_noticed[age as usize] += 1;
+					self.age_aggregates.noticed[age as usize] += 1;
 				}
 				if old_status < &InfectStatus::Tracked {
 					self.events_today.new_tracked += 1;
-					self.age_aggregates.agg_tracked[age as usize] += 1;
+					self.age_aggregates.tracked[age as usize] += 1;
 				}
 			}
 			InfectStatus::Icu => {
 				self.events_today.new_icu += 1;
-				self.age_aggregates.agg_icu[age as usize] += 1;
+				self.age_aggregates.icu[age as usize] += 1;
 				if old_status < &InfectStatus::Noticed {
 					self.events_today.new_noticed += 1;
-					self.age_aggregates.agg_noticed[age as usize] += 1;
+					self.age_aggregates.noticed[age as usize] += 1;
 				}
 				if old_status < &InfectStatus::Tracked {
 					self.events_today.new_tracked += 1;
-					self.age_aggregates.agg_tracked[age as usize] += 1;
+					self.age_aggregates.tracked[age as usize] += 1;
 				}
 				if old_status < &InfectStatus::Hospitalised {
 					self.events_today.new_hosp += 1;
-					self.age_aggregates.agg_hosp[age as usize] += 1;
+					self.age_aggregates.hosp[age as usize] += 1;
 				}
 			}
 			InfectStatus::Unknown => panic!(), // Status cannot be updated to unknown.
@@ -320,7 +322,7 @@ impl<'a> Observer {
 		&self.daily_data.last().unwrap()
 	}
 
-	fn get_file_writer(file: &Box<path::PathBuf>, config: &SimConfig) -> Result<csv::Writer<fs::File>, Box<dyn Error>> {
+	pub fn get_file_writer(file: &Box<path::PathBuf>, config: &SimConfig) -> Result<csv::Writer<fs::File>, Box<dyn Error>> {
 		let out_file = config.out_path.join(&**file);
 		if let Some(parent) = out_file.parent() {
 			std::fs::create_dir_all(parent)?;
@@ -328,7 +330,7 @@ impl<'a> Observer {
 		Ok(csv::Writer::from_path(&out_file)?)
 	}
 
-	fn get_file_writer_str(file_str: &str, config: &SimConfig) -> Result<csv::Writer<fs::File>, Box<dyn Error>> {
+	pub fn get_file_writer_str(file_str: &String, config: &SimConfig) -> Result<csv::Writer<fs::File>, Box<dyn Error>> {
 		Self::get_file_writer(&Box::new(path::PathBuf::from(&file_str)), config)
 	}
 
@@ -380,7 +382,7 @@ impl<'a> Observer {
 			};
 			counts[age_cat][year] += 1.0;
 		}
-		let mut writer = Self::get_file_writer_str("init_vaccine.csv", &config)?;
+		let mut writer = Self::get_file_writer_str(&String::from("init_vaccine.csv"), &config)?;
 		for line in counts.iter() {
 			let sum: f64 = line.iter().sum();
 			writer.serialize::<Vec<f64>>(line.iter().map(|x| x / sum).collect())?;
@@ -389,7 +391,7 @@ impl<'a> Observer {
 	}
 
 	pub fn output_vervose_init(state: &Simulation) -> Result<(), Box<dyn Error>> {
-		let mut writer = Self::get_file_writer_str("init_state.csv", &state.config)?;
+		let mut writer = Self::get_file_writer_str(&String::from("init_state.csv"), &state.config)?;
 
 		writer.serialize(OutEntry::new(
 			"project",
@@ -480,10 +482,11 @@ impl<'a> Observer {
 		}
 	}
 
-	fn check_age_output(self: &mut Self, day: u32, config: &SimConfig) -> Result<(), Box<dyn Error>> {
+	fn check_age_output(self: &mut Self, day: u32, config: &SimConfig) {
 		if let Some(next_age_out_day) = self.next_age_out_day {
 			if next_age_out_day == day + 1 {
-				self.age_aggregates.write_age_output(config, day)?;
+				self.age_aggregates.day = day + 1;
+				self.age_aggregate_outputs.push(*self.age_aggregates.clone());
 				// Silly code ahead
 				self.next_age_out_day = None;
 				for out_day in config.output.age_output_days.as_ref().unwrap().iter() {
@@ -494,16 +497,9 @@ impl<'a> Observer {
 				}
 			}
 		}
-		Ok(())
 	}
 
-	pub fn update(
-		self: &mut Self,
-		day: u32,
-		agents: &Vec<Rc<RefCell<Agent>>>,
-		policy: &Policy,
-		config: &SimConfig,
-	) -> Result<(), Box<dyn Error>> {
+	pub fn update(self: &mut Self, day: u32, agents: &Vec<Rc<RefCell<Agent>>>, policy: &Policy, config: &SimConfig) {
 		let current_data = get_current_agent_states(agents);
 		let mut day_data = self.events_today.clone().merge_with_cur_data(current_data);
 		day_data.increment_aggregates(self.daily_data.last().unwrap());
@@ -511,9 +507,40 @@ impl<'a> Observer {
 		day_data.day = day as i32;
 		self.daily_data.push(day_data);
 		self.events_today = DayData::new();
-		self.check_age_output(day, config)
+		self.check_age_output(day, config);
 	}
 
+	fn get_agg_line(day: u32, name: &str, start: [u32; MAX_AGE as usize], end: [u32; MAX_AGE as usize]) -> (u32, &str, Vec<u32>) {
+		(day, name, end.iter().enumerate().map(|(i, v)| v - start[i]).collect::<Vec<u32>>())
+	}
+
+	fn write_age_aggregate_output(self: &Self, config: &SimConfig) -> Result<(), Box<dyn Error>> {
+		let mut writer = Self::get_file_writer_str(&String::from("age_outputs.csv"), &config)?;
+		let line = ("start_day", "outcome", (0..MAX_AGE as usize).collect::<Vec<_>>());
+		writer.serialize(&line)?;
+
+		let mut start_day = 0;
+		let mut prev_agg: &AgeAggregates = &AgeAggregates::new();
+		println!("age_aggregate_outputs {:?}", self.age_aggregate_outputs.len());
+		for age_agg in self.age_aggregate_outputs.iter() {
+			writer.serialize(&Self::get_agg_line(start_day, "infected", prev_agg.infected, age_agg.infected))?;
+			writer.serialize(&Self::get_agg_line(
+				start_day,
+				"symptomatic",
+				prev_agg.symptomatic,
+				age_agg.symptomatic,
+			))?;
+			writer.serialize(&Self::get_agg_line(start_day, "recovered", prev_agg.recovered, age_agg.recovered))?;
+			writer.serialize(&Self::get_agg_line(start_day, "noticed", prev_agg.noticed, age_agg.noticed))?;
+			writer.serialize(&Self::get_agg_line(start_day, "tracked", prev_agg.tracked, age_agg.tracked))?;
+			writer.serialize(&Self::get_agg_line(start_day, "hosp", prev_agg.hosp, age_agg.hosp))?;
+			writer.serialize(&Self::get_agg_line(start_day, "icu", prev_agg.icu, age_agg.icu))?;
+			writer.serialize(&Self::get_agg_line(start_day, "dead", prev_agg.dead, age_agg.dead))?;
+			start_day = age_agg.day;
+			prev_agg = &age_agg;
+		}
+		Ok(())
+	}
 	pub fn write_output(self: &Self, config: &SimConfig) -> Result<(), Box<dyn Error>> {
 		if let Some(output_file) = &config.output.output_file {
 			let mut writer = Self::get_file_writer(&output_file, &config)?;
@@ -521,18 +548,21 @@ impl<'a> Observer {
 				writer.serialize(&line)?;
 			}
 		}
+		if self.age_aggregate_outputs.len() > 0 {
+			self.write_age_aggregate_output(config)?;
+		}
 		if MAKE_CONTACT_MATRIX {
-			let mut writer = Self::get_file_writer_str("contact_community.csv", &config)?;
+			let mut writer = Self::get_file_writer_str(&String::from("contact_community.csv"), &config)?;
 			for line in self.community_contact.as_ref().unwrap().iter() {
 				let line: Vec<f64> = line.iter().map(|x| x / config.sim_days as f64).collect();
 				writer.serialize(&line)?;
 			}
-			let mut writer = Self::get_file_writer_str("contact_house.csv", &config)?;
+			let mut writer = Self::get_file_writer_str(&String::from("contact_house.csv"), &config)?;
 			for line in self.house_contact.as_ref().unwrap().iter() {
 				let line: Vec<f64> = line.iter().map(|x| x / config.sim_days as f64).collect();
 				writer.serialize(&line)?;
 			}
-			let mut writer = Self::get_file_writer_str("contact_total.csv", &config)?;
+			let mut writer = Self::get_file_writer_str(&String::from("contact_total.csv"), &config)?;
 			for line in self.total_contact.as_ref().unwrap().iter() {
 				let line: Vec<f64> = line.iter().map(|x| x / config.sim_days as f64).collect();
 				writer.serialize(&line)?;

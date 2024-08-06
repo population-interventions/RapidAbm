@@ -223,7 +223,7 @@ impl Simulation {
 		if let Some(gif) = &mut self.out_gif {
 			gif.add_frame(/*&*world,*/ &self.agents);
 		}
-		self.observer.update(day, &self.agents, &self.policy, &self.config)?;
+		self.observer.update(day, &self.agents, &self.policy, &self.config);
 		let observer_status = self.observer.get_current_status();
 		print!(
 			"Stage, Track: {}, {}, HIRD: {}, {}, {}, {}\n",

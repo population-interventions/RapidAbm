@@ -352,21 +352,21 @@ impl Agent {
 		if self.dead {
 			return;
 		}
-		let new_location = if !self.is_isolating && dist::with_probability(self.move_chance, rng) {
-			let move_to_patch = {
-				if dist::with_probability(policy.work_chance(&self.work_type, &self.work_place_type, week_day), rng) {
-					Some(self.work_patch.clone())
-				} else if dist::with_probability(policy.super_spread_chance(week_day), rng) {
-					world.get_any_gather_location()
-				} else if dist::with_probability(policy.gather_chance(week_day), rng) {
-					world.get_nearby_gather_location(&self.home_patch, policy.gather_radius())
-				} else {
-					None
-				}
-			};
-			match move_to_patch {
-				Some(target_patch) => world.random_spot_on_patch(&target_patch),
-				None => world.move_in_random_direction(&Location::from(&self.home_patch), &policy.get_move_radius(&self)),
+		let new_location: Location = if self.is_isolating {
+			world.random_spot_on_patch(&self.home_patch)
+		} else if dist::with_probability(policy.work_chance(&self.work_type, &self.work_place_type, week_day), rng) {
+			world.random_spot_on_patch(&self.work_patch)
+		} else if dist::with_probability(self.move_chance, rng) {
+			if let Some(patch) = (if dist::with_probability(policy.super_spread_chance(week_day), rng) {
+				world.get_any_gather_location()
+			} else if dist::with_probability(policy.gather_chance(week_day), rng) {
+				world.get_nearby_gather_location(&self.home_patch, policy.gather_radius())
+			} else {
+				None
+			}) {
+				world.random_spot_on_patch(&patch)
+			} else {
+				world.move_in_random_direction(&Location::from(&self.home_patch), &policy.get_move_radius(&self))
 			}
 		} else {
 			world.random_spot_on_patch(&self.home_patch)
