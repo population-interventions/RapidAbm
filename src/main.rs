@@ -27,8 +27,8 @@ extern crate statrs;
 extern crate structmap;
 extern crate structmap_derive;
 
-pub const MAX_AGE: f64 = 105.0;
-pub const MAKE_CONTACT_MATRIX: bool = false;
+pub const MAX_AGE: f64 = 100.0;
+pub const MAKE_CONTACT_MATRIX: bool = true;
 
 fn main() {
 	let args: Vec<String> = env::args().collect();
