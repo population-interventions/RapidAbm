@@ -245,7 +245,7 @@ impl InfectionType {
 
 		let is_symptomatic = dist::with_probability(symptomatic_chance, rng);
 		if let Some(observer) = opt_obs {
-			observer.infection_event(is_symptomatic);
+			observer.infection_event(reciever.person_type.age, is_symptomatic);
 		}
 
 		// Infectivity is two triangles in day-infectivity space defined as follows
@@ -341,6 +341,7 @@ impl Infection {
 	pub fn progress_diease(
 		self: &mut Self,
 		host_home_id: u32,
+		host_age: u32,
 		world: &World,
 		observer: &mut Observer,
 		traces_remaining: &mut u32,
@@ -428,7 +429,7 @@ impl Infection {
 			}
 		}
 		if old_status != self.status {
-			observer.infection_status_change_event(&old_status, &self.status)
+			observer.infection_status_change_event(host_age, &old_status, &self.status)
 		}
 		false
 	}

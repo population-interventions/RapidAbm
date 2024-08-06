@@ -201,6 +201,7 @@ pub struct OutputConfig {
 	#[serde(default)]
 	pub(crate) output_verbose_init: bool,
 	pub(crate) output_file: Option<Box<PathBuf>>,
+	pub(crate) age_output_days: Option<Vec<u32>>,
 }
 
 impl Default for OutputConfig {
@@ -210,6 +211,7 @@ impl Default for OutputConfig {
 			output_init_vaccine: false,
 			output_verbose_init: false,
 			output_file: None,
+			age_output_days: None,
 		}
 	}
 }
@@ -457,6 +459,21 @@ pub fn read_model_spec(model_name: String, draw_index: Option<u64>) -> Result<(s
 		output: serde_json::from_value::<OutputConfig>(raw_config["output"].clone()).unwrap(),
 		out_path: Box::new(PathBuf::from(format!("output/{}/{}/", model_name, draw_index))),
 	};
+
+	if let Some(out_age_days) = &config.output.age_output_days {
+		let mut prev_day = 0;
+		for day in out_age_days.iter() {
+			if *day == prev_day {
+				if prev_day == 0 {
+					return error::error("output.age_output_days cannot contain day 0.");
+				}
+				return error::error_dyn(format!("output.age_output_days contains duplicate days {:?}.", day));
+			} else if *day < prev_day {
+				return error::error_dyn(format!("output.age_output_days has disordered days [{:?}, {:?}].", prev_day, day));
+			}
+			prev_day = *day;
+		}
+	}
 
 	//print!("{:?}\n", &config);
 	Ok((config, master_rng))

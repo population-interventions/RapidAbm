@@ -8,9 +8,9 @@ use agent::Agent;
 use infection::InfectStatus;
 use policy::Policy;
 use simulation::Simulation;
+use util;
 use vaccine::VaccineRollout;
 use world::World;
-use util;
 
 use crate::simulation::SimConfig;
 
@@ -44,6 +44,37 @@ pub struct DayData {
 	pub agg_hosp: u32,
 	pub agg_icu: u32,
 	pub agg_dead: u32,
+}
+
+#[derive(Clone)]
+pub struct AgeAggregates {
+	pub agg_infected: [u32; MAX_AGE as usize],
+	pub agg_symptomatic: [u32; MAX_AGE as usize],
+	pub agg_recovered: [u32; MAX_AGE as usize],
+	pub agg_noticed: [u32; MAX_AGE as usize],
+	pub agg_tracked: [u32; MAX_AGE as usize],
+	pub agg_hosp: [u32; MAX_AGE as usize],
+	pub agg_icu: [u32; MAX_AGE as usize],
+	pub agg_dead: [u32; MAX_AGE as usize],
+}
+
+impl AgeAggregates {
+	pub fn new() -> AgeAggregates {
+		AgeAggregates {
+			agg_infected: [0; MAX_AGE as usize],
+			agg_symptomatic: [0; MAX_AGE as usize],
+			agg_recovered: [0; MAX_AGE as usize],
+			agg_noticed: [0; MAX_AGE as usize],
+			agg_tracked: [0; MAX_AGE as usize],
+			agg_hosp: [0; MAX_AGE as usize],
+			agg_icu: [0; MAX_AGE as usize],
+			agg_dead: [0; MAX_AGE as usize],
+		}
+	}
+
+	pub fn write_age_output(self: &Self, config: &SimConfig, day: u32) -> Result<(), Box<dyn Error>> {
+		Ok(())
+	}
 }
 
 #[derive(Default, Clone)]
@@ -130,6 +161,8 @@ impl OutEntry {
 pub struct Observer {
 	daily_data: Vec<DayData>,
 	events_today: DayData,
+	age_aggregates: Box<AgeAggregates>,
+	next_age_out_day: Option<u32>,
 	community_contact: Option<Box<[[f64; MAX_AGE as usize]; MAX_AGE as usize]>>,
 	house_contact: Option<Box<[[f64; MAX_AGE as usize]; MAX_AGE as usize]>>,
 	total_contact: Option<Box<[[f64; MAX_AGE as usize]; MAX_AGE as usize]>>,
@@ -172,15 +205,22 @@ pub fn get_current_agent_states(agents: &Vec<Rc<RefCell<Agent>>>) -> CurData {
 }
 
 impl<'a> Observer {
-	pub fn new(agents: &Vec<Rc<RefCell<Agent>>>, policy: &Policy) -> Observer {
+	pub fn new(config: &SimConfig, agents: &Vec<Rc<RefCell<Agent>>>, policy: &Policy) -> Observer {
 		let mut daily_data = Vec::new();
 		let mut init_data = DayData::from(get_current_agent_states(agents));
 		init_data.stage = policy.current_stage_index;
 		init_data.day = -1;
 		daily_data.push(init_data);
+		let next_age_out_day: Option<u32> = if let Some(out_age_days) = &config.output.age_output_days {
+			out_age_days.get(0).copied()
+		} else {
+			None
+		};
 		Observer {
 			daily_data: daily_data,
 			events_today: DayData::new(),
+			age_aggregates: Box::new(AgeAggregates::new()),
+			next_age_out_day: next_age_out_day,
 			house_contact: if MAKE_CONTACT_MATRIX {
 				Some(Box::new([[0.0; MAX_AGE as usize]; MAX_AGE as usize]))
 			} else {
@@ -203,56 +243,73 @@ impl<'a> Observer {
 		Observer {
 			daily_data: Vec::new(),
 			events_today: DayData::new(),
+			age_aggregates: Box::new(AgeAggregates::new()),
+			next_age_out_day: None,
 			house_contact: None,
 			community_contact: None,
 			total_contact: None,
 		}
 	}
 
-	pub fn infection_event(self: &mut Self, is_symptomatic: bool) {
+	pub fn infection_event(self: &mut Self, age: u32, is_symptomatic: bool) {
 		self.events_today.new_infected += 1;
+		self.age_aggregates.agg_infected[age as usize] += 1;
 		if is_symptomatic {
 			self.events_today.new_symptomatic += 1;
+			self.age_aggregates.agg_symptomatic[age as usize] += 1;
 		}
 	}
 
-	pub fn infection_end_event(self: &mut Self, died: bool) {
+	pub fn infection_end_event(self: &mut Self, age: u32, died: bool) {
 		if died {
 			self.events_today.new_dead += 1;
+			self.age_aggregates.agg_dead[age as usize] += 1;
 		} else {
 			self.events_today.new_recovered += 1;
 		}
 	}
 
-	pub fn infection_status_change_event(self: &mut Self, old_status: &InfectStatus, new_status: &InfectStatus) {
+	pub fn infection_status_change_event(self: &mut Self, age: u32, old_status: &InfectStatus, new_status: &InfectStatus) {
 		// There must be a nicer way to do this...
 		match new_status {
-			InfectStatus::Noticed => self.events_today.new_noticed += 1,
+			InfectStatus::Noticed => {
+				self.events_today.new_noticed += 1;
+				self.age_aggregates.agg_noticed[age as usize] += 1;
+			}
 			InfectStatus::Tracked => {
 				self.events_today.new_tracked += 1;
+				self.age_aggregates.agg_tracked[age as usize] += 1;
 				if old_status < &InfectStatus::Noticed {
 					self.events_today.new_noticed += 1;
+					self.age_aggregates.agg_noticed[age as usize] += 1;
 				}
 			}
 			InfectStatus::Hospitalised => {
 				self.events_today.new_hosp += 1;
+				self.age_aggregates.agg_hosp[age as usize] += 1;
 				if old_status < &InfectStatus::Noticed {
 					self.events_today.new_noticed += 1;
+					self.age_aggregates.agg_noticed[age as usize] += 1;
 				}
 				if old_status < &InfectStatus::Tracked {
 					self.events_today.new_tracked += 1;
+					self.age_aggregates.agg_tracked[age as usize] += 1;
 				}
 			}
 			InfectStatus::Icu => {
 				self.events_today.new_icu += 1;
+				self.age_aggregates.agg_icu[age as usize] += 1;
 				if old_status < &InfectStatus::Noticed {
 					self.events_today.new_noticed += 1;
+					self.age_aggregates.agg_noticed[age as usize] += 1;
 				}
 				if old_status < &InfectStatus::Tracked {
 					self.events_today.new_tracked += 1;
+					self.age_aggregates.agg_tracked[age as usize] += 1;
 				}
 				if old_status < &InfectStatus::Hospitalised {
 					self.events_today.new_hosp += 1;
+					self.age_aggregates.agg_hosp[age as usize] += 1;
 				}
 			}
 			InfectStatus::Unknown => panic!(), // Status cannot be updated to unknown.
@@ -423,13 +480,38 @@ impl<'a> Observer {
 		}
 	}
 
-	pub fn update(self: &mut Self, day: u32, agents: &Vec<Rc<RefCell<Agent>>>, policy: &Policy) {
-		let mut day_data = self.events_today.clone().merge_with_cur_data(get_current_agent_states(agents));
+	fn check_age_output(self: &mut Self, day: u32, config: &SimConfig) -> Result<(), Box<dyn Error>> {
+		if let Some(next_age_out_day) = self.next_age_out_day {
+			if next_age_out_day == day + 1 {
+				self.age_aggregates.write_age_output(config, day)?;
+				// Silly code ahead
+				self.next_age_out_day = None;
+				for out_day in config.output.age_output_days.as_ref().unwrap().iter() {
+					if *out_day > next_age_out_day {
+						self.next_age_out_day = Some(*out_day);
+						break;
+					}
+				}
+			}
+		}
+		Ok(())
+	}
+
+	pub fn update(
+		self: &mut Self,
+		day: u32,
+		agents: &Vec<Rc<RefCell<Agent>>>,
+		policy: &Policy,
+		config: &SimConfig,
+	) -> Result<(), Box<dyn Error>> {
+		let current_data = get_current_agent_states(agents);
+		let mut day_data = self.events_today.clone().merge_with_cur_data(current_data);
 		day_data.increment_aggregates(self.daily_data.last().unwrap());
 		day_data.stage = policy.current_stage_index;
 		day_data.day = day as i32;
 		self.daily_data.push(day_data);
 		self.events_today = DayData::new();
+		self.check_age_output(day, config)
 	}
 
 	pub fn write_output(self: &Self, config: &SimConfig) -> Result<(), Box<dyn Error>> {

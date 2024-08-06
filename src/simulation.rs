@@ -155,7 +155,7 @@ impl Simulation {
 
 		let state = Simulation {
 			world: world,
-			observer: Observer::new(&agents, &policy),
+			observer: Observer::new(&config, &agents, &policy),
 			agents: agents,
 			config: config,
 			infection_selector: infection_selector,
@@ -223,7 +223,7 @@ impl Simulation {
 		if let Some(gif) = &mut self.out_gif {
 			gif.add_frame(/*&*world,*/ &self.agents);
 		}
-		self.observer.update(day, &self.agents, &self.policy);
+		self.observer.update(day, &self.agents, &self.policy, &self.config)?;
 		let observer_status = self.observer.get_current_status();
 		print!(
 			"Stage, Track: {}, {}, HIRD: {}, {}, {}, {}\n",
