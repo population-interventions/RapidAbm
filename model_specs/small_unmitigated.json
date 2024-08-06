@@ -1,12 +1,8 @@
 {
 	"draw_index" : 32,
-	"fixed_draws" : false,
+	"fixed_draws" : true,
 	"sim_days" : 300,
 	"parameter_file" : "data/calibrate/sim_parameters.csv",
-	"calibration" : {
-		"only_initial_cases_infect" : true,
-		"end_after_initial_cases" : true
-	},
 	"world_params" : {
 		"world_width" : 491,
 		"world_height" : 491,
@@ -61,6 +57,7 @@
 	},
 	"output" : {
 		"output_file" : "daily_output.csv",
+		"age_output_days" : [30, 60, 120, 200, 300],
 		"output_gif" : false
 	}
 }
