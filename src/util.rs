@@ -17,6 +17,9 @@ pub fn odds_to_pr(value: f64) -> f64 {
 }
 
 pub fn generate_outcome_age_cache(base: f64, at_10: f64, at_90: f64) -> [f64; MAX_AGE as usize] {
+	if at_10 == 0.0 || at_90 == 0.0 {
+		return [0.0; MAX_AGE as usize];
+	}
 	let at_10_ln_odds = pr_to_ln_odds(base * at_10);
 	let at_90_ln_odds = pr_to_ln_odds(base * at_90);
 	let gradient = (at_90_ln_odds - at_10_ln_odds) / 80.0;
