@@ -97,10 +97,19 @@ impl From<CurData> for DayData {
 			cur_initial_infected: cur.initial_infected,
 			cur_symptomatic: cur.symptomatic,
 			cur_recovered: cur.recovered,
-			cur_dead: cur.dead,
+			cur_noticed: cur.noticed,
 			cur_tracked: cur.tracked,
 			cur_hosp: cur.hosp,
 			cur_icu: cur.icu,
+			cur_dead: cur.dead,
+			agg_infected: cur.infected,
+			agg_symptomatic: cur.symptomatic,
+			agg_recovered: cur.recovered,
+			agg_noticed: cur.noticed,
+			agg_tracked: cur.tracked,
+			agg_hosp: cur.hosp,
+			agg_icu: cur.icu,
+			agg_dead: cur.dead,
 			..DayData::default()
 		}
 	}
@@ -167,6 +176,52 @@ pub struct Observer {
 	total_contact: Option<Box<[[f64; MAX_AGE as usize]; MAX_AGE as usize]>>,
 }
 
+pub fn get_current_agent_states_with_age(agents: &Vec<Rc<RefCell<Agent>>>) -> (CurData, AgeAggregates) {
+	let mut data = CurData::default();
+	let mut age_data = AgeAggregates::new();
+
+	for agent in agents.iter() {
+		let agent_borrow = agent.borrow();
+		let age = agent_borrow.person_type.age as usize;
+		if agent_borrow.dead {
+			data.dead += 1;
+			age_data.dead[age] += 1;
+		} else if let Some(infection) = &agent_borrow.infection {
+			data.infected += 1;
+			age_data.infected[age] += 1;
+			if infection.start_day <= 0 {
+				data.initial_infected += 1;
+			}
+			if infection.is_symptomatic {
+				data.symptomatic += 1;
+				age_data.symptomatic[age] += 1;
+			}
+			if infection.status >= InfectStatus::Noticed {
+				data.noticed += 1;
+				age_data.noticed[age] += 1;
+			}
+			if infection.status >= InfectStatus::Tracked {
+				data.tracked += 1;
+				age_data.tracked[age] += 1;
+			}
+			if infection.status >= InfectStatus::Hospitalised {
+				data.hosp += 1;
+				age_data.hosp[age] += 1;
+			}
+			if infection.status >= InfectStatus::Icu {
+				data.icu += 1;
+				age_data.icu[age] += 1;
+			}
+		} else if let Some(_) = agent_borrow.previous_infection {
+			data.recovered += 1;
+			age_data.recovered[age] += 1;
+		} else {
+			data.healthy += 1;
+		}
+	}
+	(data, age_data)
+}
+
 pub fn get_current_agent_states(agents: &Vec<Rc<RefCell<Agent>>>) -> CurData {
 	let mut data = CurData::default();
 
@@ -206,7 +261,8 @@ pub fn get_current_agent_states(agents: &Vec<Rc<RefCell<Agent>>>) -> CurData {
 impl<'a> Observer {
 	pub fn new(config: &SimConfig, agents: &Vec<Rc<RefCell<Agent>>>, policy: &Policy) -> Observer {
 		let mut daily_data = Vec::new();
-		let mut init_data = DayData::from(get_current_agent_states(agents));
+		let (current_states, age_states) = get_current_agent_states_with_age(agents);
+		let mut init_data = DayData::from(current_states);
 		init_data.stage = policy.current_stage_index;
 		init_data.day = -1;
 		daily_data.push(init_data);
@@ -218,7 +274,7 @@ impl<'a> Observer {
 		Observer {
 			daily_data: daily_data,
 			events_today: DayData::new(),
-			age_aggregates: Box::new(AgeAggregates::new()),
+			age_aggregates: Box::new(age_states),
 			age_aggregate_outputs: Vec::new(),
 			next_age_out_day: next_age_out_day,
 			house_contact: if MAKE_CONTACT_MATRIX {
@@ -521,7 +577,6 @@ impl<'a> Observer {
 
 		let mut start_day = 0;
 		let mut prev_agg: &AgeAggregates = &AgeAggregates::new();
-		println!("age_aggregate_outputs {:?}", self.age_aggregate_outputs.len());
 		for age_agg in self.age_aggregate_outputs.iter() {
 			writer.serialize(&Self::get_agg_line(start_day, "infected", prev_agg.infected, age_agg.infected))?;
 			writer.serialize(&Self::get_agg_line(

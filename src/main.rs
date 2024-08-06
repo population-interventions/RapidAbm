@@ -56,7 +56,10 @@ fn main() {
 	match state {
 		Err(err) => eprint!("{:?}", err),
 		Ok(state) => {
-			let _ = state.run_simulation();
+			let result = state.run_simulation();
+			if let Err(err) = result {
+				eprint!("{:?}", err);
+			}
 			()
 		}
 	}

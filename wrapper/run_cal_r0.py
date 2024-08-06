@@ -15,7 +15,7 @@ def GetR0(outPath):
 	df = pd.read_csv('{}daily_output.csv'.format(outPath), index_col=[0])
 	initCases = df['cur_infected'].iloc[0]
 	causedCauses = df['agg_infected'].iloc[-1]
-	return causedCauses / initCases
+	return (causedCauses - initCases) / initCases
 
 
 def GetOutputPath(modelName, seedIndex):
