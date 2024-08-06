@@ -51,12 +51,12 @@ pub enum DistType {
 		upper: f64,
 	},
 	LogUniform {
-		lower: f64,
-		upper: f64,
+		log_lower: f64,
+		log_upper: f64,
 	},
 	LogOddsUniform {
-		lower: f64,
-		upper: f64,
+		logodd_lower: f64,
+		logodd_upper: f64,
 	},
 	Fixed {
 		value: f64,
@@ -80,12 +80,12 @@ impl DistType {
 				upper: upper,
 			},
 			InputDistType::LogUniform => DistType::LogUniform {
-				lower: lower,
-				upper: upper,
+				log_lower: f64::ln(lower),
+				log_upper: f64::ln(upper),
 			},
 			InputDistType::LogOddsUniform => DistType::LogOddsUniform {
-				lower: lower,
-				upper: upper,
+				logodd_lower: util::pr_to_ln_odds(lower),
+				logodd_upper: util::pr_to_ln_odds(upper),
 			},
 			InputDistType::Fixed => DistType::Fixed { value: mean },
 		})
@@ -169,9 +169,9 @@ impl DistType {
 					log_upper,
 				} => Ok(DistType::get_normal_percentile(*log_mean, *log_std, *log_lower, Some(*log_upper), *percentile)?.exp()),
 				DistType::Uniform { lower, upper } => Ok((lower * (1.0 - percentile) + upper) * percentile),
-				DistType::LogUniform { lower, upper } => Ok(f64::exp(f64::ln(*lower) * (1.0 - percentile) + f64::ln(*upper) * percentile)),
-				DistType::LogOddsUniform { lower, upper } => Ok(util::ln_odds_to_pr(
-					util::pr_to_ln_odds(*lower) * (1.0 - percentile) + util::pr_to_ln_odds(*upper) * percentile,
+				DistType::LogUniform { log_lower, log_upper } => Ok(f64::exp(*log_lower * (1.0 - percentile) + *log_upper * percentile)),
+				DistType::LogOddsUniform { logodd_lower, logodd_upper } => Ok(util::ln_odds_to_pr(
+					*logodd_lower * (1.0 - percentile) + *logodd_upper * percentile,
 				)),
 				DistType::Fixed { value } => Ok(*value),
 			};
@@ -203,8 +203,8 @@ impl DistType {
 				log_upper,
 			} => draw_normal_from_dist(log_dist, log_lower.unwrap_or(-1000000000.0), *log_upper, rng).exp(),
 			DistType::Uniform { lower, upper } => draw_uniform(*lower, *upper, rng),
-			DistType::LogUniform { lower, upper } => draw_log_uniform(*lower, *upper, rng),
-			DistType::LogOddsUniform { lower, upper } => util::odds_to_pr(draw_log_uniform(*lower, *upper, rng)),
+			DistType::LogUniform { log_lower, log_upper } => f64::exp(draw_uniform(*log_lower, *log_upper, rng)),
+			DistType::LogOddsUniform { logodd_lower, logodd_upper } => util::ln_odds_to_pr(draw_uniform(*logodd_lower, *logodd_upper, rng)),
 			DistType::Fixed { value } => *value,
 		}
 	}
