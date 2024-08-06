@@ -232,6 +232,7 @@ The agent parameters are set in the \path{agent_params} table in the model speci
 	\path{population_file} & $\textbf{path[csv]}$ & A file that specifies per-age agent parameters. \\ \hline
 	\path{workplace_matrix_file} & $\textbf{path[csv]}$ & A file that specifies where different types of workers work. \\ \hline
 	\path{work_radius} & $\textbf{number}$ & The distance agents search to set their workplace. This happens once at the start of the model. if no workplace is found within this radius, then they will claim a random location in this circle as their workplace. \\ \hline
+	\path{work_schedule_file} & $\textbf{path[csv]}$ & A file containing the proportion of workers at each workplace type that works on each day of the week. \\ \hline
 \end{xltabular}
 
 The rows of \path{population_file} set age-specific parameters from ages 0 to 104 inclusive. The columns are as follows.
@@ -255,6 +256,18 @@ The workplace matrix determines the proportion of each type of worker that works
 	\path{Essential} & $0.8$ & $0.05$ & $0.1$ & $0.05$ \\ \hline
 	\path{Student} & $0$ & $1$ & $0$ & $0$ \\ \hline
 	\path{Worker} & $0.1$ & $0.05$ & $0.8$ & $0.05$ \\ \hline
+\end{xltabular}
+
+The work schedule file is an extra multiplier on the proportion of time worked by workers at each workplace. Note that the multiplier is by workplace, not work type, which means different worker type at the same workplace are treated the same way. The file also contains odds ratios that are applied to the probability of any agent moving to a gather location, or spreading, on any given day. The file has the following form. 
+\begin{xltabular}{\linewidth}{| l | l | l | l | l | l | l |} \hline
+	\path{day_index} & \path{school} & \path{essential} & \path{work} & \path{gather} & \path{gather_odds} & \path{spread_odds} \\ \hline
+	0 & 0.99 & 0.75 & 0.95 & 0.8 & 0.2 & 0.15 \\ \hline
+	1 & 0.99 & 0.75 & 0.95 & 0.8 & 0.2 & 0.15 \\ \hline
+	2 & 0.99 & 0.75 & 0.95 & 0.8 & 0.2 & 0.15 \\ \hline
+	3 & 0.99 & 0.75 & 0.95 & 0.8 & 0.2 & 0.15 \\ \hline
+	4 & 0.99 & 0.75 & 0.95 & 0.8 & 0.35 & 0.25 \\ \hline
+	5 & 0.05 & 0.5 & 0.1 & 0.8 & 3 & 3 \\ \hline
+	6 & 0.05 & 0.5 & 0.1 & 0.8 & 3 & 3 \\ \hline
 \end{xltabular}
 
 \subsection{Disease}\label{conf:disease_params}
