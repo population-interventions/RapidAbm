@@ -217,7 +217,7 @@ impl Simulation {
 		}
 
 		if MAKE_CONTACT_MATRIX {
-			self.observer.update_contact_matrix(&self.agents, &world);
+			self.observer.update_contact_matrix(&self.agents, &world, &self.config);
 		}
 
 		if let Some(gif) = &mut self.out_gif {

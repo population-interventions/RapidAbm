@@ -483,7 +483,7 @@ impl<'a> Observer {
 		Ok(())
 	}
 
-	pub fn update_contact_matrix(self: &mut Self, agents: &Vec<Rc<RefCell<Agent>>>, world: &World) {
+	pub fn update_contact_matrix(self: &mut Self, agents: &Vec<Rc<RefCell<Agent>>>, world: &World, config: &SimConfig) {
 		let mut total_pop = [0; MAX_AGE as usize];
 		let mut community_contact = [[0.0; MAX_AGE as usize]; MAX_AGE as usize];
 		if let Some(agent_cache) = &world.agent_cache {
@@ -509,11 +509,16 @@ impl<'a> Observer {
 		let mut house_contact = [[0.0; MAX_AGE as usize]; MAX_AGE as usize];
 		if let Some(agent_house_cache) = &world.agent_house_cache {
 			for (_house_id, agent_id_list) in agent_house_cache.iter() {
-				let mut present = [0; MAX_AGE as usize];
+				let mut present = [0.0; MAX_AGE as usize];
+				let contact_mult = if agent_id_list.len() > config.global.max_house_spread as usize {
+					config.global.max_house_spread / agent_id_list.len() as f64
+				} else {
+					1.0
+				};
 				for agent_id in agent_id_list.iter() {
 					if let Some(agent) = world.agents_ordered.get(*agent_id as usize) {
 						let agent = agent.borrow();
-						present[agent.person_type.age as usize] += 1;
+						present[agent.person_type.age as usize] += contact_mult;
 					}
 				}
 				for i in 0..MAX_AGE as usize {
