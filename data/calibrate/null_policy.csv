@@ -1,2 +1,2 @@
 stage,min_days,up_hosp,down_hosp,up_track,down_track,trace_mult,notice_isolate,track_isolate,isolate_effect_mult,iso_chance,mask_10,mask_90,gmask_10,gmask_90,move_radius,avoid_prop,avoid_time,gather_freq,gather_radius,spread_freq,worker_prop,essential_prop,student_prop
-0,14,,,,,0,0.25,0,1,0.93,0,0,0.2,0.2,14,0,0,0.1428,8.8,0.1,1,1,1
+0,14,,,,,0,0.1,0.1,0.6,0.5,0,0,0.2,0.2,14,0,0,0.1428,8.8,0.1,1,1,1
