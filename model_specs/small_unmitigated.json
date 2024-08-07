@@ -1,7 +1,7 @@
 {
 	"draw_index" : 32,
 	"fixed_draws" : true,
-	"sim_days" : 300,
+	"sim_days" : 600,
 	"parameter_file" : "data/calibrate/sim_parameters.csv",
 	"world_params" : {
 		"world_width" : 491,
