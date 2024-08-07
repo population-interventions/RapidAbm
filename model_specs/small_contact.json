@@ -1,14 +1,14 @@
 {
 	"draw_index" : 0,
 	"fixed_draws" : false,
-	"sim_days" : 50,
+	"sim_days" : 75,
 	"parameter_file" : "data/test/contact_parameters.csv",
 	"world_params" : {
 		"world_width" : 491,
 		"world_height" : 491,
-		"gather_location_count" : 5000,
-		"work_location_count" : 25000,
-		"essential_location_count" : 6000,
+		"gather_location_count" : 4000,
+		"work_location_count" : 20000,
+		"essential_location_count" : 5000,
 		"school_location_count" : 4000
 	},
 	"init_params" : {

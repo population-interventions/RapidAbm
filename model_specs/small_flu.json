@@ -6,10 +6,10 @@
 	"world_params" : {
 		"world_width" : 491,
 		"world_height" : 491,
-		"gather_location_count" : 2500,
-		"work_location_count" : 18000,
-		"essential_location_count" : 3000,
-		"school_location_count" : 2000
+		"gather_location_count" : 4000,
+		"work_location_count" : 20000,
+		"essential_location_count" : 5000,
+		"school_location_count" : 4000
 	},
 	"init_params" : {
 		"infections" : 50,
