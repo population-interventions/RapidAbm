@@ -526,7 +526,7 @@ impl<'a> Observer {
 					for j in 0..MAX_AGE as usize {
 						house_contact[i][j] += (present[i] * present[j]) as f64;
 						if i == j {
-							house_contact[i][j] -= present[i] as f64;
+							house_contact[i][j] -= contact_mult * present[i] as f64;
 						}
 					}
 				}
