@@ -26,7 +26,7 @@
 	},
 	"disease_params" : {
 		"default_disease_id" : 0,
-		"infectivity_mult" : 3.6714491083056187,
+		"infectivity_mult" : 0.35,
 		"hosp_admit_time_prop": 0.8,
 		"hosp_duration": 10,
 		"disease_variants" : [
@@ -57,7 +57,6 @@
 	},
 	"output" : {
 		"output_file" : "daily_output.csv",
-		"age_output_days" : [30, 60, 120, 200, 300],
 		"output_verbose_init" : true,
 		"output_gif" : false
 	}

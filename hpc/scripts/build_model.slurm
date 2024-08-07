@@ -6,7 +6,9 @@
 #SBATCH --job-name="Build"
 #SBATCH --array=0
 
+date '+%A %W %Y %X'
 module load GCCcore/11.3.0
 module load Rust/1.78.0
 cd /data/gpfs/projects/punim1497/abm/rapidAbm
 cargo build --release
+date '+%A %W %Y %X'

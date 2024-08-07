@@ -394,13 +394,12 @@ impl Family {
 			(0.27266, Self::generate_alone_single),
 			(0.27266, Self::generate_couple),
 			(0.03966, Self::generate_group),
-			(0.00160, Self::generate_aged_care_five_times_smaller)
-			//(0.31645, Self::generate_two_parent_family),
-			//(0.09750, Self::generate_single_parent_family),
-			//(0.27301, Self::generate_alone_single),
-			//(0.27301, Self::generate_couple),
-			//(0.03971, Self::generate_group),
-			//(0.00032, Self::generate_aged_care)
+			(0.00160, Self::generate_aged_care_five_times_smaller) //(0.31645, Self::generate_two_parent_family),
+			                                                       //(0.09750, Self::generate_single_parent_family),
+			                                                       //(0.27301, Self::generate_alone_single),
+			                                                       //(0.27301, Self::generate_couple),
+			                                                       //(0.03971, Self::generate_group),
+			                                                       //(0.00032, Self::generate_aged_care)
 		))
 	}
 

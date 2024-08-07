@@ -299,7 +299,15 @@ impl Agent {
 		// in a nice way, rather than this hack.
 		let end_infection = if let Some(infection) = &mut self.infection {
 			had_infection = true;
-			infection.progress_diease(self.home_id, self.person_type.age, world, observer, traces_remaining, rng)
+			infection.progress_diease(
+				self.home_id,
+				self.person_type.age,
+				self.previous_infection.is_none(),
+				world,
+				observer,
+				traces_remaining,
+				rng,
+			)
 		} else {
 			false
 		};
@@ -310,7 +318,7 @@ impl Agent {
 					self.dead = true;
 				}
 			}
-			observer.infection_end_event(self.person_type.age, self.dead);
+			observer.infection_end_event(self.person_type.age, self.dead, self.previous_infection.is_none());
 			self.previous_infection = None;
 			std::mem::swap(&mut self.infection, &mut self.previous_infection);
 		}

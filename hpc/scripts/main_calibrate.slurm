@@ -6,6 +6,7 @@
 #SBATCH --job-name="Calib"
 #SBATCH --array=0
 
+date '+%A %W %Y %X'
 #module load GCCcore/11.3.0
 #module load Rust/1.78.0
 module load Anaconda3/2022.10
@@ -15,3 +16,5 @@ conda activate /data/gpfs/projects/punim1497/env/defaultEnv
 cd /data/gpfs/projects/punim1497/abm/rapidAbm/wrapper
 
 python run_cal_r0.py
+
+date '+%A %W %Y %X'

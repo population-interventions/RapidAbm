@@ -36,6 +36,10 @@ pub struct DayData {
 	pub new_hosp: u32,
 	pub new_icu: u32,
 	pub new_dead: u32,
+	pub new_first_infected: u32,
+	pub new_first_hosp: u32,
+	pub new_first_dead: u32,
+	pub new_first_recovered: u32,
 	pub agg_infected: u32,
 	pub agg_symptomatic: u32,
 	pub agg_recovered: u32,
@@ -44,6 +48,10 @@ pub struct DayData {
 	pub agg_hosp: u32,
 	pub agg_icu: u32,
 	pub agg_dead: u32,
+	pub agg_first_infected: u32,
+	pub agg_first_hosp: u32,
+	pub agg_first_dead: u32,
+	pub agg_first_recovered: u32,
 }
 
 #[derive(Clone)]
@@ -57,6 +65,10 @@ pub struct AgeAggregates {
 	pub hosp: [u32; MAX_AGE as usize],
 	pub icu: [u32; MAX_AGE as usize],
 	pub dead: [u32; MAX_AGE as usize],
+	pub first_infected: [u32; MAX_AGE as usize],
+	pub first_hosp: [u32; MAX_AGE as usize],
+	pub first_dead: [u32; MAX_AGE as usize],
+	pub first_recovered: [u32; MAX_AGE as usize],
 }
 
 impl AgeAggregates {
@@ -71,6 +83,10 @@ impl AgeAggregates {
 			hosp: [0; MAX_AGE as usize],
 			icu: [0; MAX_AGE as usize],
 			dead: [0; MAX_AGE as usize],
+			first_infected: [0; MAX_AGE as usize],
+			first_hosp: [0; MAX_AGE as usize],
+			first_dead: [0; MAX_AGE as usize],
+			first_recovered: [0; MAX_AGE as usize],
 		}
 	}
 }
@@ -110,6 +126,12 @@ impl From<CurData> for DayData {
 			agg_hosp: cur.hosp,
 			agg_icu: cur.icu,
 			agg_dead: cur.dead,
+			// Assume that day data is only being converted at the start of
+			// the model run, and that intiial infections are the first ones.
+			agg_first_infected: cur.infected,
+			agg_first_hosp: cur.hosp,
+			agg_first_dead: cur.dead,
+			agg_first_recovered: cur.recovered,
 			..DayData::default()
 		}
 	}
@@ -138,11 +160,15 @@ impl DayData {
 		self.agg_infected = previous.agg_infected + self.new_infected;
 		self.agg_symptomatic = previous.agg_symptomatic + self.new_symptomatic;
 		self.agg_recovered = previous.agg_recovered + self.new_recovered;
-		self.agg_dead = previous.agg_dead + self.new_dead;
 		self.agg_noticed = previous.agg_noticed + self.new_noticed;
 		self.agg_tracked = previous.agg_tracked + self.new_tracked;
 		self.agg_hosp = previous.agg_hosp + self.new_hosp;
 		self.agg_icu = previous.agg_icu + self.new_icu;
+		self.agg_dead = previous.agg_dead + self.new_dead;
+		self.agg_first_infected = previous.agg_first_infected + self.new_first_infected;
+		self.agg_first_hosp = previous.agg_first_hosp + self.new_first_hosp;
+		self.agg_first_dead = previous.agg_first_dead + self.new_first_dead;
+		self.agg_first_recovered = previous.agg_first_recovered + self.new_first_recovered;
 	}
 }
 
@@ -308,26 +334,38 @@ impl<'a> Observer {
 		}
 	}
 
-	pub fn infection_event(self: &mut Self, age: u32, is_symptomatic: bool) {
+	pub fn infection_event(self: &mut Self, age: u32, is_symptomatic: bool, is_first: bool) {
 		self.events_today.new_infected += 1;
 		self.age_aggregates.infected[age as usize] += 1;
 		if is_symptomatic {
 			self.events_today.new_symptomatic += 1;
 			self.age_aggregates.symptomatic[age as usize] += 1;
 		}
-	}
-
-	pub fn infection_end_event(self: &mut Self, age: u32, died: bool) {
-		if died {
-			self.events_today.new_dead += 1;
-			self.age_aggregates.dead[age as usize] += 1;
-		} else {
-			self.events_today.new_recovered += 1;
-			self.age_aggregates.recovered[age as usize] += 1;
+		if is_first {
+			self.events_today.new_first_infected += 1;
+			self.age_aggregates.first_infected[age as usize] += 1;
 		}
 	}
 
-	pub fn infection_status_change_event(self: &mut Self, age: u32, old_status: &InfectStatus, new_status: &InfectStatus) {
+	pub fn infection_end_event(self: &mut Self, age: u32, died: bool, is_first: bool) {
+		if died {
+			self.events_today.new_dead += 1;
+			self.age_aggregates.dead[age as usize] += 1;
+			if is_first {
+				self.events_today.new_first_dead += 1;
+				self.age_aggregates.first_dead[age as usize] += 1;
+			}
+		} else {
+			self.events_today.new_recovered += 1;
+			self.age_aggregates.recovered[age as usize] += 1;
+			if is_first {
+				self.events_today.new_first_recovered += 1;
+				self.age_aggregates.first_recovered[age as usize] += 1;
+			}
+		}
+	}
+
+	pub fn infection_status_change_event(self: &mut Self, age: u32, old_status: &InfectStatus, new_status: &InfectStatus, is_first: bool) {
 		// There must be a nicer way to do this...
 		match new_status {
 			InfectStatus::Noticed => {
@@ -345,6 +383,10 @@ impl<'a> Observer {
 			InfectStatus::Hospitalised => {
 				self.events_today.new_hosp += 1;
 				self.age_aggregates.hosp[age as usize] += 1;
+				if is_first {
+					self.events_today.new_first_hosp += 1;
+					self.age_aggregates.first_hosp[age as usize] += 1;
+				}
 				if old_status < &InfectStatus::Noticed {
 					self.events_today.new_noticed += 1;
 					self.age_aggregates.noticed[age as usize] += 1;
@@ -368,6 +410,10 @@ impl<'a> Observer {
 				if old_status < &InfectStatus::Hospitalised {
 					self.events_today.new_hosp += 1;
 					self.age_aggregates.hosp[age as usize] += 1;
+					if is_first {
+						self.events_today.new_first_hosp += 1;
+						self.age_aggregates.first_hosp[age as usize] += 1;
+					}
 				}
 			}
 			InfectStatus::Unknown => panic!(), // Status cannot be updated to unknown.
@@ -576,6 +622,7 @@ impl<'a> Observer {
 		(day, name, end.iter().enumerate().map(|(i, v)| v - start[i]).collect::<Vec<u32>>())
 	}
 
+	#[rustfmt::skip]
 	fn write_age_aggregate_output(self: &Self, config: &SimConfig) -> Result<(), Box<dyn Error>> {
 		let mut writer = Self::get_file_writer_str(&String::from("age_outputs.csv"), &config)?;
 		let line = ("start_day", "outcome", (0..MAX_AGE as usize).collect::<Vec<_>>());
@@ -585,29 +632,31 @@ impl<'a> Observer {
 		let mut prev_agg: &AgeAggregates = &AgeAggregates::new();
 		for age_agg in self.age_aggregate_outputs.iter() {
 			writer.serialize(&Self::get_agg_line(start_day, "infected", prev_agg.infected, age_agg.infected))?;
-			writer.serialize(&Self::get_agg_line(
-				start_day,
-				"symptomatic",
-				prev_agg.symptomatic,
-				age_agg.symptomatic,
-			))?;
+			writer.serialize(&Self::get_agg_line(start_day, "symptomatic", prev_agg.symptomatic, age_agg.symptomatic))?;
 			writer.serialize(&Self::get_agg_line(start_day, "recovered", prev_agg.recovered, age_agg.recovered))?;
 			writer.serialize(&Self::get_agg_line(start_day, "noticed", prev_agg.noticed, age_agg.noticed))?;
 			writer.serialize(&Self::get_agg_line(start_day, "tracked", prev_agg.tracked, age_agg.tracked))?;
 			writer.serialize(&Self::get_agg_line(start_day, "hosp", prev_agg.hosp, age_agg.hosp))?;
 			writer.serialize(&Self::get_agg_line(start_day, "icu", prev_agg.icu, age_agg.icu))?;
 			writer.serialize(&Self::get_agg_line(start_day, "dead", prev_agg.dead, age_agg.dead))?;
+			writer.serialize(&Self::get_agg_line(start_day, "first_infected", prev_agg.first_infected, age_agg.first_infected))?;
+			writer.serialize(&Self::get_agg_line(start_day, "first_hosp", prev_agg.first_hosp, age_agg.first_hosp))?;
+			writer.serialize(&Self::get_agg_line(start_day, "first_dead", prev_agg.first_dead, age_agg.first_dead))?;
+			writer.serialize(&Self::get_agg_line(start_day, "first_recovered", prev_agg.first_recovered, age_agg.first_recovered))?;
 			start_day = age_agg.day;
 			prev_agg = &age_agg;
 		}
 		Ok(())
 	}
+
 	pub fn write_output(self: &Self, config: &SimConfig) -> Result<(), Box<dyn Error>> {
 		if let Some(output_file) = &config.output.output_file {
 			let mut writer = Self::get_file_writer(&output_file, &config)?;
 			for line in self.daily_data.iter() {
 				writer.serialize(&line)?;
 			}
+			let mut writer = Self::get_file_writer_str(&String::from("final_agg.csv"), &config)?;
+			writer.serialize(&self.daily_data[self.daily_data.len() - 1])?;
 		}
 		if self.age_aggregate_outputs.len() > 0 {
 			self.write_age_aggregate_output(config)?;

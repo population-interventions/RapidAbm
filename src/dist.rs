@@ -170,9 +170,10 @@ impl DistType {
 				} => Ok(DistType::get_normal_percentile(*log_mean, *log_std, *log_lower, Some(*log_upper), *percentile)?.exp()),
 				DistType::Uniform { lower, upper } => Ok((lower * (1.0 - percentile) + upper) * percentile),
 				DistType::LogUniform { log_lower, log_upper } => Ok(f64::exp(*log_lower * (1.0 - percentile) + *log_upper * percentile)),
-				DistType::LogOddsUniform { logodd_lower, logodd_upper } => Ok(util::ln_odds_to_pr(
-					*logodd_lower * (1.0 - percentile) + *logodd_upper * percentile,
-				)),
+				DistType::LogOddsUniform {
+					logodd_lower,
+					logodd_upper,
+				} => Ok(util::ln_odds_to_pr(*logodd_lower * (1.0 - percentile) + *logodd_upper * percentile)),
 				DistType::Fixed { value } => Ok(*value),
 			};
 		}
@@ -204,7 +205,10 @@ impl DistType {
 			} => draw_normal_from_dist(log_dist, log_lower.unwrap_or(-1000000000.0), *log_upper, rng).exp(),
 			DistType::Uniform { lower, upper } => draw_uniform(*lower, *upper, rng),
 			DistType::LogUniform { log_lower, log_upper } => f64::exp(draw_uniform(*log_lower, *log_upper, rng)),
-			DistType::LogOddsUniform { logodd_lower, logodd_upper } => util::ln_odds_to_pr(draw_uniform(*logodd_lower, *logodd_upper, rng)),
+			DistType::LogOddsUniform {
+				logodd_lower,
+				logodd_upper,
+			} => util::ln_odds_to_pr(draw_uniform(*logodd_lower, *logodd_upper, rng)),
 			DistType::Fixed { value } => *value,
 		}
 	}
