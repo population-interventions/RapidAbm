@@ -6,8 +6,8 @@ infectious_start_prop,0,0,0.2,0.6,LogUniform
 peak_infectivity,1,0,0,0,Fixed
 infectivity_het_std,1,0.05,0.001,2,Normal
 asymptomatic_prop,0,0,0.02,0.8,LogOddsUniform
-asymptomatic_at_10,0,0,0.1,10,LogOddsUniform
-asymptomatic_at_90,0,0,0.1,10,LogOddsUniform
+asymptomatic_at_10,0,0,0.1,0.8,LogOddsUniform
+asymptomatic_at_90,0,0,0.1,0.8,LogOddsUniform
 asymptomatic_infectiousness,0,0,0.01,0.8,LogOddsUniform
 fatality_risk_at_10,0,0,0.000001,0.8,LogOddsUniform
 fatality_risk_at_90,0,0,0.000001,0.8,LogOddsUniform

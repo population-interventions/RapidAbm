@@ -24,6 +24,7 @@ pub enum InputDistType {
 	Fixed,
 }
 
+#[derive(Debug)]
 pub enum DistType {
 	Beta {
 		dist: Beta<f64>,
@@ -84,8 +85,8 @@ impl DistType {
 				log_upper: f64::ln(upper),
 			},
 			InputDistType::LogOddsUniform => DistType::LogOddsUniform {
-				logodd_lower: util::pr_to_ln_odds(lower),
-				logodd_upper: util::pr_to_ln_odds(upper),
+				logodd_lower: util::checked_pr_to_ln_odds(lower)?,
+				logodd_upper: util::checked_pr_to_ln_odds(upper)?,
 			},
 			InputDistType::Fixed => DistType::Fixed { value: mean },
 		})

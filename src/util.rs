@@ -1,4 +1,6 @@
 use crate::MAX_AGE;
+use error;
+use std::{error::Error, fmt};
 
 pub fn pr_to_ln_odds(value: f64) -> f64 {
 	f64::ln(value / (1.0 - value))
@@ -14,6 +16,14 @@ pub fn pr_to_odds(value: f64) -> f64 {
 
 pub fn odds_to_pr(value: f64) -> f64 {
 	value / (1.0 + value)
+}
+
+pub fn checked_pr_to_ln_odds(value: f64) -> Result<f64, Box<dyn Error>> {
+	let output = pr_to_ln_odds(value);
+	if !output.is_finite() {
+		return error::error_dyn(format!("checked_pr_to_ln_odds tried to convert {:?} to {:?}", value, output));
+	}
+	Ok(output)
 }
 
 pub fn generate_outcome_age_cache(base: f64, at_10: f64, at_90: f64) -> [f64; MAX_AGE as usize] {
