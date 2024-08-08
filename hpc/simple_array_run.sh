@@ -28,8 +28,8 @@ eval "$(conda shell.bash hook)"
 conda activate /data/gpfs/projects/punim1497/env/defaultEnv
 
 cd '/data/gpfs/projects/punim1497/abm/rapidAbm/wrapper'
-hpcMem=$(python readParamForBash.py $name hpc_memory 4000)
-hpcTime=$(python readParamForBash.py $name hpc_time 1:00:00)
+hpcMem=$(python readParamForBash.py $name memory 4000)
+hpcTime=$(python readParamForBash.py $name time 1:00:00)
 
 cd $BASE_FOLDER
 

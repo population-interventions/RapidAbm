@@ -3,6 +3,10 @@
 	"fixed_draws" : true,
 	"sim_days" : 100,
 	"parameter_file" : "data/calibrate/sim_parameters.csv",
+	"hpc_params" : {
+		"time" : "2:00",
+		"memory" : "6000"
+	},
 	"calibration" : {
 		"only_initial_cases_infect" : true,
 		"end_after_initial_cases" : true
