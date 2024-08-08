@@ -14,7 +14,7 @@ iterations = int(sys.argv[2]) if len(sys.argv) > 2 else 10
 scratchDir = sys.argv[3] if len(sys.argv) > 3 else '../output/scratch/' #'../output'
 
 def GetR0(modelName, draw):
-	df = pd.read_csv('{}{}/output/{}/daily_output.csv'.format(scratchDir, modelName, draw), index_col=[0])
+	df = pd.read_csv('{}/{}/output/{}/daily_output.csv'.format(scratchDir, modelName, draw), index_col=[0])
 	initCases = df['cur_infected'].iloc[0]
 	causedCauses = df['agg_infected'].iloc[-1]
 	return (causedCauses - initCases) / initCases

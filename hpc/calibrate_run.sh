@@ -33,7 +33,7 @@ BUILD=$(sbatch --export=name=$name --output=$scriptDir/slurm-%j-build.out --time
 echo $BUILD
 SUB_BUILD=$(echo ${BUILD##* })
 
-MAIN=$(sbatch --export=name=$name --output=$scriptDir/slurm-%j-calibrate.out --array=0 --dependency=afterok:$SUB_BUILD --time=$hpcTime --mem-per-cpu=$hpcMem main_calibrate.slurm)
+MAIN=$(sbatch --export=name=$name,scratch=$scratch --output=$scriptDir/slurm-%j-calibrate.out --array=0 --dependency=afterok:$SUB_BUILD --time=$hpcTime --mem-per-cpu=$hpcMem main_calibrate.slurm)
 echo $MAIN
 SUB_MAIN=$(echo ${MAIN##* })
 

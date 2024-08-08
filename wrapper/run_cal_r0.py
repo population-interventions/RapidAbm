@@ -13,7 +13,7 @@ modelName = sys.argv[1] if len(sys.argv) > 1 else 'r0_cal_small'
 scratchDir = sys.argv[2] if len(sys.argv) > 2 else '../output'
 
 def GetR0(outPath):
-	df = pd.read_csv('{}daily_output.csv'.format(outPath), index_col=[0])
+	df = pd.read_csv('{}/daily_output.csv'.format(outPath), index_col=[0])
 	initCases = df['cur_infected'].iloc[0]
 	causedCauses = df['agg_infected'].iloc[-1]
 	return (causedCauses - initCases) / initCases
