@@ -20,20 +20,22 @@ def GetR0(outPath):
 
 
 def GetOutputPath(modelName, seedIndex):
-	return '{}/{}/{}/'.format(scratchDir, modelName, seedIndex)
+	return '{}/{}/{}'.format(scratchDir, modelName, seedIndex)
 
 
 def EvaluateGuess(modelData, abmSpec, abmName, guesses, value):
 	abmSpec['fixed_draws'] = False
 	abmSpec['disease_params']['infectivity_mult'] = value
-	util.WriteJsonFile(abmSpec, '../model_specs/gen/{}'.format(abmName))
+	specPath = '{}/{}/{}_spec'.format(scratchDir, modelName, modelName)
+	util.WriteJsonFile(abmSpec, specPath)
 	results = []
 	for i in range(modelData['iterationsPerGuess']):
 		if os.name == 'nt':
-			exitCode = subprocess.check_call(['../target/release/rapid_abm.exe', 'gen/{}'.format(abmName), str(i)], cwd='..')
+			exitCode = subprocess.check_call(['../target/release/rapid_abm.exe', specPath, str(i)], cwd='..')
 		else:
-			exitCode = subprocess.check_call(['target/release/rapid_abm', 'gen/{}'.format(abmName), str(i)], cwd='..')
-		results.append(GetR0(GetOutputPath('gen/{}'.format(abmName), i)))
+			binPath = '{}/build/{}/release/rapid_abm'.format(scratchDir, modelName)
+			exitCode = subprocess.check_call([binPath, specPath, str(i)], cwd='..')
+		results.append(GetR0(GetOutputPath(specPath, i)))
 	
 	mean = np.average(results)
 	print(value, mean)

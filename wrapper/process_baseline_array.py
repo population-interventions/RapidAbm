@@ -11,7 +11,7 @@ import source.include.utilities as util
 
 modelName = sys.argv[1] if len(sys.argv) > 1 else 'small_baseline'
 iterations = int(sys.argv[2]) if len(sys.argv) > 2 else 10
-scratchDir = sys.argv[3] if len(sys.argv) > 3 else '../output/scratch/' #'../output'
+scratchDir = sys.argv[3] if len(sys.argv) > 3 else '../output/scratch' #'../output'
 
 def GetR0(modelName, draw):
 	df = pd.read_csv('{}/{}/output/{}/daily_output.csv'.format(scratchDir, modelName, draw), index_col=[0])
