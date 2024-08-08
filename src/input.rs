@@ -424,13 +424,14 @@ fn value_to_u32_option(value: serde_json::Value) -> Option<u32> {
 
 pub fn read_model_spec(
 	model_name: String,
+	model_spec_path: String,
 	draw_index: Option<u64>,
 	output_dir: &String,
 ) -> Result<(simulation::SimConfig, StdRng), Box<dyn Error>> {
 	// This function is extremely silly. I had unsolveable lifetime and ownership problems with
 	// using a strongly typed json reader. Also, reading the config may end up having complicated
 	// optional branches.
-	let full_path_string = format!("model_specs/{:}.json", model_name);
+	let full_path_string = format!("{:}/{:}.json", model_spec_path, model_name);
 	print!("Reading file: {:?}\n", &full_path_string);
 	let path = Path::new(&full_path_string);
 	let file = std::fs::File::open(path)?;
