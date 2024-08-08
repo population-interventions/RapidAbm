@@ -50,7 +50,7 @@ fn main() {
 	let output_dir = if args.len() > 3 {
 		String::from(&args[3])
 	} else {
-		String::from("output")
+		format!("output/{}", model_spec)
 	};
 
 	println!("Running {} draw index {:?}, output {:?}", model_spec, draw_index, output_dir);

@@ -461,7 +461,7 @@ pub fn read_model_spec(
 		policy: serde_json::from_value::<PolicyConfig>(raw_config["policy_params"].clone()).unwrap(),
 		calibrate: serde_json::from_value::<Option<CalibrationConfig>>(raw_config["calibration"].clone()).unwrap(),
 		output: serde_json::from_value::<OutputConfig>(raw_config["output"].clone()).unwrap(),
-		out_path: Box::new(PathBuf::from(format!("{}/{}/{}/", output_dir, model_name, draw_index))),
+		out_path: Box::new(PathBuf::from(format!("{}/{}/", output_dir, draw_index))),
 	};
 
 	if let Some(out_age_days) = &config.output.age_output_days {

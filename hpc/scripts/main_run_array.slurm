@@ -9,6 +9,6 @@ date '+%A %W %Y %X'
 module load GCCcore/11.3.0
 module load Rust/1.78.0
 cd /data/gpfs/projects/punim1497/abm/rapidAbm
-cargo run --release --target $scratch/$name/build $name ${SLURM_ARRAY_TASK_ID} $scratch
+cargo run --release --target-dir $scratch/$name/build $name ${SLURM_ARRAY_TASK_ID} $scratch/$name/output
 date '+%A %W %Y %X'
 
