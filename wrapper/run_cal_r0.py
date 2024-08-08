@@ -40,7 +40,9 @@ def EvaluateGuess(modelData, abmSpec, abmName, guesses, value):
 			print('binPath', binPath)
 			print('outputPath', outputPath)
 			exitCode = subprocess.check_call([binPath, specName, str(i), outputPath, specPath], cwd='..')
-		results.append(GetR0(GetOutputPath(fullSpecPath, i)))
+		
+		r0Path = GetOutputPath(fullSpecPath, i)
+		results.append(GetR0(r0Path))
 	
 	mean = np.average(results)
 	print(value, mean)
