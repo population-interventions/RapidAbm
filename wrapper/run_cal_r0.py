@@ -20,7 +20,7 @@ def GetR0(outPath):
 
 
 def GetOutputPath(modelName, seedIndex):
-	return '{}/{}/output/{}'.format(scratchDir, modelName, seedIndex)
+	return '{}_spec/output/{}'.format(scratchDir, seedIndex)
 
 
 def EvaluateGuess(modelData, abmSpec, abmName, guesses, value):
