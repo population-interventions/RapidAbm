@@ -1,6 +1,6 @@
 {
 	"draw_index" : 32,
-	"fixed_draws" : false,
+	"fixed_draws" : true,
 	"sim_days" : 100,
 	"parameter_file" : "data/calibrate/sim_parameters.csv",
 	"calibration" : {

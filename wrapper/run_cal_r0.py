@@ -24,6 +24,7 @@ def GetOutputPath(modelName, seedIndex):
 
 
 def EvaluateGuess(modelData, abmSpec, abmName, guesses, value):
+	abmSpec['fixed_draws'] = False
 	abmSpec['disease_params']['infectivity_mult'] = value
 	util.WriteJsonFile(abmSpec, '../model_specs/gen/{}'.format(abmName))
 	results = []
