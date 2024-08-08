@@ -35,7 +35,8 @@ def GetInitStats(modelName, draw):
 	df = df[['param', 'value']]
 	df = df.set_index('param')
 	df = df.loc[[
-		'peak_strength', 'start_day', 'symptomatic_day', 'peak_day', 'end_day', 'infectious_period',
+		'peak_strength', 'start_day', 'symptomatic_day', 'sympt_to_end',
+		'peak_day', 'end_day', 'infectious_period',
 		'infectious_peak_prop', 'pre_symptomatic_prop', 'asymptomatic_risk_10', 'asymptomatic_risk_90',
 		'hosp_risk_10', 'hosp_risk_90', 'icu_risk_given_hosp', 'hosp_days', 'fatality_risk_10',
 		'fatality_risk_90', 'infectivity_reduction', 'disease_protection', 'symptomatic_protection',

@@ -135,6 +135,9 @@ impl InfectionSelector {
 			output.push(OutEntry::new("disease", id, "peak_strength", disease.peak_strength));
 			output.push(OutEntry::new("disease", id, "start_day", disease.non_infectious_period));
 			output.push(OutEntry::new("disease", id, "symptomatic_day", disease.notice_time));
+			output.push(OutEntry::new("disease", id, "sympt_to_end",
+				disease.non_infectious_period + disease.infectious_period - disease.notice_time
+			));
 			output.push(OutEntry::new("disease", id, "peak_day",
 				disease.non_infectious_period + disease.infectious_peak_prop * disease.infectious_period
 			));

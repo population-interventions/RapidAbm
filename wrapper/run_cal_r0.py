@@ -35,6 +35,8 @@ def EvaluateGuess(modelData, abmSpec, abmName, guesses, value):
 		else:
 			binPath = '{}/build/{}/release/rapid_abm'.format(scratchDir, modelName)
 			outputPath = '{}/{}/output'.format(scratchDir, modelName)
+			print('binPath', binPath)
+			print('outputPath', outputPath)
 			exitCode = subprocess.check_call([binPath, specPath, str(i), outputPath], cwd='..')
 		results.append(GetR0(GetOutputPath(specPath, i)))
 	
@@ -84,7 +86,7 @@ for guess in modelData['initialGuesses']:
 	EvaluateGuess(modelData, abmSpec, abmName, guesses, guess)
 
 guessRange = modelData['guessRandomRange']
-for i in tqdm.tqdm(range(modelData['iterations'])):
+for i in range(modelData['iterations']):
 	rawGuess = RunRegression(modelData, guesses)
 	nextGuess = rawGuess * (1 + np.random.uniform()*2*guessRange - guessRange)
 	if nextGuess < 0.05:
