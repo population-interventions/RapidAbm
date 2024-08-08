@@ -19,10 +19,6 @@ def GetR0(outPath):
 	return (causedCauses - initCases) / initCases
 
 
-def GetOutputPath(scratchDir, seedIndex):
-	return '{}_spec/output/{}'.format(scratchDir, seedIndex)
-
-
 def EvaluateGuess(modelData, abmSpec, abmName, guesses, value):
 	abmSpec['fixed_draws'] = False
 	abmSpec['disease_params']['infectivity_mult'] = value
@@ -34,14 +30,15 @@ def EvaluateGuess(modelData, abmSpec, abmName, guesses, value):
 	for i in range(modelData['iterationsPerGuess']):
 		if os.name == 'nt':
 			exitCode = subprocess.check_call(['../target/release/rapid_abm.exe', fullSpecPath, str(i)], cwd='..')
+			r0Path = '' # fixme
 		else:
 			binPath = '{}/build/{}/release/rapid_abm'.format(scratchDir, modelName)
 			outputPath = '{}/{}/output'.format(scratchDir, modelName)
 			print('binPath', binPath)
 			print('outputPath', outputPath)
 			exitCode = subprocess.check_call([binPath, specName, str(i), outputPath, specPath], cwd='..')
-		
-		r0Path = GetOutputPath(fullSpecPath, i)
+			r0Path = '{}/{}/output/{}'.format(scratchDir, modelName, i)
+			print('r0Path', r0Path)
 		results.append(GetR0(r0Path))
 	
 	mean = np.average(results)
