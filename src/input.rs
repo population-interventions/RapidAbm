@@ -422,7 +422,11 @@ fn value_to_u32_option(value: serde_json::Value) -> Option<u32> {
 	}
 }
 
-pub fn read_model_spec(model_name: String, draw_index: Option<u64>) -> Result<(simulation::SimConfig, StdRng), Box<dyn Error>> {
+pub fn read_model_spec(
+	model_name: String,
+	draw_index: Option<u64>,
+	output_dir: &String,
+) -> Result<(simulation::SimConfig, StdRng), Box<dyn Error>> {
 	// This function is extremely silly. I had unsolveable lifetime and ownership problems with
 	// using a strongly typed json reader. Also, reading the config may end up having complicated
 	// optional branches.
@@ -457,7 +461,7 @@ pub fn read_model_spec(model_name: String, draw_index: Option<u64>) -> Result<(s
 		policy: serde_json::from_value::<PolicyConfig>(raw_config["policy_params"].clone()).unwrap(),
 		calibrate: serde_json::from_value::<Option<CalibrationConfig>>(raw_config["calibration"].clone()).unwrap(),
 		output: serde_json::from_value::<OutputConfig>(raw_config["output"].clone()).unwrap(),
-		out_path: Box::new(PathBuf::from(format!("output/{}/{}/", model_name, draw_index))),
+		out_path: Box::new(PathBuf::from(format!("{}/{}/{}/", output_dir, model_name, draw_index))),
 	};
 
 	if let Some(out_age_days) = &config.output.age_output_days {

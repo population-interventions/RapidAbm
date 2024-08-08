@@ -10,6 +10,7 @@ import sys
 import source.include.utilities as util
 
 modelName = sys.argv[1] if len(sys.argv) > 1 else 'r0_cal_small'
+scratchDir = sys.argv[2] if len(sys.argv) > 2 else '../output'
 
 def GetR0(outPath):
 	df = pd.read_csv('{}daily_output.csv'.format(outPath), index_col=[0])
@@ -19,7 +20,7 @@ def GetR0(outPath):
 
 
 def GetOutputPath(modelName, seedIndex):
-	return '../output/{}/{}/'.format(modelName, seedIndex)
+	return '{}/{}/{}/'.format(scratchDir, modelName, seedIndex)
 
 
 def EvaluateGuess(modelData, abmSpec, abmName, guesses, value):
