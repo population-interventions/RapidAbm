@@ -83,7 +83,7 @@ def GetRunSummary(modelName, iterations):
 		return out
 	
 	drawData = []
-	for i in range(iterations):
+	for i in tqdm.tqdm(range(iterations)):
 		drawData.append(GetDrawStats(i))
 	
 	df = pd.DataFrame(drawData).transpose()

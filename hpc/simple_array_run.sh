@@ -18,6 +18,7 @@ echo $runs
 # Argument 1: Model name
 # Argument 2: The number of simulations to run.
 
+# Delete old data
 mv ${scratch}/${name} ${scratch}/${name}_temp
 PRE=$(sbatch --export=name=$name,scratch=$scratch delete_dir.slurm)
 echo $PRE
