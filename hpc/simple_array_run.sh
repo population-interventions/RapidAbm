@@ -29,7 +29,7 @@ conda activate /data/gpfs/projects/punim1497/env/defaultEnv
 
 cd '/data/gpfs/projects/punim1497/abm/rapidAbm/wrapper'
 hpcMem=$(python readParamForBash.py $name memory 4000)
-hpcTime=$(python readParamForBash.py $name time 1:00:00)
+hpcTime=$(python readParamForBash.py $name time 0:10:00)
 
 cd $BASE_FOLDER
 

@@ -170,6 +170,7 @@ The model is configured by a specification file found in \path{model_specs}. The
 	\path{policy_params} & $\textbf{table}$ & Global simulation parameters that should be drawn. See Section \ref{conf:policy_params}. \\ \hline
 	\path{calibration*} & $\textbf{table}$ & Configuration of calibration. See Section \ref{conf:calibration}. \\ \hline
 	\path{output} & $\textbf{table}$ & Configuration of the outputs of the model. See Section \ref{conf:output}. \\ \hline
+	\path{hpc_params*} & $\textbf{table}$ & Configuration that controls how the model runs on the high performance computing cluster. See Section \ref{conf:hpc_params}. \\ \hline
 \end{xltabular}
 
 \subsection{Input Files}\label{sec:inputFile}
@@ -541,6 +542,16 @@ Output is specified in the \path{output}. A lot of this is going to be booleans 
 	\path{output_verbose_init*} & $\textbf{bool}$ & Whether to output a bunch of metrics to do with the initial setup and draws of the model. \\ \hline
 	\path{output_gif*} & $\textbf{bool}$ & Whether to output an animation of the model world. Causes the model to run very slowly. \\ \hline
 	\path{age_output_days*} & $\textbf{list[integer]}$ & A list of days on which the aggregate ages between the subsequent listed days are outputted. The entries must be in ascending order. \\ \hline
+\end{xltabular}
+
+\subsection{HPC Parameters}\label{conf:hpc_params}
+
+Different models take different amounts of time and space to run.
+
+\begin{xltabular}{\linewidth}{| l | l | X |} \hline
+	Name & Type & Description \\ \hline 
+	\path{time*} & $\textbf{string}$ & How long the model needs to run. Can be \path{"MM:SS"} or \path{"HH:MM:SS"}. Default is 10 minutes. \\ \hline
+	\path{memory*} & $\textbf{number}$ & Desired memory in megabytes. Default is $4000$MB. \\ \hline
 \end{xltabular}
 
 \section{Initialisation}
