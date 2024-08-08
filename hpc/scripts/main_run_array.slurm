@@ -13,7 +13,7 @@
 date '+%A %W %Y %X'
 (
   cd /data/gpfs/projects/punim1497/abm/rapidAbm || exit
-  $scratch/$name/build/release/rapid_abm $name 34 $scratch/$name/output
+  $scratch/build/$name/release/rapid_abm $name 34 $scratch/$name/output
 )
 date '+%A %W %Y %X'
 
