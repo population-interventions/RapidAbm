@@ -20,7 +20,7 @@ def GetR0(outPath):
 
 
 def GetOutputPath(modelName, seedIndex):
-	return '{}/{}/{}'.format(scratchDir, modelName, seedIndex)
+	return '{}/{}/output/{}'.format(scratchDir, modelName, seedIndex)
 
 
 def EvaluateGuess(modelData, abmSpec, abmName, guesses, value):
@@ -34,7 +34,8 @@ def EvaluateGuess(modelData, abmSpec, abmName, guesses, value):
 			exitCode = subprocess.check_call(['../target/release/rapid_abm.exe', specPath, str(i)], cwd='..')
 		else:
 			binPath = '{}/build/{}/release/rapid_abm'.format(scratchDir, modelName)
-			exitCode = subprocess.check_call([binPath, specPath, str(i)], cwd='..')
+			outputPath = '{}/{}/output'.format(scratchDir, modelName)
+			exitCode = subprocess.check_call([binPath, specPath, str(i), outputPath], cwd='..')
 		results.append(GetR0(GetOutputPath(specPath, i)))
 	
 	mean = np.average(results)
