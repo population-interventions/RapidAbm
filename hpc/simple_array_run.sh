@@ -40,3 +40,4 @@ SUB_BUILD=$(echo ${BUILD##* })
 MAIN=$(sbatch --export=name=$name,scratch=$scratch --output=$scriptDir/slurm-array-%A_%a.out --array=0-$runs --dependency=afterok:$SUB_BUILD --time=$hpcTime --mem-per-cpu=$hpcMem main_run_array.slurm)
 echo $MAIN
 SUB_MAIN=$(echo ${MAIN##* })
+echo $SUB_MAIN
