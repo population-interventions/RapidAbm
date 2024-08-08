@@ -19,7 +19,7 @@ def GetR0(outPath):
 	return (causedCauses - initCases) / initCases
 
 
-def GetOutputPath(modelName, seedIndex):
+def GetOutputPath(scratchDir, seedIndex):
 	return '{}_spec/output/{}'.format(scratchDir, seedIndex)
 
 
