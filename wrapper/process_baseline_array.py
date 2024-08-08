@@ -21,7 +21,7 @@ def GetR0(modelName, draw):
 
 
 def GetInitStats(modelName, draw):
-	df = pd.read_csv('{}{}/output/{}/init_state.csv'.format(scratchDir, modelName, draw), index_col=[0, 1, 2])
+	df = pd.read_csv('{}/{}/output/{}/init_state.csv'.format(scratchDir, modelName, draw), index_col=[0, 1, 2])
 	df = df.reset_index()
 	df['param'] = df['param'].replace({
 		"infectivity" : "infectivity_reduction",
@@ -46,7 +46,7 @@ def GetInitStats(modelName, draw):
 
 
 def GetUnmitigatedStats(modelName, draw):
-	df = pd.read_csv('{}{}/output/{}/daily_output.csv'.format(scratchDir, modelName, draw), index_col=[0])
+	df = pd.read_csv('{}/{}/output/{}/daily_output.csv'.format(scratchDir, modelName, draw), index_col=[0])
 	popSize = df['cur_healthy'].iloc[0] + df['cur_infected'].iloc[0]
 	output = pd.Series({
 		'IFR' : df['agg_dead'].iloc[-1] / (df['agg_recovered'].iloc[-1] + df['agg_dead'].iloc[-1]),
