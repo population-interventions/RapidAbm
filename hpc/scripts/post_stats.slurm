@@ -15,7 +15,7 @@ eval "$(conda shell.bash hook)"
 conda activate /data/gpfs/projects/punim1497/env/defaultEnv
 cd /data/gpfs/projects/punim1497/abm/rapidAbm/wrapper
 
-python post_filter.py $name $scratch
+python process_filter.py $name $scratch
 
 date '+%A %W %Y %X'
 

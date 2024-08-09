@@ -3,7 +3,7 @@
 #SBATCH -A punim1497
 #SBATCH --time 0:02:00 
 #SBATCH --cpus-per-task=1
-#SBATCH --job-name="Calib"
+#SBATCH --job-name="Filter"
 #SBATCH --array=0
 
 date '+%A %W %Y %X'
