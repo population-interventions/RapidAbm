@@ -16,5 +16,7 @@ conda activate /data/gpfs/projects/punim1497/env/defaultEnv
 cd /data/gpfs/projects/punim1497/abm/rapidAbm/wrapper
 
 python run_cal_r0.py $name $scratch
+#python run_cal_r0.py r0_cal_small /data/scratch/projects/punim1497/abm
 
 date '+%A %W %Y %X'
+
