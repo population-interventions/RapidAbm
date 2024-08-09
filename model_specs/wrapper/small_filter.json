@@ -1,0 +1,5 @@
+{
+	"r0_model" : "small_cal",
+	"unmit_model" : "small_unmitigated",
+	"minimum_r0" : 1.2
+}
