@@ -23,7 +23,7 @@ def EvaluateGuess(modelData, abmSpec, abmName, guesses, value):
 	abmSpec['fixed_draws'] = False
 	abmSpec['disease_params']['infectivity_mult'] = value
 	specPath = '{}/{}'.format(scratchDir, modelName)
-	specName = '/{}_spec'.format(modelName)
+	specName = '{}_spec'.format(modelName)
 	fullSpecPath = '{}/{}'.format(specPath, specName)
 	util.WriteJsonFile(abmSpec, fullSpecPath)
 	results = []
