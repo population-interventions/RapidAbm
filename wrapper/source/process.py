@@ -36,7 +36,7 @@ def GetInitStats(outPath):
 	return out
 
 
-def GetUnmitigatedStats(outPath):
+def GetFinalStats(outPath):
 	df = pd.read_csv('{}/daily_output.csv'.format(outPath), index_col=[0])
 	popSize = df['cur_healthy'].iloc[0] + df['cur_infected'].iloc[0]
 	output = pd.Series({

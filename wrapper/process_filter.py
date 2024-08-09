@@ -21,7 +21,7 @@ def GetRunSummary(modelName):
 	def GetDrawStats(draw):
 		out = pd.concat([
 			pd.Series({'r0' : process.GetR0('{}/{}'.format(r0Path, draw))}), 
-			process.GetUnmitigatedStats('{}/{}'.format(unmitPath, draw)), 
+			process.GetFinalStats('{}/{}'.format(unmitPath, draw)), 
 			process.GetInitStats('{}/{}'.format(r0Path, draw))
 		])
 		out.name = 'draw_{}'.format(draw)
