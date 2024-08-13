@@ -4,6 +4,13 @@ use serde::{Deserialize, Serialize};
 use statrs::distribution::ContinuousCDF;
 use std::{error::Error, fmt};
 
+use ndarray::{Array1, Array2, ArrayBase, Dim, Ix2, OwnedRepr};
+use ndarray_rand::rand_distr::StandardNormal;
+use ndarray_rand::RandomExt;
+
+use faer::{assert_matrix_eq, mat, prelude::*, Side};
+
+use nalgebra::{DMatrix, Cholesky};
 use error;
 use family;
 use util;
@@ -454,5 +461,19 @@ mod tests {
 		}
 		let total: u32 = results.iter().sum();
 		assert_eq!(total, 10000);
+	}
+
+	#[test]
+	fn test_stand() {
+		
+		// Define a symmetric positive-definite matrix
+		let a = DMatrix::from_row_slice(2, 2, &[4.0, 2.0, 2.0, 3.0]);
+
+		// Perform Cholesky decomposition
+		let chol = Cholesky::new(a).expect("Matrix is not positive-definite");
+	
+		// Print the result
+		println!("Cholesky decomposition:");
+		println!("{}", chol.l());
 	}
 }
