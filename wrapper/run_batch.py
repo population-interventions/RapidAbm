@@ -1,13 +1,28 @@
-
 import tqdm
-import numpy as np
-import pandas as pd
 import itertools
-import subprocess
-import os
+import sys
 
 import source.include.utilities as util
+import source.abm as abm
+import source.process as process
 
-result = subprocess.check_call(['../target/debug/rapid_abm.exe', 'small_model'], cwd='..')
+modelName = sys.argv[1] if len(sys.argv) > 1 else 'small_filter'
+scratchDir = sys.argv[2] if len(sys.argv) > 2 else 'C:/Dev/Repos/ABM/scratch'
+baseIndex = int(sys.argv[3]) if len(sys.argv) > 3 else 8
+batchSize = int(sys.argv[4]) if len(sys.argv) > 4 else 100
 
-print(result)
+
+modelData = util.LoadJson('../model_specs/wrapper/{}'.format(modelName))
+
+index = baseIndex
+modelOutput = abm.RunModel(modelName, modelData['r0_model'], scratchDir, index)
+r0 = process.GetR0(modelOutput)
+
+while r0 < modelData['minimum_r0']:
+	print(index, r0)
+	index = index + batchSize
+	modelOutput = abm.RunModel(modelName, modelData['r0_model'], scratchDir, index)
+	r0 = process.GetR0(modelOutput)
+
+print(index, r0)
+modelOutput = abm.RunModel(modelName, modelData['unmit_model'], scratchDir, index)

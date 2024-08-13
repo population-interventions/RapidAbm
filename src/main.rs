@@ -19,6 +19,8 @@ extern crate ahash;
 extern crate csv;
 extern crate gif;
 extern crate more_asserts;
+extern crate nalgebra;
+extern crate ndarray;
 extern crate rand;
 extern crate rand_distr;
 extern crate serde;
