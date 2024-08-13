@@ -26,16 +26,6 @@ extern crate serde_json;
 extern crate statrs;
 extern crate structmap;
 extern crate structmap_derive;
-extern crate ndarray;
-extern crate ndarray_rand;
-extern crate ndarray_stats;
-extern crate ndarray_linalg;
-extern crate faer_cholesky;
-extern crate faer_core;
-extern crate faer;
-extern crate nalgebra;
-
-
 
 pub const MAX_AGE: f64 = 100.0;
 pub const MAKE_CONTACT_MATRIX: bool = false;
