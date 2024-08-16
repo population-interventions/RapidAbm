@@ -5,10 +5,10 @@ use std::{cell::RefCell, fs, path, rc::Rc};
 
 use crate::{input, MAKE_CONTACT_MATRIX, MAX_AGE};
 use agent::Agent;
+use draw_reader::DrawParams;
 use infection::InfectStatus;
 use policy::Policy;
 use simulation::Simulation;
-use draw_reader::DrawParams;
 use util;
 use world::World;
 

@@ -5,6 +5,7 @@ use structmap::FromMap;
 use structmap_derive::FromMap;
 
 use agent::Agent;
+use draw_reader::DrawParams;
 use family::Family;
 use fancy_output::Gif;
 use infection::InfectionSelector;
@@ -12,7 +13,6 @@ use observer::Observer;
 use policy::Policy;
 use vaccine::VaccineRollout;
 use world::World;
-use draw_reader::DrawParams;
 
 use dist;
 use input;

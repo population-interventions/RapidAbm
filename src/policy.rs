@@ -2,8 +2,8 @@ use rand::rngs::StdRng;
 use std::error::Error;
 
 use agent::{Agent, WorkType};
-use infection::InfectStatus;
 use draw_reader::{DrawParams, PolicyParameters};
+use infection::InfectStatus;
 use observer::Observer;
 use simulation::{GlobalParameters, SimConfig};
 

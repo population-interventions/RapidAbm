@@ -1,12 +1,12 @@
 use serde::Deserialize;
 use std::error::Error;
 
+use draw_reader::DrawParams;
 use family::Person;
 use observer::OutEntry;
 use protection::{Protection, ProtectionParameters};
 use rand::rngs::StdRng;
 use simulation::SimConfig;
-use draw_reader::DrawParams;
 
 use dist;
 use error;

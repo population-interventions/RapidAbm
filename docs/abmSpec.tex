@@ -173,11 +173,18 @@ The model is configured by a specification file found in \path{model_specs}. The
 	\path{hpc_params*} & $\textbf{table}$ & Configuration that controls how the model runs on the high performance computing cluster. See Section \ref{conf:hpc_params}. \\ \hline
 \end{xltabular}
 
-\subsection{Input Files}\label{sec:inputFile}
+\subsection{Drawable Parameter Files}\label{sec:inputFile}
 
-Model parameters of type $\textbf{path[csv]}$ refer to standalone csv tables. Many of these files drawable parameter files, which means they share the same format consisting of the following six columns; \path{parameter}, \path{mean}, \path{std}, \path{min}, \path{max} and \path{distribution}. Each row is an input parameter, with the \path{parameter} column containing the name of the parameter, and the remaining columns specifying how the parameter is drawn. Files of this type have no optimal parameters because there is no (nice) way to check for typos, so requiring every parameter is the only way to be sure about the input data.
+Model parameters of type $\textbf{path[csv]}$ refer to standalone csv tables. Many of these files are drawable parameter files, which accepts the following columns.
+\begin{itemize}
+	\item The \path{parameter} column is the name of the parameters. Each file requires a particular set of rows.
+	\item The \path{distribution} column determines the type of distribution that the parameter is drawn from.
+	\item The \path{mean}, \path{std}, \path{min} and \path{max} columns parameterise the distribution. Some of the columns may be ignored, depending on the distribution type.
+	\item The \path{cov_matrix} and \path{cov_row} columns determine the correlation structure of the draws. These are optional, so the cells can be left blank.
+\end{itemize}
+Files of this type have no optimal parameters because there is no (nice) way to check for typos, so requiring every parameter is the only way to be sure about the input data.
 
-The interpretation of the numeric columns depends on the \path{distribution}. The following distributions are available. Every distribution that uses \path{mean} and \path{std} has the specified mean and standard deviation. The values are not converted onto other scales.
+The following distribution types are available. Every distribution that uses \path{mean} and \path{std} has the specified mean and standard deviation. The values are not converted onto other scales.
 \begin{xltabular}{\linewidth}{| l | X |} \hline
 	Type & Description \\ \hline 
 	\path{Fixed} & Takes the value of \path{mean}. \\ \hline
@@ -188,6 +195,20 @@ The interpretation of the numeric columns depends on the \path{distribution}. Th
 	\path{Normal} & A normal distribution with the specified shape and bounds. \\ \hline
 	\path{LogNormal} & A log normal distribution with the specified shape and bounds. \\ \hline
 \end{xltabular}
+
+Covariance work as follows.
+\begin{itemize}
+	\item The \path{cov_matrix} column takes $\textbf{path[csv]}$ values.
+	\item These files must contain square matrices, with no index or header.
+	\item The matrices must be symmetric, positive semi-definite, and have 1s on the main diagonal.
+	\item Strictly speaking, the main diagonal does not have to be 1s, but this restriction causes the matrix to act as a correlation matrix, which is a specialisation of covariance matrix. This implies that all the other entries are in $[-1, 1]$, and that they are correlation coefficients.
+	\item The \path{cov_row} column must be an integer between zero and $n-1$, inclusive, where $n$ is the dimension of the matrix. Row zero corresponds to the top of the matrix.
+\end{itemize}
+Correlations are induced first by the model drawing standard normal distributions from the specified covariance matrix. The percentiles of these draws are then forced upon the rows being drawn in the parameter file, or in other words, each row is fully correlated with a row of the matrix.
+
+Each covariance matrix is drawn from once per run. This allows many parameters to correlate to a small matrix, but it also means that distinct correlations require distinct matrices. There are many arcane ways make a matrix that isn't positive semi-definite, but they amount to trying to set up logically inconsistent correlations.
+
+\section{Parameter Tables}
 
 \subsection{Global Parameters}\label{conf:parameter_file}
 The table \path{global_params} has the following keys.

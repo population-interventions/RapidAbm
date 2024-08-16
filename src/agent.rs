@@ -3,12 +3,12 @@ use serde::Deserialize;
 use std::collections::HashMap;
 use std::{cell::RefCell, error::Error, rc::Rc};
 
+use draw_reader::DrawParams;
 use infection::{Infection, InfectionSelector};
 use observer::Observer;
 use policy::Policy;
 use protection::Protection;
 use simulation::SimConfig;
-use draw_reader::DrawParams;
 use std::hash::{Hash, Hasher};
 use world::{Location, Patch, World};
 

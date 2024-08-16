@@ -9,6 +9,7 @@ use structmap::FromMap;
 use structmap_derive::FromMap;
 
 use agent;
+use cov_matrix::CovMatrixSet;
 use dist;
 use error;
 use policy;
@@ -16,7 +17,6 @@ use protection::{ProtFileType, ProtectionParameters};
 use simulation::{self, GlobalParameters};
 use util;
 use vaccine::VaccineWave;
-
 
 #[derive(Default, Debug, Deserialize, Clone)]
 #[serde(deny_unknown_fields)]
@@ -148,13 +148,48 @@ pub struct ParameterRow {
 	min: f64,
 	max: f64,
 	distribution: dist::InputDistType,
-	covariance_matrix: Option<Box<PathBuf>>,
-	covariance_row: Option<u32>,
+	cov_matrix: Option<Box<PathBuf>>,
+	cov_row: Option<u32>,
+}
+
+fn get_percentile(
+	cov_set: &mut CovMatrixSet,
+	record: &ParameterRow,
+	force: &Option<f64>,
+	rng: &mut StdRng,
+) -> Result<Option<f64>, Box<dyn Error>> {
+	if let Some(v) = force {
+		return Ok(Some(*v));
+	}
+	if record.cov_matrix.is_none() || record.cov_row.is_none() {
+		if let Some(row) = record.cov_row {
+			return error::error_dyn(format!("Covariance row {:?} found with no file", row));
+		} else if let Some(file) = &record.cov_matrix {
+			return error::error_dyn(format!("Covariance file {:?} found with no row", file));
+		}
+		return Ok(None);
+	}
+	let value = cov_set.get_correlated_percentiles(record.cov_matrix.as_ref().unwrap(), record.cov_row.unwrap(), rng)?;
+	Ok(Some(value))
+}
+
+fn read_row_value(
+	record: &ParameterRow,
+	maybe_percentile: &Option<f64>,
+	cov_set: &mut CovMatrixSet,
+	rng: &mut StdRng,
+) -> Result<structmap::value::Value, Box<dyn Error>> {
+	let percentile = get_percentile(cov_set, record, maybe_percentile, rng)?;
+	Ok(structmap::value::Value::new(
+		dist::DistType::get_distribution(record.distribution, record.mean, record.std, record.min, record.max)?
+			.draw_maybe_percentile(&percentile, rng)?,
+	))
 }
 
 #[rustfmt::skip]
 fn read_disease_files_table(
 	config: &simulation::SimConfig,
+	cov_set: &mut CovMatrixSet,
 	rng: &mut StdRng,
 ) -> Result<Vec<DiseaseParameters>, Box<dyn Error>> {
 	let mut disease_list: Vec<DiseaseParameters> = Vec::new();
@@ -164,18 +199,8 @@ fn read_disease_files_table(
 		let mut map = structmap::GenericMap::new();
 		for result in rdr?.deserialize() {
 			let record: ParameterRow = result?;
-			map.insert(
-				record.parameter,
-				structmap::value::Value::new(dist::DistType::get_distribution(
-					record.distribution,
-					record.mean,
-					record.std,
-					record.min,
-					record.max)?.draw_maybe_percentile(
-					&config.disease.disease_percentile,
-					rng,
-				)?),
-			);
+			let value = read_row_value(&record, &config.disease.disease_percentile, cov_set, rng)?;
+			map.insert(record.parameter, value);
 		}
 		let mut dis = DiseaseParameters::from_genericmap(map);
 		if dis.has_default() {
@@ -211,18 +236,17 @@ fn read_disease_files_table(
 	Ok(disease_list)
 }
 
-fn read_sim_parameters(sim_config: &simulation::SimConfig, rng: &mut StdRng) -> Result<GlobalParameters, Box<dyn Error>> {
+fn read_sim_parameters(
+	sim_config: &simulation::SimConfig,
+	cov_set: &mut CovMatrixSet,
+	rng: &mut StdRng,
+) -> Result<GlobalParameters, Box<dyn Error>> {
 	let rdr = csv::Reader::from_path(&*sim_config.global.parameter_file);
 	let mut map = structmap::GenericMap::new();
 	for result in rdr?.deserialize() {
 		let record: ParameterRow = result?;
-		map.insert(
-			record.parameter,
-			structmap::value::Value::new(
-				dist::DistType::get_distribution(record.distribution, record.mean, record.std, record.min, record.max)?
-					.draw_maybe_percentile(&sim_config.global.param_percentile, rng)?,
-			),
-		);
+		let value = read_row_value(&record, &sim_config.global.param_percentile, cov_set, rng)?;
+		map.insert(record.parameter, value);
 	}
 	let dis = GlobalParameters::from_genericmap(map);
 	if dis.has_default() {
@@ -356,6 +380,7 @@ fn process_odds_ratio_protection_file(map: BTreeMap<String, Value>) -> Result<Pr
 fn read_protection_files(
 	file_list: &Vec<(Box<PathBuf>, ProtFileType)>,
 	force_percentile: &Option<f64>,
+	cov_set: &mut CovMatrixSet,
 	rng: &mut StdRng,
 ) -> Result<Vec<ProtectionParameters>, Box<dyn Error>> {
 	let mut prot_list: Vec<ProtectionParameters> = Vec::new();
@@ -364,18 +389,8 @@ fn read_protection_files(
 		let mut map = structmap::GenericMap::new();
 		for result in rdr?.deserialize() {
 			let record: ParameterRow = result?;
-			map.insert(
-				record.parameter,
-				structmap::value::Value::new(dist::DistType::get_distribution(
-					record.distribution,
-					record.mean,
-					record.std,
-					record.min,
-					record.max)?.draw_maybe_percentile(
-					force_percentile,
-					rng,
-				)?),
-			);
+			let value = read_row_value(&record, force_percentile, cov_set, rng)?;
+			map.insert(record.parameter, value);
 		}
 		let mut dis = match file_type {
 			ProtFileType::Direct => ProtectionParameters::from_genericmap(map),
@@ -438,23 +453,26 @@ pub struct DrawParams {
 
 impl DrawParams {
 	pub fn new(config: &simulation::SimConfig, master_rng: &mut StdRng) -> Result<Self, Box<dyn Error>> {
+		let mut cov_set = CovMatrixSet::new();
 		Ok(DrawParams {
 			vaccine_waves: read_vaccine_waves(config)?,
 			vaccine_protection: read_protection_files(
 				&config.vaccine.vaccine_prot,
 				&config.vaccine.vaccine_percentile,
+				&mut cov_set,
 				&mut StdRng::seed_from_u64(master_rng.next_u64()),
 			)?,
-			diseases: read_disease_files_table(&config, &mut StdRng::seed_from_u64(master_rng.next_u64()))?,
+			diseases: read_disease_files_table(&config, &mut cov_set, &mut StdRng::seed_from_u64(master_rng.next_u64()))?,
 			disease_protection: read_protection_files(
 				&config.disease.post_disease_prot,
 				&config.disease.disease_percentile,
+				&mut cov_set,
 				&mut StdRng::seed_from_u64(master_rng.next_u64()),
 			)?,
 			vaccine_schedule_offsets: read_vaccine_scheule_offests_file(&config, &mut StdRng::seed_from_u64(master_rng.next_u64()))?,
 			policy: read_policy_file(&config)?,
 			work_schedule: read_work_schedule_file(&config)?,
-			global: read_sim_parameters(&config, &mut StdRng::seed_from_u64(master_rng.next_u64()))?,
+			global: read_sim_parameters(&config, &mut cov_set, &mut StdRng::seed_from_u64(master_rng.next_u64()))?,
 		})
 	}
 }
