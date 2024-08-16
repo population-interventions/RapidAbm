@@ -91,6 +91,7 @@ impl Agent {
 	pub fn init_agent(
 		world: &mut World,
 		config: &SimConfig,
+		draw_params: &input::DrawParams,
 		vaccine_schedule: &mut VaccineRollout,
 		home_patch: Patch,
 		home_size: f64,
@@ -149,8 +150,8 @@ impl Agent {
 			isolate_prop: dist::draw_uniform(0.0, 1.0, rng),
 			mask_prop: dist::draw_uniform(0.0, 1.0, rng),
 			avoid_prop: dist::draw_uniform(0.0, 1.0, rng),
-			family_contact_mult: if home_size > config.global.max_house_spread {
-				config.global.max_house_spread / home_size
+			family_contact_mult: if home_size > draw_params.global.max_house_spread {
+				draw_params.global.max_house_spread / home_size
 			} else {
 				1.0
 			},
@@ -205,6 +206,7 @@ impl Agent {
 
 	pub fn generate_agents(
 		config: &SimConfig,
+		draw_params: &input::DrawParams,
 		world: &mut World,
 		vaccine_schedule: &mut VaccineRollout,
 		infection_selector: &mut InfectionSelector,
@@ -230,6 +232,7 @@ impl Agent {
 					let agent = Rc::new(RefCell::new(Agent::init_agent(
 						world,
 						config,
+						draw_params,
 						vaccine_schedule,
 						home_patch.clone(),
 						size,

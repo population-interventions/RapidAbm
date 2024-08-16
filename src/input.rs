@@ -13,7 +13,7 @@ use dist;
 use error;
 use policy;
 use protection::{ProtFileType, ProtectionParameters};
-use simulation;
+use simulation::{self, GlobalParameters};
 use util;
 use vaccine::VaccineWave;
 
@@ -338,6 +338,7 @@ impl Default for DiseaseParameters {
 }
 
 #[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct ParameterRow {
 	parameter: String,
 	mean: f64,
@@ -345,6 +346,8 @@ pub struct ParameterRow {
 	min: f64,
 	max: f64,
 	distribution: dist::InputDistType,
+	covariance_matrix: Option<Box<PathBuf>>,
+	covariance_row: Option<u32>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -375,6 +378,22 @@ pub struct WorkerDistribution {
 	pub place_school: f64,
 	pub place_work: f64,
 	pub place_gather: f64,
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct GlobalConfig {
+	pub(crate) parameter_file: Box<PathBuf>,
+	pub(crate) param_percentile: Option<f64>,
+}
+
+impl Default for GlobalConfig {
+	fn default() -> Self {
+		GlobalConfig {
+			parameter_file: Box::new(PathBuf::from("data/test/sim_parameters.csv")),
+			param_percentile: None,
+		}
+	}
 }
 
 pub fn deserialize_bool<'de, D>(deserializer: D) -> Result<bool, D::Error>
@@ -447,12 +466,7 @@ pub fn read_model_spec(
 
 	let config = simulation::SimConfig {
 		sim_days: serde_json::from_value(raw_config["sim_days"].clone()).unwrap(),
-		global: read_sim_parameters(
-			value_to_path(raw_config["parameter_file"].clone())?,
-			value_to_number_option(raw_config["param_percentile"].clone()),
-			&mut master_rng,
-		)?,
-
+		global: serde_json::from_value::<GlobalConfig>(raw_config["global_params"].clone()).unwrap(),
 		track: serde_json::from_value::<TrackConfig>(raw_config["contact_tracing"].clone()).unwrap(),
 		world: serde_json::from_value::<WorldConfig>(raw_config["world_params"].clone()).unwrap(),
 		init: serde_json::from_value::<InitConfig>(raw_config["init_params"].clone()).unwrap(),
@@ -506,7 +520,7 @@ pub fn get_workplace_matrix(file: &Path) -> Result<HashMap<agent::WorkType, Work
 }
 
 #[rustfmt::skip]
-pub fn read_disease_files_table(
+fn read_disease_files_table(
 	config: &simulation::SimConfig,
 	rng: &mut StdRng,
 ) -> Result<Vec<DiseaseParameters>, Box<dyn Error>> {
@@ -564,12 +578,8 @@ pub fn read_disease_files_table(
 	Ok(disease_list)
 }
 
-pub fn read_sim_parameters(
-	parameter_file: Box<PathBuf>,
-	param_percentile: Option<f64>,
-	rng: &mut StdRng,
-) -> Result<simulation::SimParameters, Box<dyn Error>> {
-	let rdr = csv::Reader::from_path(&*parameter_file);
+fn read_sim_parameters(sim_config: &simulation::SimConfig, rng: &mut StdRng) -> Result<GlobalParameters, Box<dyn Error>> {
+	let rdr = csv::Reader::from_path(&*sim_config.global.parameter_file);
 	let mut map = structmap::GenericMap::new();
 	for result in rdr?.deserialize() {
 		let record: ParameterRow = result?;
@@ -577,18 +587,18 @@ pub fn read_sim_parameters(
 			record.parameter,
 			structmap::value::Value::new(
 				dist::DistType::get_distribution(record.distribution, record.mean, record.std, record.min, record.max)?
-					.draw_maybe_percentile(&param_percentile, rng)?,
+					.draw_maybe_percentile(&sim_config.global.param_percentile, rng)?,
 			),
 		);
 	}
-	let dis = simulation::SimParameters::from_genericmap(map);
+	let dis = GlobalParameters::from_genericmap(map);
 	if dis.has_default() {
 		return error::error("Missing row in simulation parameter file");
 	}
 	Ok(dis)
 }
 
-pub fn read_policy_file(config: &simulation::SimConfig) -> Result<Vec<PolicyParameters>, Box<dyn Error>> {
+fn read_policy_file(config: &simulation::SimConfig) -> Result<Vec<PolicyParameters>, Box<dyn Error>> {
 	let rdr = csv::Reader::from_path(&*config.policy.policy_file);
 	let mut rows: Vec<PolicyParameters> = Vec::new();
 	let mut stage = 0;
@@ -603,7 +613,7 @@ pub fn read_policy_file(config: &simulation::SimConfig) -> Result<Vec<PolicyPara
 	Ok(rows)
 }
 
-pub fn read_work_schedule_file(config: &simulation::SimConfig) -> Result<policy::WorkSchedule, Box<dyn Error>> {
+fn read_work_schedule_file(config: &simulation::SimConfig) -> Result<policy::WorkSchedule, Box<dyn Error>> {
 	let rdr = csv::Reader::from_path(&*config.agent.work_schedule_file);
 	let mut rows: Vec<WorkScheduleRow> = Vec::new();
 	let mut day_index = 0;
@@ -647,7 +657,7 @@ pub fn read_work_schedule_file(config: &simulation::SimConfig) -> Result<policy:
 	Ok(schedule)
 }
 
-pub fn read_vaccine_scheule_offests_file(config: &simulation::SimConfig, rng: &mut StdRng) -> Result<Vec<i32>, Box<dyn Error>> {
+fn read_vaccine_scheule_offests_file(config: &simulation::SimConfig, rng: &mut StdRng) -> Result<Vec<i32>, Box<dyn Error>> {
 	if let Some(file) = &config.vaccine.schedule_offsets {
 		let rdr = csv::Reader::from_path(&**file);
 		let mut offsets = Vec::new();
@@ -710,7 +720,7 @@ fn process_odds_ratio_protection_file(map: BTreeMap<String, Value>) -> Result<Pr
 }
 
 #[rustfmt::skip]
-pub fn read_protection_files(
+fn read_protection_files(
 	file_list: &Vec<(Box<PathBuf>, ProtFileType)>,
 	force_percentile: &Option<f64>,
 	rng: &mut StdRng,
@@ -771,7 +781,7 @@ pub fn read_protection_files(
 	Ok(prot_list)
 }
 
-pub fn read_vaccine_waves(config: &simulation::SimConfig) -> Result<Vec<VaccineWave>, Box<dyn Error>> {
+fn read_vaccine_waves(config: &simulation::SimConfig) -> Result<Vec<VaccineWave>, Box<dyn Error>> {
 	let rdr = csv::Reader::from_path(&*config.vaccine.vaccine_schedule);
 	let mut wave_list: Vec<VaccineWave> = Vec::new();
 	for result in rdr?.deserialize() {
@@ -780,4 +790,38 @@ pub fn read_vaccine_waves(config: &simulation::SimConfig) -> Result<Vec<VaccineW
 	}
 	//print!("{:?}\n", &wave_list);
 	Ok(wave_list)
+}
+
+pub struct DrawParams {
+	pub vaccine_waves: Vec<VaccineWave>,
+	pub vaccine_protection: Vec<ProtectionParameters>,
+	pub diseases: Vec<DiseaseParameters>,
+	pub disease_protection: Vec<ProtectionParameters>,
+	pub vaccine_schedule_offsets: Vec<i32>,
+	pub policy: Vec<PolicyParameters>,
+	pub work_schedule: policy::WorkSchedule,
+	pub global: GlobalParameters,
+}
+
+impl DrawParams {
+	pub fn new(config: &simulation::SimConfig, master_rng: &mut StdRng) -> Result<Self, Box<dyn Error>> {
+		Ok(DrawParams {
+			vaccine_waves: read_vaccine_waves(config)?,
+			vaccine_protection: read_protection_files(
+				&config.vaccine.vaccine_prot,
+				&config.vaccine.vaccine_percentile,
+				&mut StdRng::seed_from_u64(master_rng.next_u64()),
+			)?,
+			diseases: read_disease_files_table(&config, &mut StdRng::seed_from_u64(master_rng.next_u64()))?,
+			disease_protection: read_protection_files(
+				&config.disease.post_disease_prot,
+				&config.disease.disease_percentile,
+				&mut StdRng::seed_from_u64(master_rng.next_u64()),
+			)?,
+			vaccine_schedule_offsets: read_vaccine_scheule_offests_file(&config, &mut StdRng::seed_from_u64(master_rng.next_u64()))?,
+			policy: read_policy_file(&config)?,
+			work_schedule: read_work_schedule_file(&config)?,
+			global: read_sim_parameters(&config, &mut StdRng::seed_from_u64(master_rng.next_u64()))?,
+		})
+	}
 }

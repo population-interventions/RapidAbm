@@ -5,14 +5,14 @@ use agent::{Agent, WorkType};
 use infection::InfectStatus;
 use input::{self, PolicyParameters};
 use observer::Observer;
-use simulation::{SimConfig, SimParameters};
+use simulation::{GlobalParameters, SimConfig};
 
 use dist;
 use util;
 
 use crate::MAX_AGE;
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct WorkSchedule {
 	pub(crate) school: [f64; 7],
 	pub(crate) essential: [f64; 7],
@@ -61,10 +61,10 @@ pub struct Policy {
 }
 
 impl PolicyStage {
-	pub fn new(config: &SimConfig, raw: &PolicyParameters, work_schedule: &WorkSchedule) -> Self {
-		let isolate_effect = config.global.isolation_effect;
-		let bad_mask_effect = config.global.bad_mask_effect;
-		let good_mask_effect = config.global.good_mask_effect;
+	pub fn new(config: &SimConfig, draw_params: &input::DrawParams, raw: &PolicyParameters, work_schedule: &WorkSchedule) -> Self {
+		let isolate_effect = draw_params.global.isolation_effect;
+		let bad_mask_effect = draw_params.global.bad_mask_effect;
+		let good_mask_effect = draw_params.global.good_mask_effect;
 		let isolate_effect = util::odds_to_pr(util::pr_to_odds(isolate_effect) * raw.isolate_effect_mult);
 
 		PolicyStage {
@@ -97,18 +97,16 @@ impl PolicyStage {
 			worker_prop: raw.worker_prop,
 			essential_prop: raw.essential_prop,
 			student_prop: raw.student_prop,
-			incursion_probability: config.global.incursion_probability,
+			incursion_probability: draw_params.global.incursion_probability,
 		}
 	}
 }
 
 impl Policy {
-	pub fn new(config: &SimConfig, rng: StdRng) -> Result<Self, Box<dyn Error>> {
-		let raw_policy = input::read_policy_file(config)?;
-		let work_schedule = input::read_work_schedule_file(config)?;
+	pub fn new(config: &SimConfig, draw_params: &input::DrawParams, rng: StdRng) -> Result<Self, Box<dyn Error>> {
 		let mut stage_parameters = Vec::new();
-		for raw in raw_policy.iter() {
-			stage_parameters.push(PolicyStage::new(config, &raw, &work_schedule));
+		for raw in draw_params.policy.iter() {
+			stage_parameters.push(PolicyStage::new(&config, &draw_params, &raw, &draw_params.work_schedule));
 		}
 		let current_stage_index = config.init.stage;
 		let policy = Policy {
@@ -116,7 +114,7 @@ impl Policy {
 			current_stage: stage_parameters.get(current_stage_index as usize).unwrap().clone(),
 			days_in_stage: 0,
 			stage_parameters: stage_parameters,
-			work_schedule: work_schedule,
+			work_schedule: draw_params.work_schedule.clone(),
 			rng: rng,
 		};
 		Ok(policy)

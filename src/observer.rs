@@ -3,7 +3,7 @@ use serde::Serialize;
 use std::error::Error;
 use std::{cell::RefCell, fs, path, rc::Rc};
 
-use crate::{MAKE_CONTACT_MATRIX, MAX_AGE};
+use crate::{input, MAKE_CONTACT_MATRIX, MAX_AGE};
 use agent::Agent;
 use infection::InfectStatus;
 use policy::Policy;
@@ -530,7 +530,13 @@ impl<'a> Observer {
 		Ok(())
 	}
 
-	pub fn update_contact_matrix(self: &mut Self, agents: &Vec<Rc<RefCell<Agent>>>, world: &World, config: &SimConfig) {
+	pub fn update_contact_matrix(
+		self: &mut Self,
+		agents: &Vec<Rc<RefCell<Agent>>>,
+		world: &World,
+		config: &SimConfig,
+		draw_params: &input::DrawParams,
+	) {
 		let mut total_pop = [0; MAX_AGE as usize];
 		let mut community_contact = [[0.0; MAX_AGE as usize]; MAX_AGE as usize];
 		if let Some(agent_cache) = &world.agent_cache {
@@ -557,8 +563,8 @@ impl<'a> Observer {
 		if let Some(agent_house_cache) = &world.agent_house_cache {
 			for (_house_id, agent_id_list) in agent_house_cache.iter() {
 				let mut present = [0.0; MAX_AGE as usize];
-				let contact_mult = if agent_id_list.len() > config.global.max_house_spread as usize {
-					config.global.max_house_spread / agent_id_list.len() as f64
+				let contact_mult = if agent_id_list.len() > draw_params.global.max_house_spread as usize {
+					draw_params.global.max_house_spread / agent_id_list.len() as f64
 				} else {
 					1.0
 				};

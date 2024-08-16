@@ -1,10 +1,10 @@
+use nalgebra::{Cholesky, DMatrix};
+use ndarray::{Array1, Array2};
 use rand::{rngs::StdRng, Rng, SeedableRng};
 use rand_distr::{Beta, Distribution, Normal};
 use serde::{Deserialize, Serialize};
 use statrs::distribution::ContinuousCDF;
 use std::{error::Error, fmt};
-use nalgebra::{DMatrix, Cholesky};
-use ndarray::{Array2, Array1};
 
 use error;
 use family;
@@ -416,10 +416,7 @@ pub fn pick_random_option_ref<'a, T>(item_list: &'a Vec<RandomItem<T>>, rng: &mu
 	}));
 }
 
-fn generate_samples_from_covariance(
-	cov_matrix: &Vec<Vec<f64>>,
-	seed: u64,
-) -> Option<Vec<f64>> {
+fn generate_samples_from_covariance(cov_matrix: &Vec<Vec<f64>>, seed: u64) -> Option<Vec<f64>> {
 	let size = cov_matrix.len();
 	let flat: Vec<f64> = cov_matrix.into_iter().flatten().map(|x| *x).collect();
 	let array = DMatrix::from_row_slice(size, size, &flat);
@@ -428,12 +425,15 @@ fn generate_samples_from_covariance(
 	// Random number generator
 	let mut rng = StdRng::seed_from_u64(seed);
 
-	let normals: Array1<f64> = Array1::from_iter((0..size).map(|_| draw_normal(0.0, 1.0, -100.0, 100.0, &mut rng).unwrap()).into_iter());
+	let normals: Array1<f64> = Array1::from_iter(
+		(0..size)
+			.map(|_| draw_normal(0.0, 1.0, -100.0, 100.0, &mut rng).unwrap())
+			.into_iter(),
+	);
 	let factors = Array2::from_shape_vec((size, size), Vec::<f64>::from(decomposition.as_slice())).unwrap();
-	let result: Vec::<f64> = Vec::<f64>::from(factors.t().dot(&normals).as_slice().unwrap());
+	let result: Vec<f64> = Vec::<f64>::from(factors.t().dot(&normals).as_slice().unwrap());
 	Some(result)
 }
-
 
 fn calculate_covariance(x: &Vec<f64>, y: &Vec<f64>) -> Option<f64> {
 	if x.len() != y.len() || x.len() == 0 {
@@ -442,9 +442,7 @@ fn calculate_covariance(x: &Vec<f64>, y: &Vec<f64>) -> Option<f64> {
 	let n = x.len() as f64;
 	let mean_x = x.iter().sum::<f64>() / n;
 	let mean_y = y.iter().sum::<f64>() / n;
-	let cov: f64 = x.iter().zip(y.iter())
-		.map(|(&xi, &yi)| (xi - mean_x) * (yi - mean_y))
-		.sum::<f64>() / n;
+	let cov: f64 = x.iter().zip(y.iter()).map(|(&xi, &yi)| (xi - mean_x) * (yi - mean_y)).sum::<f64>() / n;
 	Some(cov)
 }
 
@@ -492,11 +490,7 @@ mod tests {
 
 	#[test]
 	fn chol_test() {
-		let nested_vec: Vec<Vec<f64>> = vec![
-			vec![1.0, 0.5, 0.2],
-			vec![0.5, 1.0, 0.3],
-			vec![0.2, 0.3, 1.0],
-		];
+		let nested_vec: Vec<Vec<f64>> = vec![vec![1.0, 0.5, 0.2], vec![0.5, 1.0, 0.3], vec![0.2, 0.3, 1.0]];
 
 		let mut pos_1 = Vec::<f64>::new();
 		let mut pos_2 = Vec::<f64>::new();

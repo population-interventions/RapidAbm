@@ -1,4 +1,5 @@
 mod agent;
+mod cov_matrix;
 mod dist;
 mod error;
 mod family;
@@ -61,7 +62,8 @@ fn main() {
 
 	println!("Running {} draw index {:?}, output {:?}", model_spec, draw_index, output_dir);
 
-	let (config, master_rng) = input::read_model_spec(model_spec, model_spec_path, draw_index, &output_dir).expect("Error reading model spec");
+	let (config, master_rng) =
+		input::read_model_spec(model_spec, model_spec_path, draw_index, &output_dir).expect("Error reading model spec");
 	let state = simulation::Simulation::init_simulation(config, master_rng);
 	let init_elapsed = init_start.elapsed();
 

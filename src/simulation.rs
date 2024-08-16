@@ -18,6 +18,44 @@ use input;
 
 use MAKE_CONTACT_MATRIX;
 
+#[derive(FromMap, Debug, Deserialize, Clone)]
+#[serde(deny_unknown_fields)]
+pub struct GlobalParameters {
+	pub(crate) isolation_effect: f64,
+	pub(crate) bad_mask_effect: f64,
+	pub(crate) good_mask_effect: f64,
+	pub(crate) infectivity_draw: f64,
+	pub(crate) max_house_spread: f64,
+	pub(crate) incursion_probability: f64,
+	pub(crate) start_week_day: f64,
+}
+
+impl GlobalParameters {
+	pub fn has_default(self: &Self) -> bool {
+		self.isolation_effect == -100.0
+			|| self.bad_mask_effect == -100.0
+			|| self.good_mask_effect == -100.0
+			|| self.infectivity_draw == -100.0
+			|| self.max_house_spread == -100.0
+			|| self.incursion_probability == -100.0
+			|| self.start_week_day == -100.0
+	}
+}
+
+impl Default for GlobalParameters {
+	fn default() -> Self {
+		GlobalParameters {
+			isolation_effect: -100.0,
+			bad_mask_effect: -100.0,
+			good_mask_effect: -100.0,
+			infectivity_draw: -100.0,
+			max_house_spread: -100.0,
+			incursion_probability: -100.0,
+			start_week_day: -100.0,
+		}
+	}
+}
+
 #[derive(PartialEq, Debug, Clone, Serialize, Deserialize)]
 pub enum FamilyGenerator {
 	Victoria,
@@ -35,52 +73,15 @@ pub struct SimConfig {
 	pub(crate) policy: input::PolicyConfig,
 	pub(crate) calibrate: Option<input::CalibrationConfig>,
 	pub(crate) output: input::OutputConfig,
-	pub(crate) global: SimParameters,
+	pub(crate) global: input::GlobalConfig,
 	pub(crate) sim_days: u32,
 	pub(crate) out_path: Box<PathBuf>,
-}
-
-#[derive(FromMap, Debug, Deserialize, Clone)]
-#[serde(deny_unknown_fields)]
-pub struct SimParameters {
-	pub(crate) isolation_effect: f64,
-	pub(crate) bad_mask_effect: f64,
-	pub(crate) good_mask_effect: f64,
-	pub(crate) infectivity_draw: f64,
-	pub(crate) max_house_spread: f64,
-	pub(crate) incursion_probability: f64,
-	pub(crate) start_week_day: f64,
-}
-
-impl SimParameters {
-	pub fn has_default(self: &Self) -> bool {
-		self.isolation_effect == -100.0
-			|| self.bad_mask_effect == -100.0
-			|| self.good_mask_effect == -100.0
-			|| self.infectivity_draw == -100.0
-			|| self.max_house_spread == -100.0
-			|| self.incursion_probability == -100.0
-			|| self.start_week_day == -100.0
-	}
-}
-
-impl Default for SimParameters {
-	fn default() -> Self {
-		SimParameters {
-			isolation_effect: -100.0,
-			bad_mask_effect: -100.0,
-			good_mask_effect: -100.0,
-			infectivity_draw: -100.0,
-			max_house_spread: -100.0,
-			incursion_probability: -100.0,
-			start_week_day: -100.0,
-		}
-	}
 }
 
 impl Default for SimConfig {
 	fn default() -> Self {
 		SimConfig {
+			global: input::GlobalConfig::default(),
 			world: input::WorldConfig::default(),
 			init: input::InitConfig::default(),
 			track: input::TrackConfig::default(),
@@ -90,7 +91,6 @@ impl Default for SimConfig {
 			policy: input::PolicyConfig::default(),
 			output: input::OutputConfig::default(),
 			calibrate: None,
-			global: SimParameters::default(),
 			sim_days: 30,
 			out_path: Box::new(PathBuf::from("output/default/1/")),
 		}
@@ -103,6 +103,7 @@ pub struct Simulation {
 	pub(crate) agents: Vec<Rc<RefCell<Agent>>>,
 	pub(crate) rng: StdRng,
 	pub(crate) config: SimConfig,
+	pub(crate) draw_params: input::DrawParams,
 	pub(crate) infection_selector: InfectionSelector,
 	pub(crate) vaccine_schedule: VaccineRollout,
 	pub(crate) policy: Policy,
@@ -115,19 +116,19 @@ impl Simulation {
 		let infection_rng = StdRng::seed_from_u64(master_rng.next_u64());
 		let vaccine_rng = StdRng::seed_from_u64(master_rng.next_u64());
 		let policy_rng = StdRng::seed_from_u64(master_rng.next_u64());
-		let mut parameter_rng = StdRng::seed_from_u64(master_rng.next_u64());
-		//print!("{:?}\n", parameters);
 
+		let draw_params = input::DrawParams::new(&config, &mut master_rng)?;
 		let world = Rc::new(RefCell::new(World::init_world(&config, world_rng)?));
 		print!("World Initialized\n");
 
-		let mut infection_selector = InfectionSelector::new(&config, infection_rng)?;
-		let mut vaccine_schedule = VaccineRollout::new(&config, vaccine_rng)?;
-		let policy = Policy::new(&config, policy_rng)?;
+		let mut infection_selector = InfectionSelector::new(&config, &draw_params, infection_rng)?;
+		let mut vaccine_schedule = VaccineRollout::new(&config, &draw_params, vaccine_rng)?;
+		let policy = Policy::new(&config, &draw_params, policy_rng)?;
 		print!("Policy Initialized\n");
 
 		let (agents, agents_ordered) = Agent::generate_agents(
 			&config,
+			&draw_params,
 			&mut world.borrow_mut(),
 			&mut vaccine_schedule,
 			&mut infection_selector,
@@ -158,6 +159,7 @@ impl Simulation {
 			observer: Observer::new(&config, &agents, &policy),
 			agents: agents,
 			config: config,
+			draw_params: draw_params,
 			infection_selector: infection_selector,
 			vaccine_schedule: vaccine_schedule,
 			rng: master_rng,
@@ -171,7 +173,7 @@ impl Simulation {
 	fn run_iteration(self: &mut Self, day: u32) -> Result<(), Box<dyn Error>> {
 		let mut world = self.world.borrow_mut();
 		self.policy.update_stage(&self.observer);
-		let week_day = (day + (self.config.global.start_week_day.floor() as u32)) % 7;
+		let week_day = (day + (self.draw_params.global.start_week_day.floor() as u32)) % 7;
 
 		self.agents.shuffle(&mut self.rng);
 		let mut traces_remaining = dist::draw_normal_integer(
@@ -217,7 +219,8 @@ impl Simulation {
 		}
 
 		if MAKE_CONTACT_MATRIX {
-			self.observer.update_contact_matrix(&self.agents, &world, &self.config);
+			self.observer
+				.update_contact_matrix(&self.agents, &world, &self.config, &self.draw_params);
 		}
 
 		if let Some(gif) = &mut self.out_gif {

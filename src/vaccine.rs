@@ -11,7 +11,7 @@ use dist;
 use error;
 use input;
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, Clone)]
 #[serde(deny_unknown_fields)]
 pub struct VaccineWave {
 	pub start_day: i32,
@@ -34,15 +34,11 @@ pub struct VaccineRollout {
 }
 
 impl VaccineRollout {
-	pub fn new(config: &SimConfig, mut rng: StdRng) -> Result<VaccineRollout, Box<dyn Error>> {
-		let vaccine_types = input::read_protection_files(&config.vaccine.vaccine_prot, &config.vaccine.vaccine_percentile, &mut rng)?;
-		let offsets = input::read_vaccine_scheule_offests_file(config, &mut rng)?;
-		let waves = input::read_vaccine_waves(&config)?;
-
+	pub fn new(config: &SimConfig, draw_params: &input::DrawParams, mut rng: StdRng) -> Result<VaccineRollout, Box<dyn Error>> {
 		Ok(VaccineRollout {
-			waves: waves,
-			offsets: offsets,
-			vaccine_types: vaccine_types,
+			waves: draw_params.vaccine_waves.clone(),
+			offsets: draw_params.vaccine_schedule_offsets.clone(),
+			vaccine_types: draw_params.vaccine_protection.clone(),
 			rng: rng,
 		})
 	}

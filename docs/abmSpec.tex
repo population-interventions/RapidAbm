@@ -160,7 +160,7 @@ The model is configured by a specification file found in \path{model_specs}. The
 	\path{draw_index} & $\textbf{integer}$ & The draw identified of the model. This can be overridden with the second command line argument. \\ \hline
 	\path{fixed_draws} & $\textbf{bool}$ & If true, then \path{draw_index} is used to seed the randomness of the model. Otherwise the randomness is seeded from entropy. \\ \hline
 	\path{sim_days} & $\textbf{integer}$ & The number of days that the model is run for. \\ \hline
-	\path{parameter_file} & $\textbf{path[csv]}$ & Global simulation parameters that should be drawn. See Section \ref{conf:parameter_file}. \\ \hline
+	\path{global_params} & $\textbf{table}$ & Global simulation parameters. See Section \ref{conf:parameter_file}. \\ \hline
 	\path{world_params} & $\textbf{table}$ & Configuration for the world size and location density. See Section \ref{conf:world_params}. \\ \hline
 	\path{init_params} & $\textbf{table}$ & Configuration for model initialisation. See Section \ref{conf:init_params}. \\ \hline
 	\path{agent_params} & $\textbf{table}$ & Configuration for agent generation and behaviour. See Section \ref{conf:agent_params}. \\ \hline
@@ -190,9 +190,14 @@ The interpretation of the numeric columns depends on the \path{distribution}. Th
 \end{xltabular}
 
 \subsection{Global Parameters}\label{conf:parameter_file}
-The global model parameters are set by \path{parameter_file} with rows formatted as in Section \ref{sec:inputFile}.
+The table \path{global_params} has the following keys.
 \begin{xltabular}{\linewidth}{| l | l | X |} \hline
-	Name & Type &Description \\ \hline
+	\path{parameter_file} & $\textbf{path[csv]}$ & A file for drawing global parameters. \\ \hline
+	\path{param_percentile*} & $\textbf{frac}$ & Percentile to use for global parameter draws. \\ \hline
+\end{xltabular}
+The \path{parameter_file} has with rows formatted as in Section \ref{sec:inputFile}.
+\begin{xltabular}{\linewidth}{| l | l | X |} \hline
+	Row Name & Type &Description \\ \hline
 	\path{isolation_effect} & $\textbf{frac}$ & A global multiplier on the effectiveness of isolation. The infectivity of an isolating agent is reduced by this fraction. \\ \hline
 	\path{bad_mask_effect} & $\textbf{frac}$ & The reduction in transmission achieved by an individual wearing the bad type of mask. \\ \hline
 	\path{good_mask_effect} & $\textbf{frac}$ & The reduction in transmission achieved by an individual wearing the good type of mask. \\ \hline

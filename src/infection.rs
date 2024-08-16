@@ -80,16 +80,14 @@ pub struct InfectionSelector {
 }
 
 impl InfectionSelector {
-	pub fn new(config: &SimConfig, mut rng: StdRng) -> Result<InfectionSelector, Box<dyn Error>> {
-		let parameters = input::read_disease_files_table(&config, &mut rng)?;
-		let protection_parameters =
-			input::read_protection_files(&config.disease.post_disease_prot, &config.disease.disease_percentile, &mut rng)?;
+	pub fn new(config: &SimConfig, draw_params: &input::DrawParams, mut rng: StdRng) -> Result<InfectionSelector, Box<dyn Error>> {
 		let mut disease_list = Vec::new();
-		for (id, parameter) in parameters.iter().enumerate() {
+		for (id, parameter) in draw_params.diseases.iter().enumerate() {
 			disease_list.push(InfectionType::new(
 				parameter,
-				&protection_parameters.get(id).unwrap(),
-				config,
+				&draw_params.disease_protection.get(id).unwrap(),
+				&config,
+				&draw_params,
 				id as u32,
 			)?);
 		}
@@ -168,6 +166,7 @@ impl InfectionType {
 		parameters: &DiseaseParameters,
 		protection_params: &ProtectionParameters,
 		config: &SimConfig,
+		draw_params: &input::DrawParams,
 		disease_type_id: u32,
 	) -> Result<InfectionType, Box<dyn Error>> {
 		let non_infectious_period = (1.0 - parameters.infectious_start_prop) * parameters.symptomatic_time;
@@ -177,7 +176,7 @@ impl InfectionType {
 			infectious_period: (infectious_end - non_infectious_period),
 			infectious_peak_prop: parameters.infectious_peak_prop,
 			notice_time: parameters.symptomatic_time,
-			peak_strength: config.disease.infectivity_mult * config.global.infectivity_draw * parameters.peak_infectivity,
+			peak_strength: config.disease.infectivity_mult * draw_params.global.infectivity_draw * parameters.peak_infectivity,
 			infectivity_het_dist: dist::DistType::get_distribution(
 				dist::InputDistType::LogNormal,
 				1.0,
