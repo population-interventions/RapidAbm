@@ -2,7 +2,9 @@
 	"draw_index" : 32,
 	"fixed_draws" : true,
 	"sim_days" : 600,
-	"parameter_file" : "data/calibrate/sim_parameters.csv",
+	"global_params" : {
+		"parameter_file" : "data/calibrate/sim_parameters.csv"
+	},
 	"hpc_params" : {
 		"time" : "5:00",
 		"memory" : "12000"

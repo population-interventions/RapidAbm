@@ -2,7 +2,9 @@
 	"draw_index" : 32,
 	"fixed_draws" : true,
 	"sim_days" : 2,
-	"parameter_file" : "data/test/sim_parameters.csv",
+	"global_params" : {
+		"parameter_file" : "data/test/sim_parameters.csv"
+	},
 	"world_params" : {
 		"world_width" : 41,
 		"world_height" : 41,

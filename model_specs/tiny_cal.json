@@ -2,7 +2,9 @@
 	"draw_index" : 32,
 	"fixed_draws" : false,
 	"sim_days" : 100,
-	"parameter_file" : "data/test/sim_parameters.csv",
+	"global_params" : {
+		"parameter_file" : "data/test/sim_parameters.csv"
+	},
 	"calibration" : {
 		"only_initial_cases_infect" : true,
 		"end_after_initial_cases" : true

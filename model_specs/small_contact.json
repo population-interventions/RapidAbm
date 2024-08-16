@@ -2,7 +2,9 @@
 	"draw_index" : 0,
 	"fixed_draws" : false,
 	"sim_days" : 75,
-	"parameter_file" : "data/test/contact_parameters.csv",
+	"global_params" : {
+		"parameter_file" : "data/test/contact_parameters.csv"
+	},
 	"world_params" : {
 		"world_width" : 491,
 		"world_height" : 491,
