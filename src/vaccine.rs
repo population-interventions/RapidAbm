@@ -6,6 +6,7 @@ use observer::OutEntry;
 use protection::{Protection, ProtectionParameters};
 use rand::rngs::StdRng;
 use simulation::SimConfig;
+use draw_reader::DrawParams;
 
 use dist;
 use error;
@@ -34,7 +35,7 @@ pub struct VaccineRollout {
 }
 
 impl VaccineRollout {
-	pub fn new(config: &SimConfig, draw_params: &input::DrawParams, mut rng: StdRng) -> Result<VaccineRollout, Box<dyn Error>> {
+	pub fn new(config: &SimConfig, draw_params: &DrawParams, mut rng: StdRng) -> Result<VaccineRollout, Box<dyn Error>> {
 		Ok(VaccineRollout {
 			waves: draw_params.vaccine_waves.clone(),
 			offsets: draw_params.vaccine_schedule_offsets.clone(),

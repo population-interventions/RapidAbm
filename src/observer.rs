@@ -8,8 +8,8 @@ use agent::Agent;
 use infection::InfectStatus;
 use policy::Policy;
 use simulation::Simulation;
+use draw_reader::DrawParams;
 use util;
-use vaccine::VaccineRollout;
 use world::World;
 
 use crate::simulation::SimConfig;
@@ -535,7 +535,7 @@ impl<'a> Observer {
 		agents: &Vec<Rc<RefCell<Agent>>>,
 		world: &World,
 		config: &SimConfig,
-		draw_params: &input::DrawParams,
+		draw_params: &DrawParams,
 	) {
 		let mut total_pop = [0; MAX_AGE as usize];
 		let mut community_contact = [[0.0; MAX_AGE as usize]; MAX_AGE as usize];

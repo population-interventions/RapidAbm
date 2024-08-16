@@ -12,6 +12,7 @@ use observer::Observer;
 use policy::Policy;
 use vaccine::VaccineRollout;
 use world::World;
+use draw_reader::DrawParams;
 
 use dist;
 use input;
@@ -103,7 +104,7 @@ pub struct Simulation {
 	pub(crate) agents: Vec<Rc<RefCell<Agent>>>,
 	pub(crate) rng: StdRng,
 	pub(crate) config: SimConfig,
-	pub(crate) draw_params: input::DrawParams,
+	pub(crate) draw_params: DrawParams,
 	pub(crate) infection_selector: InfectionSelector,
 	pub(crate) vaccine_schedule: VaccineRollout,
 	pub(crate) policy: Policy,
@@ -117,7 +118,7 @@ impl Simulation {
 		let vaccine_rng = StdRng::seed_from_u64(master_rng.next_u64());
 		let policy_rng = StdRng::seed_from_u64(master_rng.next_u64());
 
-		let draw_params = input::DrawParams::new(&config, &mut master_rng)?;
+		let draw_params = DrawParams::new(&config, &mut master_rng)?;
 		let world = Rc::new(RefCell::new(World::init_world(&config, world_rng)?));
 		print!("World Initialized\n");
 

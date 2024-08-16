@@ -3,7 +3,7 @@ use std::error::Error;
 
 use agent::{Agent, WorkType};
 use infection::InfectStatus;
-use input::{self, PolicyParameters};
+use draw_reader::{DrawParams, PolicyParameters};
 use observer::Observer;
 use simulation::{GlobalParameters, SimConfig};
 
@@ -61,7 +61,7 @@ pub struct Policy {
 }
 
 impl PolicyStage {
-	pub fn new(config: &SimConfig, draw_params: &input::DrawParams, raw: &PolicyParameters, work_schedule: &WorkSchedule) -> Self {
+	pub fn new(config: &SimConfig, draw_params: &DrawParams, raw: &PolicyParameters, work_schedule: &WorkSchedule) -> Self {
 		let isolate_effect = draw_params.global.isolation_effect;
 		let bad_mask_effect = draw_params.global.bad_mask_effect;
 		let good_mask_effect = draw_params.global.good_mask_effect;
@@ -103,7 +103,7 @@ impl PolicyStage {
 }
 
 impl Policy {
-	pub fn new(config: &SimConfig, draw_params: &input::DrawParams, rng: StdRng) -> Result<Self, Box<dyn Error>> {
+	pub fn new(config: &SimConfig, draw_params: &DrawParams, rng: StdRng) -> Result<Self, Box<dyn Error>> {
 		let mut stage_parameters = Vec::new();
 		for raw in draw_params.policy.iter() {
 			stage_parameters.push(PolicyStage::new(&config, &draw_params, &raw, &draw_params.work_schedule));

@@ -5,7 +5,7 @@ use crate::MAX_AGE;
 use agent::Agent;
 use dist;
 use input;
-use input::DiseaseParameters;
+use draw_reader::{DiseaseParameters, DrawParams};
 use observer::{self, Observer, OutEntry};
 use protection::{Protection, ProtectionParameters};
 use simulation::SimConfig;
@@ -80,7 +80,7 @@ pub struct InfectionSelector {
 }
 
 impl InfectionSelector {
-	pub fn new(config: &SimConfig, draw_params: &input::DrawParams, mut rng: StdRng) -> Result<InfectionSelector, Box<dyn Error>> {
+	pub fn new(config: &SimConfig, draw_params: &DrawParams, mut rng: StdRng) -> Result<InfectionSelector, Box<dyn Error>> {
 		let mut disease_list = Vec::new();
 		for (id, parameter) in draw_params.diseases.iter().enumerate() {
 			disease_list.push(InfectionType::new(
@@ -166,7 +166,7 @@ impl InfectionType {
 		parameters: &DiseaseParameters,
 		protection_params: &ProtectionParameters,
 		config: &SimConfig,
-		draw_params: &input::DrawParams,
+		draw_params: &DrawParams,
 		disease_type_id: u32,
 	) -> Result<InfectionType, Box<dyn Error>> {
 		let non_infectious_period = (1.0 - parameters.infectious_start_prop) * parameters.symptomatic_time;

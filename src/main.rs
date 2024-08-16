@@ -1,6 +1,7 @@
 mod agent;
 mod cov_matrix;
 mod dist;
+mod draw_reader;
 mod error;
 mod family;
 mod fancy_output;

@@ -8,6 +8,7 @@ use observer::Observer;
 use policy::Policy;
 use protection::Protection;
 use simulation::SimConfig;
+use draw_reader::DrawParams;
 use std::hash::{Hash, Hasher};
 use world::{Location, Patch, World};
 
@@ -91,7 +92,7 @@ impl Agent {
 	pub fn init_agent(
 		world: &mut World,
 		config: &SimConfig,
-		draw_params: &input::DrawParams,
+		draw_params: &DrawParams,
 		vaccine_schedule: &mut VaccineRollout,
 		home_patch: Patch,
 		home_size: f64,
@@ -206,7 +207,7 @@ impl Agent {
 
 	pub fn generate_agents(
 		config: &SimConfig,
-		draw_params: &input::DrawParams,
+		draw_params: &DrawParams,
 		world: &mut World,
 		vaccine_schedule: &mut VaccineRollout,
 		infection_selector: &mut InfectionSelector,
