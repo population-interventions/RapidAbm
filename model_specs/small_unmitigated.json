@@ -34,7 +34,6 @@
 		"default_disease_id" : 0,
 		"infectivity_mult" : 0.338730191771594,
 		"hosp_admit_time_prop": 0.8,
-		"hosp_duration": 10,
 		"disease_variants" : [
 			"data/flu/disease.csv"
 		],

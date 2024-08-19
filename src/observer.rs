@@ -492,7 +492,16 @@ impl<'a> Observer {
 		Ok(())
 	}
 
-	pub fn output_vervose_init(state: &Simulation) -> Result<(), Box<dyn Error>> {
+	fn write_global_init_state(state: &Simulation) -> Vec<OutEntry> {
+		let mut output = Vec::<OutEntry>::new();
+		output.push(OutEntry::new("global", 0, "isolation_effect", state.draw_params.global.isolation_effect));
+		output.push(OutEntry::new("global", 0, "bad_mask_effect", state.draw_params.global.bad_mask_effect));
+		output.push(OutEntry::new("global", 0, "good_mask_effect", state.draw_params.global.good_mask_effect));
+		output.push(OutEntry::new("global", 0, "incursion_probability", state.draw_params.global.incursion_probability));
+		output
+	}
+
+	pub fn output_verbose_init(state: &Simulation) -> Result<(), Box<dyn Error>> {
 		let mut writer = Self::get_file_writer_str(&String::from("init_state.csv"), &state.config)?;
 
 		if state.vaccine_schedule.vaccine_types.len() > 0 {
@@ -508,6 +517,10 @@ impl<'a> Observer {
 				"Waning OR per 100 days",
 				f64::exp(state.vaccine_schedule.vaccine_types[0].fatality_wane * 100.0),
 			))?;
+		}
+		let global_states = Self::write_global_init_state(state);
+		for line in global_states.iter() {
+			writer.serialize(line)?;
 		}
 		let disease_states = state.infection_selector.write_init_state();
 		for line in disease_states.iter() {
@@ -525,7 +538,7 @@ impl<'a> Observer {
 			Self::output_init_vaccine(&state.agents, &state.config)?;
 		}
 		if state.config.output.output_verbose_init {
-			Self::output_vervose_init(&state)?;
+			Self::output_verbose_init(&state)?;
 		}
 		Ok(())
 	}

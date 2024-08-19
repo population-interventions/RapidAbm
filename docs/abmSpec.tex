@@ -305,7 +305,6 @@ The disease parameters are set in the \path{disease_params} table in the model s
 	\path{default_disease_id*} & $\textbf{integer}$ & The disease ID used to initialise the model. Defaults to 0. \\ \hline
 	\path{infectivity_mult} & $\textbf{number}$ & A global multiplier on peak infectivity of diseases. \\ \hline
 	\path{hosp_admit_time_prop} & $\textbf{frac}$ & The proportion of infective time at which someone is admitted to hospital. In the notation below, hospitalisation day is $A + (C - A) * \text{\path{hosp_admit_time_prop}}$. \\ \hline
-	\path{hosp_duration} & $\textbf{integer}$ & How many days someone is in hospital. \\ \hline
 	\path{disease_variants} & $\textbf{list[path[csv]]}$ & A list of disease specification files. The position in the list is the disease ID of the disease, starting at zero. \\ \hline
 	\path{post_disease_prot} & $\textbf{list[\ldots]}$ & A list of pairs $(\textbf{path[csv]}, \textbf{file type})$ that specify protection conferred by recovering from the corresponding disease ID. See Section \ref{conf:prot_params}.\\ \hline
 	\path{disease_percentile*} & $\textbf{frac}$ & Percentile to use for disease parameter draws. \\ \hline

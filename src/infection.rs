@@ -53,7 +53,8 @@ pub struct InfectionType {
 	pub peak_strength: f64,
 	pub infectivity_het_dist: dist::DistType,
 	pub hosp_admit_time_prop: f64,
-	pub hosp_duration: u32,
+	pub hosp_duration: f64,
+	pub icu_duration: f64,
 	pub track_attempts: u32,
 	pub track_chance: f64,
 	pub asymptomatic_track_mult: f64,
@@ -153,6 +154,7 @@ impl InfectionSelector {
 			output.push(OutEntry::new("disease", id, "hosp_risk_90", disease.hosp_chance[90]));
 			output.push(OutEntry::new("disease", id, "icu_risk_given_hosp", disease.icu_given_hosp_chance));
 			output.push(OutEntry::new("disease", id, "hosp_days", disease.hosp_duration as f64));
+			output.push(OutEntry::new("disease", id, "icu_days", disease.icu_duration as f64));
 			output.push(OutEntry::new("disease", id, "fatality_risk_10", disease.fataly_chance[10]));
 			output.push(OutEntry::new("disease", id, "fatality_risk_90", disease.fataly_chance[90]));
 			output.append(&mut disease.post_immunity_params.write_init_state("disease_prot", id));
@@ -197,7 +199,8 @@ impl InfectionType {
 			track_from_notice_delay: config.track.track_from_notice_delay,
 			track_attempts: config.track.track_attempts,
 			track_chance: config.track.track_chance,
-			hosp_duration: config.disease.hosp_duration,
+			hosp_duration: parameters.hosp_days,
+			icu_duration: parameters.icu_days,
 			post_immunity_params: protection_params.clone(),
 			asymptomatic_chance: util::generate_outcome_age_cache(
 				parameters.asymptomatic_prop,
@@ -296,21 +299,26 @@ impl InfectionType {
 			None
 		};
 
-		let icu_day = if hosp_day.is_some() && dist::with_probability(self.icu_given_hosp_chance, rng) {
-			Some(dist::random_round(
-				self.hosp_admit_time_prop * (infection_end_day - self.non_infectious_period) + self.non_infectious_period,
-				rng,
-			) as u32)
+		let icu_day = if let Some(hosp) = hosp_day {
+			if dist::with_probability(self.icu_given_hosp_chance, rng) {
+				Some(hosp + dist::random_round(self.hosp_duration, rng) as u32)
+			} else {
+				None
+			}
 		} else {
 			None
 		};
-		let elapsed_days = 0.max(-day) as u32; // For infections assigned prior to the simulation starting
 
-		let max_days = if let Some(hosp) = hosp_day {
-			hosp + self.hosp_duration
+		let max_days = if let Some(icu) = icu_day {
+			icu + dist::random_round(self.icu_duration, rng) as u32
+		} else if let Some(hosp) = hosp_day {
+			hosp + dist::random_round(self.hosp_duration, rng) as u32
 		} else {
 			f64::ceil(infection_end_day) as u32
 		};
+
+		// For infections assigned prior to the simulation starting
+		let elapsed_days = 0.max(-day) as u32; 
 		// Do not start the simulation with previous infections that killed people.
 		let fatal = (elapsed_days < max_days) && dist::with_probability(fatal_chance, rng);
 

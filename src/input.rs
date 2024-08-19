@@ -131,7 +131,6 @@ impl Default for VaccineConfig {
 #[serde(deny_unknown_fields)]
 pub struct DiseaseConfig {
 	pub(crate) hosp_admit_time_prop: f64,
-	pub(crate) hosp_duration: u32,
 	pub(crate) default_disease_id: Option<u32>,
 	pub(crate) disease_variants: Vec<Box<PathBuf>>,
 	pub(crate) post_disease_prot: Vec<(Box<PathBuf>, ProtFileType)>,
@@ -144,7 +143,6 @@ impl Default for DiseaseConfig {
 		DiseaseConfig {
 			infectivity_mult: 0.5,
 			hosp_admit_time_prop: 0.8,
-			hosp_duration: 10,
 			default_disease_id: Some(0),
 			disease_variants: vec![Box::new(PathBuf::from("data/test/disease_parameters.csv"))],
 			post_disease_prot: vec![(
