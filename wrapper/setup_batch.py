@@ -5,9 +5,10 @@ import sys
 import source.include.utilities as util
 import source.abm as abm
 import source.process as process
+import source.batch as batch
 
-modelName = sys.argv[1] if len(sys.argv) > 1 else 'small_filter'
+modelName = sys.argv[1] if len(sys.argv) > 1 else 'small_batch'
 scratchDir = sys.argv[2] if len(sys.argv) > 2 else 'C:/Dev/Repos/ABM/scratch'
 
 
-modelData = util.LoadJson('../model_specs/wrapper/{}'.format(modelName))
+batch.SetupBatch(modelName, scratchDir)

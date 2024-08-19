@@ -3,7 +3,7 @@
 	"fixed_draws" : false,
 	"sim_days" : 100,
 	"global_params" : {
-		"parameter_file" : "data/test/sim_parameters.csv"
+		"parameter_file" : "data/flu/sim_parameters.csv"
 	},
 	"calibration" : {
 		"only_initial_cases_infect" : true,
@@ -25,10 +25,10 @@
 		"family_generator" : "Victoria",
 		"agent_count" : 6681000,
 		"agent_speed" : 1,
-		"population_file" : "data/test/pop.csv",
-		"workplace_matrix_file" : "data/test/workplace_matrix.csv",
+		"population_file" : "data/flu/pop.csv",
+		"workplace_matrix_file" : "data/flu/workplace_matrix.csv",
 		"work_radius" : 15.0,
-		"work_schedule_file" : "data/test/work_schedule.csv"
+		"work_schedule_file" : "data/flu/work_schedule.csv"
 	},
 	"disease_params" : {
 		"disease_percentile" : 0.5,
@@ -37,10 +37,10 @@
 		"hosp_admit_time_prop": 0.8,
 		"hosp_duration": 10,
 		"disease_variants" : [
-			"data/test/disease_parameters.csv"
+			"data/flu/disease_parameters.csv"
 		],
 		"post_disease_prot" : [
-			["data/test/post_infection_immunity.csv", "Direct"]
+			["data/flu/post_infection_immunity.csv", "Direct"]
 		]
 	},
 	"vaccine_params" : {

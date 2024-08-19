@@ -25,10 +25,10 @@
 		"family_generator" : "Victoria",
 		"agent_count" : 334050,
 		"agent_speed" : 1,
-		"population_file" : "data/test/pop.csv",
-		"workplace_matrix_file" : "data/test/workplace_matrix.csv",
+		"population_file" : "data/flu/pop.csv",
+		"workplace_matrix_file" : "data/flu/workplace_matrix.csv",
 		"work_radius" : 25.0,
-		"work_schedule_file" : "data/test/work_schedule.csv"
+		"work_schedule_file" : "data/flu/work_schedule.csv"
 	},
 	"disease_params" : {
 		"default_disease_id" : 0,

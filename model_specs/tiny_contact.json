@@ -3,7 +3,7 @@
 	"fixed_draws" : false,
 	"sim_days" : 50,
 	"global_params" : {
-		"parameter_file" : "data/test/contact_parameters.csv"
+		"parameter_file" : "data/flu/contact_parameters.csv"
 	},
 	"world_params" : {
 		"world_width" : 100,
@@ -21,10 +21,10 @@
 		"family_generator" : "Victoria",
 		"agent_count" : 18000,
 		"agent_speed" : 1,
-		"population_file" : "data/test/pop_contact.csv",
-		"workplace_matrix_file" : "data/test/workplace_matrix.csv",
+		"population_file" : "data/flu/pop_contact.csv",
+		"workplace_matrix_file" : "data/flu/workplace_matrix.csv",
 		"work_radius" : 50.0,
-		"work_schedule_file" : "data/test/work_schedule.csv"
+		"work_schedule_file" : "data/flu/work_schedule.csv"
 	},
 	"disease_params" : {
 		"default_disease_id" : 0,

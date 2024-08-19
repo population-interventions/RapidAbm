@@ -53,6 +53,12 @@ def CondTqdm(*args, **kwargs):
 		return tqdm.tqdm(*args, **kwargs)
 	return args[0]
 
+
+def PrintReturn(bla):
+	print(bla)
+	return bla
+
+
 cyclicAcc = 0
 def CyclicTimePrint(acc, *args):
 	global cyclicAcc
@@ -1689,11 +1695,17 @@ def FullCrossProduct_unpacked(table):
 	result = [DictRemove(x, '_') for x in result]
 	return result
 
-def FullCrossProduct(dimensions):
+
+def FullCrossProduct(dimensions, dictValues=False):
 	# Optimised, or at least pythonised, version of the above.
 	keys = dimensions.keys()
 	values = dimensions.values()
-	result = [dict(zip(keys, combination)) for combination in itertools.product(*values)]
+	if dictValues:
+		# Returns the values in dict dimensions.
+		result = [{k : dimensions[k][v] for k, v in dict(zip(keys, combination)).items()} for combination in itertools.product(*values)]
+	else:
+		# Returns values in a list of dimensions, or keys in a dict of dimensions.
+		result = [dict(zip(keys, combination)) for combination in itertools.product(*values)]
 	return result
 
 
