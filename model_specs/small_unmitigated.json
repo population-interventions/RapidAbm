@@ -39,7 +39,7 @@
 			"data/flu/disease.csv"
 		],
 		"post_disease_prot" : [
-			["data/flu/post_infection_immunity.csv", ""]
+			["data/flu/post_infection_immunity.csv", "Direct"]
 		]
 	},
 	"vaccine_params" : {
