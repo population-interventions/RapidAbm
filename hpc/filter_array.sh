@@ -33,17 +33,17 @@ cd '/data/gpfs/projects/punim1497/abm/rapidAbm/wrapper'
 hpcMem=$(python readWrapperParamForBash.py $name memory 4000)
 hpcTime=$(python readWrapperParamForBash.py $name time 0:10:00)
 
-cd $BASE_FOLDER
+cd $scriptDir
 
-BUILD=$(sbatch --export=name=$name,scratch=$scratch --output=$scriptDir/slurm-%A-build.out --time=4:00 --array=0 build_model.slurm)
+BUILD=$(sbatch --export=name=$name,scratch=$scratch --time=4:00 --array=0 $BASE_FOLDER/build_model.slurm)
 echo $BUILD
 SUB_BUILD=$(echo ${BUILD##* })
 
-MAIN=$(sbatch --export=name=$name,scratch=$scratch,offset=$offset --output=$scriptDir/slurm-%A_%a-array.out --array=0-$runs --dependency=afterok:$SUB_BUILD --time=$hpcTime --mem-per-cpu=$hpcMem main_run_filter.slurm)
+MAIN=$(sbatch --export=name=$name,scratch=$scratch,offset=$offset --array=0-$runs --dependency=afterok:$SUB_BUILD --time=$hpcTime --mem-per-cpu=$hpcMem $BASE_FOLDER/main_run_filter.slurm)
 echo $MAIN
 SUB_MAIN=$(echo ${MAIN##* })
 
-POST=$(sbatch --export=name=$name,scratch=$scratch --output=$scriptDir/slurm-%A-post.out --time=5:00 --array=0 --dependency=afterok:$SUB_MAIN post_stats.slurm)
+POST=$(sbatch --export=name=$name,scratch=$scratch --dependency=afterok:$SUB_MAIN $BASE_FOLDER/post_stats.slurm)
 echo $POST
 SUB_POST=$(echo ${POST##* })
 

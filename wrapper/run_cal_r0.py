@@ -80,7 +80,7 @@ modelData = util.LoadJson('../model_specs/wrapper/{}'.format(modelName))
 abmName = modelData['abmName']
 abmSpec = util.LoadJson('../model_specs/{}'.format(abmName))
 
-for guess in modelData['initialGuesses']:
+for guess in [(x + 1)*0.2 for x in range(5)]:
 	EvaluateGuess(modelData, abmSpec, abmName, guesses, guess)
 
 guessRange = modelData['guessRandomRange']
@@ -88,7 +88,7 @@ for i in tqdm.tqdm(range(modelData['iterations'])):
 	rawGuess = RunRegression(modelData, guesses)
 	nextGuess = rawGuess * (1 + np.random.uniform()*2*guessRange - guessRange)
 	if nextGuess < 0.05:
-		nextGuess = 0.05
+		nextGuess = np.random.uniform() + 0.1
 	EvaluateGuess(modelData, abmSpec, abmName, guesses, nextGuess)
 	df = pd.DataFrame({'raw' : rawGuess, 'varied' : nextGuess}, index=[0])
 	util.OutputToFile(df, '../output/{}/estimates'.format(modelName))
