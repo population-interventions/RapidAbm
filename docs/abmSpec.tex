@@ -449,7 +449,7 @@ Define the function $\text{Odds}: [0,1] \to \mathbb{R}^+$, that converts probabi
 \end{align*}
 Let $t$ be the number of days since the protection was applied. Then the proportional reduction in the disease parameter is
 \begin{align*}
-	m := \text{Odds}^{-1}\left(\frac{\text{Exp}(\text{Exp}^{-1}(\text{Odds}(b)) - wt)}{f} \right).
+	m := \text{Odds}^{-1}\left(\frac{\text{Ln}^{-1}(\text{Ln}(\text{Odds}(b)) - wt)}{f} \right).
 \end{align*}
 
 The disease parameter is then multiplied by $(1 - m)$, and this is repeated for each source of protection. The upshot of the calculation is that waning is applied on the log odds scale, while immune escape is applied on the odds scale, and that sources of protection can counter immune escape.
