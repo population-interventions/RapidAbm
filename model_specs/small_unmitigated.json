@@ -39,7 +39,7 @@
 			"data/flu/disease.csv"
 		],
 		"post_disease_prot" : [
-			["data/flu/post_infection_immunity.csv", "OddsRatioMethod"]
+			["data/flu/post_infection_immunity.csv", ""]
 		]
 	},
 	"vaccine_params" : {
