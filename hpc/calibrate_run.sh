@@ -27,13 +27,13 @@ cd '/data/gpfs/projects/punim1497/abm/rapidAbm/wrapper'
 hpcMem=$(python readWrapperParamForBash.py $name hpc_memory 4000)
 hpcTime=$(python readWrapperParamForBash.py $name hpc_time 1:00:00)
 
-cd $BASE_FOLDER
+cd $scriptDir
 
-BUILD=$(sbatch --export=name=$name,scratch=$scratch --output=$scriptDir/slurm-%j-build.out --time=4:00 --array=0 build_model.slurm)
+BUILD=$(sbatch --export=name=$name,scratch=$scratch --time=4:00 --array=0 $BASE_FOLDER/build_model.slurm)
 echo $BUILD
 SUB_BUILD=$(echo ${BUILD##* })
 
-MAIN=$(sbatch --export=name=$name,scratch=$scratch --output=$scriptDir/slurm-%j-calibrate.out --array=0 --dependency=afterok:$SUB_BUILD --time=$hpcTime --mem-per-cpu=$hpcMem main_calibrate.slurm)
+MAIN=$(sbatch --export=name=$name,scratch=$scratch --array=0 --dependency=afterok:$SUB_BUILD --time=$hpcTime --mem-per-cpu=$hpcMem $BASE_FOLDER/main_calibrate.slurm)
 echo $MAIN
 SUB_MAIN=$(echo ${MAIN##* })
 
