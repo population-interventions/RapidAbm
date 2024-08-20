@@ -1,17 +1,17 @@
 
 import copy
-
+import math
 import source.include.utilities as util
 
 def CovertToR0Cal(spec):
 	spec = copy.deepcopy(spec)
 	
-	spec['global_params']['incursion_mult'] = 0
-	spec['global_params']['calibration'] = {
-		"only_initial_cases_infect" : true,
-		"end_after_initial_cases" : true
+	spec['calibration'] = {
+		"only_initial_cases_infect" : True,
+		"end_after_initial_cases" : True
 	}
-	spec['init_params']['infections'] = floor(spec['agent_params']['agent_count'] / 40)
+	spec['global_params']['incursion_mult'] = 0
+	spec['init_params']['infections'] = math.floor(spec['agent_params']['agent_count'] / 40)
 	spec['vaccine_params']['disable_component'] = True
 	spec['policy_params']['max_stage'] = 0
 	spec['contact_tracing']['daily_trace_limit'] = 0

@@ -494,10 +494,36 @@ impl<'a> Observer {
 
 	fn write_global_init_state(state: &Simulation) -> Vec<OutEntry> {
 		let mut output = Vec::<OutEntry>::new();
-		output.push(OutEntry::new("global", 0, "isolation_effect", state.draw_params.global.isolation_effect));
-		output.push(OutEntry::new("global", 0, "bad_mask_effect", state.draw_params.global.bad_mask_effect));
-		output.push(OutEntry::new("global", 0, "good_mask_effect", state.draw_params.global.good_mask_effect));
-		output.push(OutEntry::new("global", 0, "incursion_probability", state.draw_params.global.incursion_probability));
+		output.push(OutEntry::new(
+			"global",
+			0,
+			"isolation_effect",
+			state.draw_params.global.isolation_effect,
+		));
+		output.push(OutEntry::new(
+			"global",
+			0,
+			"bad_mask_effect",
+			state.draw_params.global.bad_mask_effect,
+		));
+		output.push(OutEntry::new(
+			"global",
+			0,
+			"good_mask_effect",
+			state.draw_params.global.good_mask_effect,
+		));
+		output.push(OutEntry::new(
+			"global",
+			0,
+			"incursion_probability",
+			state.draw_params.global.incursion_probability,
+		));
+		output.push(OutEntry::new(
+			"global",
+			0,
+			"incursion_post",
+			state.draw_params.global.incursion_probability * state.config.global.incursion_mult,
+		));
 		output
 	}
 

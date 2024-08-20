@@ -42,7 +42,7 @@ impl VaccineRollout {
 				offsets: Vec::new(),
 				vaccine_types: Vec::new(),
 				rng: rng,
-			}) 
+			});
 		}
 		Ok(VaccineRollout {
 			waves: draw_params.vaccine_waves.clone(),

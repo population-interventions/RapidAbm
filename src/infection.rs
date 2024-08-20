@@ -318,7 +318,7 @@ impl InfectionType {
 		};
 
 		// For infections assigned prior to the simulation starting
-		let elapsed_days = 0.max(-day) as u32; 
+		let elapsed_days = 0.max(-day) as u32;
 		// Do not start the simulation with previous infections that killed people.
 		let fatal = (elapsed_days < max_days) && dist::with_probability(fatal_chance, rng);
 

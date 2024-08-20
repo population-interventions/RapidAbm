@@ -35,7 +35,7 @@ hpcTime=$(python readWrapperParamForBash.py $name time 0:10:00)
 
 cd $scriptDir
 
-BUILD=$(sbatch --export=name=$name,scratch=$scratch --time=4:00 --array=0 $BASE_FOLDER/build_model.slurm)
+BUILD=$(sbatch --export=name=$name,scratch=$scratch --time=4:00 --array=0 $BASE_FOLDER/build_and_setup_model.slurm)
 echo $BUILD
 SUB_BUILD=$(echo ${BUILD##* })
 
