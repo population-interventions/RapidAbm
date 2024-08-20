@@ -180,11 +180,11 @@ Model parameters of type $\textbf{path[csv]}$ refer to standalone csv tables. Ma
 	\item The \path{parameter} column is the name of the parameters. Each file requires a particular set of rows.
 	\item The \path{distribution} column determines the type of distribution that the parameter is drawn from.
 	\item The \path{mean}, \path{std}, \path{min} and \path{max} columns parameterise the distribution. Some of the columns may be ignored, depending on the distribution type.
-	\item The \path{cov_matrix} and \path{cov_row} columns determine the correlation structure of the draws. These are optional, so the cells can be left blank.
+	\item The \path{cov_matrix} and \path{cov_row} columns define the correlation structure of the draws. These are optional, so the cells can be left blank, and if no covariance is required then the columns can be completely absent. Just add these columns if you need them and they are missing.
 \end{itemize}
-Files of this type have no optimal parameters because there is no (nice) way to check for typos, so requiring every parameter is the only way to be sure about the input data.
+Files of this type have no optional parameters because there is no (nice) way to check for typos, so requiring every parameter is the only way to be sure about the input data.
 
-The following distribution types are available. Every distribution that uses \path{mean} and \path{std} has the specified mean and standard deviation. The values are not converted onto other scales.
+The following distribution types are available. Every distribution that uses \path{mean} and \path{std} has the specified mean and standard deviation on the absolute scale.
 \begin{xltabular}{\linewidth}{| l | X |} \hline
 	Type & Description \\ \hline 
 	\path{Fixed} & Takes the value of \path{mean}. \\ \hline
@@ -214,6 +214,7 @@ Each covariance matrix is drawn from once per run. This allows many parameters t
 The table \path{global_params} has the following keys.
 \begin{xltabular}{\linewidth}{| l | l | X |} \hline
 	\path{parameter_file} & $\textbf{path[csv]}$ & A file for drawing global parameters. \\ \hline
+	\path{incursion_mult*} & $\textbf{frac}$ & A multiplier on the incursion probability, used to disable incursions by model generators for $R_0$ estimation. Defaults to $1$. \\ \hline
 	\path{param_percentile*} & $\textbf{frac}$ & Percentile to use for global parameter draws. \\ \hline
 \end{xltabular}
 The \path{parameter_file} has with rows formatted as in Section \ref{sec:inputFile}.
@@ -371,6 +372,7 @@ The vaccine parameters are set in the \path{disease_params} table in the model s
 
 \begin{xltabular}{\linewidth}{| l | l | X |} \hline
 	Name & Type & Description \\ \hline 
+	\path{disable_component*} & $\textbf{bool}$ & Disables all vaccine and previous infection. Defaults to \path{false}. \\ \hline
 	\path{vaccine_schedule} & $\textbf{path[csv]}$ & A file that defines the vaccine rollouts as well as previous vaccination and infection. \\ \hline
 	\path{schedule_offsets*} & $\textbf{path[csv]}$ & A parameter file that defines random offsets for protection periods. This is perhaps most useful for defining offsets to past vaccination and infection. \\ \hline
 	\path{vaccine_prot} & $\textbf{list[\ldots]}$ & A list of pairs $(\textbf{path[csv]}, \textbf{file type})$ that specify vaccinations that can be given by vaccine schedules. \\ \hline
@@ -513,6 +515,7 @@ The policy parameters are set in the \path{policy_params} table of the model spe
 \begin{xltabular}{\linewidth}{| l | l | X |} \hline
 	Name & Type & Description \\ \hline 
 	\path{policy_file} & $\textbf{path[csv]}$ & The file containing the different policy levels. \\ \hline
+	\path{max_stage*} & $\textbf{integer}$ & Set this to set the maximum stage that the model can reach. \\ \hline
 \end{xltabular}
 
 The \path{policy_file} defines public health measures for each stage of restrictions, and defines the requirements for moving between stages. 

@@ -36,6 +36,14 @@ pub struct VaccineRollout {
 
 impl VaccineRollout {
 	pub fn new(config: &SimConfig, draw_params: &DrawParams, mut rng: StdRng) -> Result<VaccineRollout, Box<dyn Error>> {
+		if config.vaccine.disable_component {
+			return Ok(VaccineRollout {
+				waves: Vec::new(),
+				offsets: Vec::new(),
+				vaccine_types: Vec::new(),
+				rng: rng,
+			}) 
+		}
 		Ok(VaccineRollout {
 			waves: draw_params.vaccine_waves.clone(),
 			offsets: draw_params.vaccine_schedule_offsets.clone(),

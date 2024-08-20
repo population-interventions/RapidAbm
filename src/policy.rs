@@ -55,6 +55,7 @@ pub struct Policy {
 	pub current_stage_index: u32,
 	pub current_stage: PolicyStage,
 	pub days_in_stage: u32,
+	max_stage: Option<u32>,
 	stage_parameters: Vec<PolicyStage>,
 	work_schedule: WorkSchedule,
 	rng: StdRng,
@@ -97,7 +98,7 @@ impl PolicyStage {
 			worker_prop: raw.worker_prop,
 			essential_prop: raw.essential_prop,
 			student_prop: raw.student_prop,
-			incursion_probability: draw_params.global.incursion_probability,
+			incursion_probability: draw_params.global.incursion_probability * config.global.incursion_mult,
 		}
 	}
 }
@@ -108,11 +109,15 @@ impl Policy {
 		for raw in draw_params.policy.iter() {
 			stage_parameters.push(PolicyStage::new(&config, &draw_params, &raw, &draw_params.work_schedule));
 		}
-		let current_stage_index = config.init.stage;
+		let mut current_stage_index = config.init.stage;
+		if let Some(max_stage) = config.policy.max_stage {
+			current_stage_index = u32::min(current_stage_index, max_stage);
+		}
 		let policy = Policy {
 			current_stage_index: current_stage_index,
 			current_stage: stage_parameters.get(current_stage_index as usize).unwrap().clone(),
 			days_in_stage: 0,
+			max_stage: config.policy.max_stage,
 			stage_parameters: stage_parameters,
 			work_schedule: draw_params.work_schedule.clone(),
 			rng: rng,
@@ -143,6 +148,13 @@ impl Policy {
 		if let Some(up_track) = self.current_stage.up_track {
 			if up_track <= current_status.cur_tracked {
 				stage_direction = 1;
+			}
+		}
+		if stage_direction > 0 {
+			if let Some(max_stage) = self.max_stage {
+				if self.current_stage_index >= max_stage {
+					stage_direction = 0;
+				}
 			}
 		}
 		if stage_direction != 0 {

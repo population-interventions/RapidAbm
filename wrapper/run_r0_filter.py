@@ -20,7 +20,7 @@ r0 = process.GetR0(modelOutput)
 
 while r0 < modelData['minimum_r0']:
 	print(index, r0)
-	index = index + batchSize
+	index = index + util.Opt(modelData, 'r0_search_offset', 10000)
 	modelOutput = abm.RunModel(modelName, modelData['r0_model'], scratchDir, index)
 	r0 = process.GetR0(modelOutput)
 

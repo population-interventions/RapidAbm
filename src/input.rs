@@ -114,6 +114,8 @@ pub struct VaccineConfig {
 	pub(crate) schedule_offsets: Option<Box<PathBuf>>,
 	pub(crate) vaccine_prot: Vec<(Box<PathBuf>, ProtFileType)>,
 	pub(crate) vaccine_percentile: Option<f64>,
+	#[serde(default)]
+	pub(crate) disable_component: bool,
 }
 
 impl Default for VaccineConfig {
@@ -123,6 +125,7 @@ impl Default for VaccineConfig {
 			schedule_offsets: None,
 			vaccine_prot: vec![(Box::new(PathBuf::from("data/test/base_vaccine.csv")), ProtFileType::Direct)],
 			vaccine_percentile: None,
+			disable_component: false,
 		}
 	}
 }
@@ -158,12 +161,14 @@ impl Default for DiseaseConfig {
 #[serde(deny_unknown_fields)]
 pub struct PolicyConfig {
 	pub(crate) policy_file: Box<PathBuf>,
+	pub(crate) max_stage: Option<u32>,
 }
 
 impl Default for PolicyConfig {
 	fn default() -> Self {
 		PolicyConfig {
 			policy_file: Box::new(PathBuf::from("data/test/policy.csv")),
+			max_stage: None,
 		}
 	}
 }
@@ -243,6 +248,8 @@ pub struct WorkerDistribution {
 #[serde(deny_unknown_fields)]
 pub struct GlobalConfig {
 	pub(crate) parameter_file: Box<PathBuf>,
+	#[serde(default)]
+	pub(crate) incursion_mult: f64,
 	pub(crate) param_percentile: Option<f64>,
 }
 
@@ -250,6 +257,7 @@ impl Default for GlobalConfig {
 	fn default() -> Self {
 		GlobalConfig {
 			parameter_file: Box::new(PathBuf::from("data/test/sim_parameters.csv")),
+			incursion_mult: 1.0,
 			param_percentile: None,
 		}
 	}

@@ -21,4 +21,14 @@ def RunModel(modelName, specName, scratchDir, index, copiedSpec=False):
 	exitCode = subprocess.check_call([binPath, specName, str(index), outputPath, specPath], cwd='..')
 	indexOutput = '{}/{}'.format(outputPath, index)
 	return indexOutput
+
+
+def RunModelRaw(modelName, specPath, specName, outputPath, scratchDir, index):
+	if os.name == 'nt':
+		binPath = '../target/release/rapid_abm.exe'
+	else:
+		binPath = '{}/build/{}/release/rapid_abm'.format(scratchDir, modelName)
 	
+	exitCode = subprocess.check_call([binPath, specName, str(index), outputPath, specPath], cwd='..')
+	indexOutput = '{}/{}'.format(outputPath, index)
+	return indexOutput

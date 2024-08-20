@@ -26,3 +26,6 @@ def SetupBatch(modelName, scratchDir):
 		util.WriteJsonFile(spec, fullSpecPath)
 		pathList.append(fullSpecPath)
 	
+	modelData['batchPaths'] = pathList
+	util.WriteJsonFile(modelData, '{}/{}/batch_config'.format(scratchDir, modelName))
+
