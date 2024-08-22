@@ -1,6 +1,6 @@
 use crate::MAX_AGE;
 use error;
-use std::{error::Error, fmt};
+use std::{cmp::Ord, error::Error, fmt};
 
 pub fn pr_to_ln_odds(value: f64) -> f64 {
 	f64::ln(value / (1.0 - value))
@@ -24,6 +24,17 @@ pub fn checked_pr_to_ln_odds(value: f64) -> Result<f64, Box<dyn Error>> {
 		return error::error_dyn(format!("checked_pr_to_ln_odds tried to convert {:?} to {:?}", value, output));
 	}
 	Ok(output)
+}
+
+pub fn optional_bounds<T: Ord>(value: T, lower: Option<T>, upper: Option<T>) -> T {
+	let mut value = value;
+	if let Some(upper) = upper {
+		value = T::min(value, upper);
+	}
+	if let Some(lower) = lower {
+		value = T::max(value, lower);
+	}
+	value
 }
 
 pub fn generate_outcome_age_cache(base: f64, at_10: f64, at_90: f64) -> [f64; MAX_AGE as usize] {

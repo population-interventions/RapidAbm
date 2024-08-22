@@ -162,6 +162,8 @@ impl Default for DiseaseConfig {
 pub struct PolicyConfig {
 	pub(crate) policy_file: Box<PathBuf>,
 	pub(crate) max_stage: Option<u32>,
+	pub(crate) min_stage: Option<u32>,
+	pub(crate) fixed_stage: Option<u32>,
 }
 
 impl Default for PolicyConfig {
@@ -169,6 +171,8 @@ impl Default for PolicyConfig {
 		PolicyConfig {
 			policy_file: Box::new(PathBuf::from("data/test/policy.csv")),
 			max_stage: None,
+			min_stage: None,
+			fixed_stage: None,
 		}
 	}
 }

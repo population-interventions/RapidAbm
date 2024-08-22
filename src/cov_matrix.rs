@@ -53,7 +53,7 @@ impl CovMatrixSet {
 
 fn generate_samples_from_covariance(flat_vector: &Vec<f64>, size: usize, rng: &mut StdRng) -> Vec<f64> {
 	let array = DMatrix::from_row_slice(size, size, &flat_vector);
-	let chol = Cholesky::new(array).expect("Matrix is not positive-definite");
+	let chol = Cholesky::new(array).expect("Matrix is not positive-semi-definite");
 	let decomposition = chol.l();
 	let normals: Array1<f64> = Array1::from_iter(
 		(0..size)

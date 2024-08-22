@@ -56,6 +56,7 @@ pub struct Policy {
 	pub current_stage: PolicyStage,
 	pub days_in_stage: u32,
 	max_stage: Option<u32>,
+	min_stage: Option<u32>,
 	stage_parameters: Vec<PolicyStage>,
 	work_schedule: WorkSchedule,
 	rng: StdRng,
@@ -109,15 +110,19 @@ impl Policy {
 		for raw in draw_params.policy.iter() {
 			stage_parameters.push(PolicyStage::new(&config, &draw_params, &raw, &draw_params.work_schedule));
 		}
-		let mut current_stage_index = config.init.stage;
-		if let Some(max_stage) = config.policy.max_stage {
-			current_stage_index = u32::min(current_stage_index, max_stage);
+		let mut max_stage = config.policy.max_stage;
+		let mut min_stage = config.policy.min_stage;
+		if let Some(fixed_stage) = config.policy.fixed_stage {
+			max_stage = Some(fixed_stage);
+			min_stage = Some(fixed_stage);
 		}
+		let current_stage_index = util::optional_bounds(config.init.stage, min_stage, max_stage);
 		let policy = Policy {
 			current_stage_index: current_stage_index,
 			current_stage: stage_parameters.get(current_stage_index as usize).unwrap().clone(),
 			days_in_stage: 0,
-			max_stage: config.policy.max_stage,
+			max_stage: max_stage,
+			min_stage: min_stage,
 			stage_parameters: stage_parameters,
 			work_schedule: draw_params.work_schedule.clone(),
 			rng: rng,
@@ -153,6 +158,12 @@ impl Policy {
 		if stage_direction > 0 {
 			if let Some(max_stage) = self.max_stage {
 				if self.current_stage_index >= max_stage {
+					stage_direction = 0;
+				}
+			}
+		} else if stage_direction < 0 {
+			if let Some(min_stge) = self.min_stage {
+				if self.current_stage_index <= min_stge {
 					stage_direction = 0;
 				}
 			}

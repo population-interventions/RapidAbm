@@ -515,6 +515,8 @@ The policy parameters are set in the \path{policy_params} table of the model spe
 \begin{xltabular}{\linewidth}{| l | l | X |} \hline
 	Name & Type & Description \\ \hline 
 	\path{policy_file} & $\textbf{path[csv]}$ & The file containing the different policy levels. \\ \hline
+	\path{fixed_stage*} & $\textbf{integer}$ & Forces the model to this stage throughout its run. Override \path{min_stage} and \path{max_stage}.   \\ \hline
+	\path{min_stage*} & $\textbf{integer}$ & Set this to set the minimum stage that the model can reach. \\ \hline
 	\path{max_stage*} & $\textbf{integer}$ & Set this to set the maximum stage that the model can reach. \\ \hline
 \end{xltabular}
 
