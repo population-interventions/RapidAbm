@@ -12,11 +12,16 @@ import source.process as process
 
 modelName = sys.argv[1] if len(sys.argv) > 1 else 'small_filter'
 scratchDir = sys.argv[2] if len(sys.argv) > 2 else 'C:/Dev/Repos/ABM/scratch'
+resultsPath = '../output/{}'.format(modelName)
 
 def GetRunSummary(modelName):
+	modelData = util.LoadJson('{}/{}/batch_config'.format(scratchDir, modelName))
+	specPath = modelData['specs']['specPath']
+	outPath = modelData['specs']['runOutPath']
+	
 	modelData = util.LoadJson('../model_specs/wrapper/{}'.format(modelName))
-	r0Path = '{}/{}/{}'.format(scratchDir, modelName, modelData['r0_model'])
-	unmitPath = '{}/{}/{}'.format(scratchDir, modelName, modelData['unmit_model'])
+	r0Path = '{}/r0'.format(outPath)
+	unmitPath = '{}/unmit'.format(outPath)
 	
 	def GetDrawStats(draw):
 		out = pd.concat([
@@ -40,6 +45,6 @@ def GetRunSummary(modelName):
 percentiles = [0.025, 0.1, 0.33, 0.5, 0.67, 0.9, 0.975]
 df = GetRunSummary(modelName)
 
-util.OutputToFile(df, '{}/{}/draws'.format(scratchDir, modelName))
-util.OutputToFile(df.transpose().describe(percentiles).transpose(), '{}/{}/stats'.format(scratchDir, modelName))
-util.OutputToFile(df.transpose().describe([x/100 for x in range(1, 100)]), '{}/{}/percentiles'.format(scratchDir, modelName))
+util.OutputToFile(df, '{}/draws'.format(resultsPath))
+util.OutputToFile(df.transpose().describe(percentiles).transpose(), '{}/stats'.format(resultsPath))
+util.OutputToFile(df.transpose().describe([x/100 for x in range(1, 100)]), '{}/percentiles'.format(resultsPath))
