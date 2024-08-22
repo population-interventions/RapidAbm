@@ -21,9 +21,6 @@ echo $runs
 
 # Delete old data
 mv ${scratch}/${name} ${scratch}/${name}_temp
-PRE=$(sbatch --export=name=$name,scratch=$scratch delete_dir.slurm)
-echo $PRE
-SUB_PRE=$(echo ${PRE##* })
 
 module load Anaconda3/2022.10
 eval "$(conda shell.bash hook)"
@@ -34,6 +31,10 @@ hpcMem=$(python readWrapperParamForBash.py $name memory 4000)
 hpcTime=$(python readWrapperParamForBash.py $name time 0:10:00)
 
 cd $scriptDir
+
+PRE=$(sbatch --export=name=$name,scratch=$scratch $BASE_FOLDER/delete_dir.slurm)
+echo $PRE
+SUB_PRE=$(echo ${PRE##* })
 
 BUILD=$(sbatch --export=name=$name,scratch=$scratch --time=4:00 --array=0 $BASE_FOLDER/build_and_setup_model.slurm)
 echo $BUILD
