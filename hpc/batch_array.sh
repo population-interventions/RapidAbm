@@ -9,8 +9,8 @@ let "offset = ${2:-100}"
 scratch="/data/scratch/projects/punim1497/abm"
 #scratch="/data/gpfs/projects/punim1497/abm/rapidAbm/output"
 scriptDir=/data/gpfs/projects/punim1497/abm/slurm_out/$name
-mkdir -p scriptDir/
-mkdir -p scratch/$name/
+mkdir -p $scriptDir/
+mkdir -p $scratch/$name/
 
 echo $name
 echo $runs
