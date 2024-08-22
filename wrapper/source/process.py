@@ -56,6 +56,7 @@ def GetFinalStats(outPath):
 	})
 	return output
 
+
 def GetDrawStats(draw, r0Path, unmitPath):
 	if r0Path is not False:
 		r0Data = pd.Series({'r0' : GetR0('{}/{}'.format(r0Path, draw))})
@@ -86,7 +87,6 @@ def GetRunSummary(modelName, scratchDir):
 	hasUnmit = util.Opt(modelData, ['specs', 'unmit']) is not False
 	r0Path = '{}/r0'.format(outPath) if hasR0 else False
 	unmitPath = '{}/unmit'.format(outPath) if hasUnmit else False
-	
 	
 	runList = [int(x) for x in util.ListDirPaths(unmitPath if hasUnmit else r0Path)]
 	print(runList)

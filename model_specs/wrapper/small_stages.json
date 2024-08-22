@@ -2,11 +2,12 @@
 	"time" : "8:00",
 	"memory" : "12000",
 	"base_model" : "small_flu",
-	"minimum_r0" : 0,
+	"minimum_r0" : 1.2,
 	"batch_r0" : true,
 	"skip_unmitigated" : true,
 	"dimensions" : {
 		"stage" : {
+			"s0" : {"policy_params" : {"fixed_stage" : 0}},
 			"s1" : {"policy_params" : {"fixed_stage" : 1}},
 			"s2" : {"policy_params" : {"fixed_stage" : 2}},
 			"s3" : {"policy_params" : {"fixed_stage" : 3}},
