@@ -39,11 +39,11 @@ BUILD=$(sbatch --export=name=$name,scratch=$scratch --time=4:00 --array=0 $BASE_
 echo $BUILD
 SUB_BUILD=$(echo ${BUILD##* })
 
-MAIN=$(sbatch --export=name=$name,scratch=$scratch,offset=$offset --array=0-$runs --dependency=afterok:$SUB_BUILD --time=$hpcTime --mem-per-cpu=$hpcMem $BASE_FOLDER/main_run_filter.slurm)
+MAIN=$(sbatch --export=name=$name,scratch=$scratch,offset=$offset --array=0-$runs --dependency=afterok:$SUB_BUILD --time=$hpcTime --mem-per-cpu=$hpcMem $BASE_FOLDER/batch_array.slurm)
 echo $MAIN
 SUB_MAIN=$(echo ${MAIN##* })
 
-POST=$(sbatch --export=name=$name,scratch=$scratch --dependency=afterok:$SUB_MAIN $BASE_FOLDER/post_stats.slurm)
+POST=$(sbatch --export=name=$name,scratch=$scratch --dependency=afterok:$SUB_MAIN $BASE_FOLDER/batch_post)
 echo $POST
 SUB_POST=$(echo ${POST##* })
 
