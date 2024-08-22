@@ -2,15 +2,16 @@
 	"time" : "8:00",
 	"memory" : "12000",
 	"base_model" : "small_flu",
-	"minimum_r0" : 1.2,
+	"minimum_r0" : 0,
+	"batch_r0" : true,
+	"skip_unmitigated" : true,
 	"dimensions" : {
-		"policy" : {
-			"elim" : {"policy_params" : {"policy_file" : "data/flu/moderate_elim.csv"}},
-			"supress" : {"policy_params" : {"policy_file" : "data/flu/supress.csv"}}
-		},
-		"vaccine" : {
-			"early" : {"vaccine_params" : {"vaccine_schedule" : "data/flu/vaccine_schedule_early.csv"}},
-			"late" : {"vaccine_params" : {"vaccine_schedule" : "data/flu/vaccine_schedule_late.csv"}}
+		"stage" : {
+			"s1" : {"policy_params" : {"fixed_stage" : 1}},
+			"s2" : {"policy_params" : {"fixed_stage" : 2}},
+			"s3" : {"policy_params" : {"fixed_stage" : 3}},
+			"s4" : {"policy_params" : {"fixed_stage" : 4}},
+			"s5" : {"policy_params" : {"fixed_stage" : 5}}
 		}
 	}
 }

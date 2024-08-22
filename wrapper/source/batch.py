@@ -39,12 +39,25 @@ def SetupBatch(modelName, scratchDir):
 	baseSpec = util.LoadJson('../model_specs/{}'.format(modelData['base_model']))
 	specPath = '{}/{}/specs'.format(scratchDir, modelName)
 	
+	r0_path = False
+	unmit_path = False
+	if not util.Opt(modelData, 'skip_r0'):
+		r0_spec = spec_gen.CovertToR0Cal(baseSpec)
+		r0_path = WriteSpecToPath(r0_spec, specPath, 'r0')
+	if not util.Opt(modelData, 'skip_unmitigated'):
+		unmit_spec = spec_gen.ConvertToUnmitigated(baseSpec)
+		unmit_path = WriteSpecToPath(unmit_spec, specPath, 'unmit')
+	
+	if util.Opt(modelData, 'batch_r0'):
+		baseSpec = r0_spec
+	elif util.Opt(modelData, 'batch_unmitigated'):
+		baseSpec = unmit_spec
 	batchList = GenerateModelSpecBatch(modelData, specPath, baseSpec)
 	
 	modelData['specs'] = {
 		'batch' : batchList,
-		'r0' : WriteSpecToPath(spec_gen.CovertToR0Cal(baseSpec), specPath, 'r0'),
-		'unmit' : WriteSpecToPath(spec_gen.CovertToR0Cal(baseSpec), specPath, 'unmit'),
+		'r0' : r0_path,
+		'unmit' : unmit_path,
 		'specPath' : specPath,
 		'runOutPath' : '{}/{}/raw'.format(scratchDir, modelName),
 	}

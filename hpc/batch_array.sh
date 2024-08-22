@@ -43,7 +43,7 @@ MAIN=$(sbatch --export=name=$name,scratch=$scratch,offset=$offset --array=0-$run
 echo $MAIN
 SUB_MAIN=$(echo ${MAIN##* })
 
-POST=$(sbatch --export=name=$name,scratch=$scratch --dependency=afterok:$SUB_MAIN $BASE_FOLDER/batch_post)
+POST=$(sbatch --export=name=$name,scratch=$scratch --dependency=afterok:$SUB_MAIN $BASE_FOLDER/batch_post.slurm)
 echo $POST
 SUB_POST=$(echo ${POST##* })
 

@@ -1,5 +1,6 @@
 import numpy as np
 import pandas as pd
+import tqdm
 
 import source.include.utilities as util
 
@@ -54,3 +55,45 @@ def GetFinalStats(outPath):
 		'population' : popSize,
 	})
 	return output
+
+def GetDrawStats(draw, r0Path, unmitPath):
+	if r0Path is not False:
+		r0Data = pd.Series({'r0' : GetR0('{}/{}'.format(r0Path, draw))})
+	else:
+		r0Data = pd.Series()
+	
+	if unmitPath is not False:
+		unmitData = GetFinalStats('{}/{}'.format(unmitPath, draw))
+	else:
+		unmitData = pd.Series()
+	
+	if r0Path is not False:
+		initData = GetInitStats('{}/{}'.format(r0Path, draw))
+	else:
+		initData = GetInitStats('{}/{}'.format(unmitPath, draw))
+	
+	out = pd.concat([r0Data, unmitData, initData])
+	out.name = 'draw_{}'.format(draw)
+	return out
+
+
+def GetRunSummary(modelName, scratchDir):
+	modelData = util.LoadJson('{}/{}/batch_config'.format(scratchDir, modelName))
+	specPath = modelData['specs']['specPath']
+	outPath = modelData['specs']['runOutPath']
+	
+	hasR0 = util.Opt(modelData, ['specs', 'r0']) is not False
+	hasUnmit = util.Opt(modelData, ['specs', 'unmit']) is not False
+	r0Path = '{}/r0'.format(outPath) if hasR0 else False
+	unmitPath = '{}/unmit'.format(outPath) if hasUnmit else False
+	
+	
+	runList = [int(x) for x in util.ListDirPaths(unmitPath if hasUnmit else r0Path)]
+	print(runList)
+	
+	drawData = []
+	for i in tqdm.tqdm(runList):
+		drawData.append(GetDrawStats(i, r0Path, unmitPath))
+	
+	df = pd.DataFrame(drawData).transpose()
+	return df
