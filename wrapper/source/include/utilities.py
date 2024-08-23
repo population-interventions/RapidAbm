@@ -687,23 +687,27 @@ def FixKeys(myDict):
 	return {int(i) if i.isnumeric() else RaiseWrapper("Non-numeric key in map restricted map. Check list-map overrides?") : v for i, v in myDict.items()}
 
 
-def FillDefaults(params, default, doCopy=True, mergeList=False, debug=False, needMergeStyle=False):
+def FillDefaults(params, default, doCopy=True, mergeList=False, debug=False, needMergeStyle=False, processAppend=False):
 	if type(params) != type({}):
 		params = {}
 	else:
 		params = copy.deepcopy(params)
 	for key, value in default.items():
-		if key not in params:
+		print(key[:8])
+		if processAppend and key + '|append' in params:
+			params[key] = value + params[key + '|append']
+			params.pop(key + '|append')
+		elif key not in params:
 			if doCopy and type(value) is dict or type(value) is list:
 				params[key] = copy.deepcopy(value)
 			else:
 				params[key] = value
-		elif type(value) is dict:
-			params[key] = FillDefaults(params[key].copy(), value, needMergeStyle=needMergeStyle)
+		elif type(value) is dict:  
+			params[key] = FillDefaults(params[key].copy(), value, mergeList=mergeList, debug=debug, needMergeStyle=needMergeStyle, processAppend=processAppend)
 		elif type(value) is list:
 			if type(params[key]) is dict:
 				# Overrides are entered as a partial ListDict
-				params[key] = ListDictToList(FillDefaults(FixKeys(params[key]), ListToListDict(value), needMergeStyle=needMergeStyle))
+				params[key] = ListDictToList(FillDefaults(FixKeys(params[key]), ListToListDict(value), mergeList=mergeList, debug=debug, needMergeStyle=needMergeStyle, processAppend=processAppend))
 			elif type(params[key]) is list:
 				if key + '_list_merge_style' not in params:
 					if needMergeStyle:
@@ -719,13 +723,13 @@ def FillDefaults(params, default, doCopy=True, mergeList=False, debug=False, nee
 						else:
 							params[key] = toAdd + params[key]
 					elif mergeStyle == 'elementwise':
-						params[key] = ListDictToList(FillDefaults(ListToListDict(params[key]), ListToListDict(value), needMergeStyle=needMergeStyle))
+						params[key] = ListDictToList(FillDefaults(ListToListDict(params[key]), ListToListDict(value), mergeList=mergeList, debug=debug, needMergeStyle=needMergeStyle, processAppend=processAppend))
 					# Note that merge style 'overwrite' requires no handling as
 					# the default is overridden automatically since  the params
 					# is being used as the base dicts (rather than the default). 
 					params.pop(key + '_list_merge_style')
 			elif mergeList:
-				params[key] = ListDictToList(FillDefaults(ListToListDict(params[key]), ListToListDict(value), needMergeStyle=needMergeStyle))
+				params[key] = ListDictToList(FillDefaults(ListToListDict(params[key]), ListToListDict(value), mergeList=mergeList, debug=debug, needMergeStyle=needMergeStyle, processAppend=processAppend))
 	
 	return params
 

@@ -41,7 +41,8 @@
 		"vaccine_schedule" : "data/flu/vaccine_schedule.csv",
 		"schedule_offsets" : "data/flu/schedule_offsets.csv",
 		"vaccine_prot" : [
-			["data/flu/flu_vaccine.csv", "Direct"]
+			["data/flu/flu_vaccine.csv", "Direct"],
+			["data/flu/bespoke_vaccine.csv", "Direct"]
 		]
 	},
 	"policy_params" : {

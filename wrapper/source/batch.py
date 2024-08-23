@@ -39,7 +39,7 @@ def GenerateModelSpecBatch(modelData, specPath, baseSpec):
 	for specMod, index in zip(defaultsList, indexList):
 		spec = baseSpec
 		for changes in specMod.values():
-			spec = util.FillDefaults(changes, spec)
+			spec = util.FillDefaults(changes, spec, processAppend=True)
 		name = 'm'
 		for v in index.values():
 			name = name + str(v)

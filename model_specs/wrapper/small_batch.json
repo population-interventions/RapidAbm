@@ -10,11 +10,15 @@
 		},
 		"mask" : {
 			"high" : {"policy_params" : {"mask_or" : 4}},
-			"low" : {"policy_params" : {"mask_or" : 0.25}}
+			"low" : {"policy_params" : {"mask_or" : 1}}
 		},
-		"vaccine" : {
-			"early" : {"vaccine_params" : {"vaccine_schedule" : "data/flu/vaccine_schedule_early.csv"}},
-			"late" : {"vaccine_params" : {"vaccine_schedule" : "data/flu/vaccine_schedule_late.csv"}}
+		"vac_time" : {
+			"early" : {"vaccine_params" : {"vaccine_schedule" : "data/flu/vaccine_schedule_early"}},
+			"late" : {"vaccine_params" : {"vaccine_schedule" : "data/flu/vaccine_schedule_late"}}
+		},
+		"vac_uptake" : {
+			"high" : {"vaccine_params" : {"vaccine_schedule|append" : "_high.csv"}},
+			"low" : {"vaccine_params" : {"vaccine_schedule|append" : "_low.csv"}}
 		}
 	}
 }
