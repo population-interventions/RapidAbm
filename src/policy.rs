@@ -69,6 +69,12 @@ impl PolicyStage {
 		let good_mask_effect = draw_params.global.good_mask_effect;
 		let isolate_effect = util::odds_to_pr(util::pr_to_odds(isolate_effect) * raw.isolate_effect_mult);
 
+		let mask_or = config.policy.mask_or.unwrap_or(1.0);
+		let mask_wearing = util::generate_outcome_age_cache(
+			1.0,
+			util::apply_odds_to_pr(raw.mask_10, mask_or),
+			util::apply_odds_to_pr(raw.mask_90, mask_or),
+		);
 		PolicyStage {
 			// There must be a better syntax for this.
 			stage: raw.stage,
@@ -82,7 +88,7 @@ impl PolicyStage {
 			track_isolate: raw.track_isolate,
 			isolate_effect: isolate_effect,
 			iso_chance: raw.iso_chance,
-			mask_wearning: util::generate_outcome_age_cache(1.0, raw.mask_10, raw.mask_90),
+			mask_wearning: mask_wearing,
 			good_mask_prop: util::generate_outcome_age_cache(1.0, raw.gmask_10, raw.gmask_90),
 			bad_mask_effect: bad_mask_effect,
 			good_mask_effect: good_mask_effect,

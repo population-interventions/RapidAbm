@@ -18,6 +18,14 @@ pub fn odds_to_pr(value: f64) -> f64 {
 	value / (1.0 + value)
 }
 
+pub fn apply_odds_to_pr(pr: f64, odds: f64) -> f64 {
+	if odds == 1.0 {
+		pr
+	} else {
+		odds_to_pr(pr_to_odds(pr) * odds)
+	}
+}
+
 pub fn checked_pr_to_ln_odds(value: f64) -> Result<f64, Box<dyn Error>> {
 	let output = pr_to_ln_odds(value);
 	if !output.is_finite() {

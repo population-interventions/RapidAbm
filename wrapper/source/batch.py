@@ -66,7 +66,7 @@ def SetupBatch(modelName, scratchDir):
 		unmit_spec = spec_gen.ConvertToUnmitigated(baseSpec)
 		unmit_path = WriteSpecToPath(unmit_spec, specPath, 'unmit')
 	
-	baseModelType = til.Opt(modelData, 'base_batch_model')
+	baseModelType = util.Opt(modelData, 'base_batch_model')
 	if baseModelType == 'r_0':
 		baseSpec = spec_gen.CovertToR0Cal(baseSpec)
 	elif baseModelType == 'r_eff':

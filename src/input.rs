@@ -164,6 +164,7 @@ pub struct PolicyConfig {
 	pub(crate) max_stage: Option<u32>,
 	pub(crate) min_stage: Option<u32>,
 	pub(crate) fixed_stage: Option<u32>,
+	pub(crate) mask_or: Option<f64>,
 }
 
 impl Default for PolicyConfig {
@@ -173,6 +174,7 @@ impl Default for PolicyConfig {
 			max_stage: None,
 			min_stage: None,
 			fixed_stage: None,
+			mask_or: None,
 		}
 	}
 }

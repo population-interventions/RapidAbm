@@ -6,9 +6,9 @@ import source.include.utilities as util
 import source.abm as abm
 import source.process as process
 
-modelName = sys.argv[1] if len(sys.argv) > 1 else 'small_filter'
+modelName = sys.argv[1] if len(sys.argv) > 1 else 'small_batch'
 scratchDir = sys.argv[2] if len(sys.argv) > 2 else 'C:/Dev/Repos/ABM/scratch'
-baseIndex = int(sys.argv[3]) if len(sys.argv) > 3 else 424
+baseIndex = int(sys.argv[3]) if len(sys.argv) > 3 else 120
 batchSize = int(sys.argv[4]) if len(sys.argv) > 4 else 100
 
 modelData = util.LoadJson('{}/{}/batch_config'.format(scratchDir, modelName))

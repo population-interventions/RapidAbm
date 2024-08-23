@@ -8,6 +8,10 @@
 			"elim" : {"policy_params" : {"policy_file" : "data/flu/moderate_elim.csv"}},
 			"supress" : {"policy_params" : {"policy_file" : "data/flu/supress.csv"}}
 		},
+		"mask" : {
+			"high" : {"policy_params" : {"mask_or" : 4}},
+			"low" : {"policy_params" : {"mask_or" : 0.25}}
+		},
 		"vaccine" : {
 			"early" : {"vaccine_params" : {"vaccine_schedule" : "data/flu/vaccine_schedule_early.csv"}},
 			"late" : {"vaccine_params" : {"vaccine_schedule" : "data/flu/vaccine_schedule_late.csv"}}

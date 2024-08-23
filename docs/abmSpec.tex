@@ -518,6 +518,7 @@ The policy parameters are set in the \path{policy_params} table of the model spe
 	\path{fixed_stage*} & $\textbf{integer}$ & Forces the model to this stage throughout its run. Override \path{min_stage} and \path{max_stage}.   \\ \hline
 	\path{min_stage*} & $\textbf{integer}$ & Set this to set the minimum stage that the model can reach. \\ \hline
 	\path{max_stage*} & $\textbf{integer}$ & Set this to set the maximum stage that the model can reach. \\ \hline
+	\path{mask_or*} & $\textbf{number}$ & Odds ratio applied to whether people wear masks. Defaults to $1$, i.e, no change. \\ \hline
 \end{xltabular}
 
 The \path{policy_file} defines public health measures for each stage of restrictions, and defines the requirements for moving between stages. 
