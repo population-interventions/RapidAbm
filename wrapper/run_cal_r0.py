@@ -8,8 +8,9 @@ import os
 import sys
 
 import source.include.utilities as util
+import source.spec_gen as spec_gen
 
-modelName = sys.argv[1] if len(sys.argv) > 1 else 'r0_cal_small'
+modelName = sys.argv[1] if len(sys.argv) > 1 else 'small_r0_cal'
 scratchDir = sys.argv[2] if len(sys.argv) > 2 else '../output'
 
 def GetR0(outPath):
@@ -19,7 +20,7 @@ def GetR0(outPath):
 	return (causedCauses - initCases) / initCases
 
 
-def EvaluateGuess(modelData, abmSpec, abmName, guesses, value):
+def EvaluateGuess(modelData, abmSpec, guesses, value):
 	abmSpec['fixed_draws'] = False
 	abmSpec['disease_params']['infectivity_mult'] = value
 	specPath = '{}/{}'.format(scratchDir, modelName)
@@ -77,11 +78,15 @@ def RunRegression(modelData, guesses):
 guesses = {}
 
 modelData = util.LoadJson('../model_specs/wrapper/{}'.format(modelName))
-abmName = modelData['abmName']
-abmSpec = util.LoadJson('../model_specs/{}'.format(abmName))
+
+if 'abmName' in modelData:
+	abmSpec = util.LoadJson('../model_specs/{}'.format(modelData['abmName']))
+else:
+	baseSpec = util.LoadJson('../model_specs/{}'.format(modelData['base_model']))
+	abmSpec = spec_gen.CovertToR0Cal(baseSpec)
 
 for guess in [(x + 1)*0.2 for x in range(5)]:
-	EvaluateGuess(modelData, abmSpec, abmName, guesses, guess)
+	EvaluateGuess(modelData, abmSpec, guesses, guess)
 
 guessRange = modelData['guessRandomRange']
 for i in tqdm.tqdm(range(modelData['iterations'])):
@@ -89,7 +94,7 @@ for i in tqdm.tqdm(range(modelData['iterations'])):
 	nextGuess = rawGuess * (1 + np.random.uniform()*2*guessRange - guessRange)
 	if nextGuess < 0.05:
 		nextGuess = np.random.uniform() + 0.1
-	EvaluateGuess(modelData, abmSpec, abmName, guesses, nextGuess)
+	EvaluateGuess(modelData, abmSpec, guesses, nextGuess)
 	df = pd.DataFrame({'raw' : rawGuess, 'varied' : nextGuess}, index=[0])
 	util.OutputToFile(df, '../output/{}/estimates'.format(modelName))
 	print("Guess", i, rawGuess, flush=True)

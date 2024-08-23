@@ -135,18 +135,17 @@ def GetRunSummary(modelName, scratchDir):
 	for i in tqdm.tqdm(runList):
 		drawOut, batchOut = GetDrawStats(i, r0Path, unmitPath, batchPath, batchMap)
 		drawData.append(drawOut)
-		if batchOut is not False:
+		if batchPath is not False:
 			batchData.append(batchOut)
 	
 	dfOut = pd.DataFrame(drawData).transpose()
-	if len(batchData) > 0:
+	if batchPath is not False:
 		dfBatch = pd.DataFrame(batchData).transpose()
 		for dimension in list(batchMap.values())[0].keys():
 			dfOut = util.AddIndexLevel(dfOut, dimension, 'draw')
 		dfOut = pd.concat([dfOut, dfBatch])
 		dfOut.index.set_names('metric', level=0, inplace=True)
 		dfOut = util.IndexToBack(dfOut, 'metric')
-		print(dfOut)
+	else:
+		dfOut.index.name = 'metric'
 	return dfOut
-
-
