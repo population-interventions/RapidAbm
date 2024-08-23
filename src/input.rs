@@ -252,11 +252,15 @@ pub struct WorkerDistribution {
 	pub place_gather: f64,
 }
 
+fn f64_one() -> f64 {
+	1.0
+}
+
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct GlobalConfig {
 	pub(crate) parameter_file: Box<PathBuf>,
-	#[serde(default)]
+	#[serde(default = "f64_one")]
 	pub(crate) incursion_mult: f64,
 	pub(crate) param_percentile: Option<f64>,
 }
