@@ -22,6 +22,20 @@ def CovertToR0Cal(spec):
 	return spec
 
 
+def CovertToReffCal(spec):
+	spec = copy.deepcopy(spec)
+	
+	spec['calibration'] = {
+		"only_initial_cases_infect" : True,
+		"end_after_initial_cases" : True
+	}
+	spec['global_params']['incursion_mult'] = 0
+	spec['init_params']['infections'] = math.floor(spec['agent_params']['agent_count'] / 40)
+	spec['vaccine_params']['disable_component'] = True
+	spec['output']['output_init_vaccine'] = False
+	return spec
+
+
 def ConvertToUnmitigated(spec):
 	spec = copy.deepcopy(spec)
 	
