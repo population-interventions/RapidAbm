@@ -81,10 +81,12 @@ def GetGitTimeIdentifier():
 	return '{}_g{}'.format(dateString, shortHash)
 
 
-def WriteToFile(data, path):
+def WriteToFile(data, path, rawPath=False):
 	#CondPrint('Writing to', path)
 	MakePath(path)
-	with open(path + '.txt', 'w') as f:
+	if not rawPath:
+		path + '.txt'
+	with open(path, 'w') as f:
 		f.write(data)
 
 
@@ -783,6 +785,12 @@ def SetIndexCols(df, strataNames):
 def IndexToFront(df, indexName, axis=0):
 	otherIndexNames = [x for x in df.index.names if x != indexName]
 	df = df.reorder_levels([indexName] + otherIndexNames, axis=axis)
+	return df.sort_index(axis=axis)
+
+
+def IndexToBack(df, indexName, axis=0):
+	otherIndexNames = [x for x in df.index.names if x != indexName]
+	df = df.reorder_levels(otherIndexNames + [indexName], axis=axis)
 	return df.sort_index(axis=axis)
 
 

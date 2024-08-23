@@ -3,6 +3,7 @@ import pandas as pd
 import tqdm
 
 import source.include.utilities as util
+import source.batch as batch
 
 def GetR0(outPath):
 	df = pd.read_csv('{}/daily_output.csv'.format(outPath), index_col=[0])
@@ -53,11 +54,42 @@ def GetFinalStats(outPath):
 		'hosp_first' : df['agg_first_hosp'].iloc[-1],
 		'dead_first' : df['agg_first_dead'].iloc[-1],
 		'population' : popSize,
+		'stage' : df['stage'].iloc[-1],
 	})
 	return output
 
 
-def GetDrawStats(draw, r0Path, unmitPath):
+def GetBatchStats(outPath):
+	df = pd.read_csv('{}/daily_output.csv'.format(outPath), index_col=[0])
+	popSize = df['cur_healthy'].iloc[0] + df['cur_infected'].iloc[0]
+	output = pd.Series({
+		'r_eff' : GetR0(outPath),
+		'end_stage' : df['stage'].iloc[-1],
+		'peak_concurrent_prop' : df['cur_infected'].max() / popSize,
+		'uninfected_prop' : df['cur_healthy'].iloc[-1] / popSize,
+		'finished' : df['agg_recovered'].iloc[-1] + df['agg_dead'].iloc[-1],
+		'hosp' : df['agg_hosp'].iloc[-1],
+		'dead' : df['agg_dead'].iloc[-1],
+		'finished_first' : df['agg_first_recovered'].iloc[-1] + df['agg_first_dead'].iloc[-1],
+		'hosp_first' : df['agg_first_hosp'].iloc[-1],
+		'dead_first' : df['agg_first_dead'].iloc[-1],
+	})
+	return output
+
+
+def GetAllBatchStats(batchMap, draw, outPath):
+	outList = []
+	for index, point in batchMap.items():
+		out = GetBatchStats('{}/{}/{}'.format(outPath, index, draw))
+		out.name = 'out'
+		for dim, value in point.items():
+			out = util.AddIndexLevel(out, dim, value)
+		outList.append(out['out'])
+	allBatch = pd.concat(outList)
+	return allBatch
+
+
+def GetDrawStats(draw, r0Path, unmitPath, batchPath, batchMap):
 	if r0Path is not False:
 		r0Data = pd.Series({'r0' : GetR0('{}/{}'.format(r0Path, draw))})
 	else:
@@ -73,9 +105,15 @@ def GetDrawStats(draw, r0Path, unmitPath):
 	else:
 		initData = GetInitStats('{}/{}'.format(unmitPath, draw))
 	
+	if batchMap is not False:
+		batchData = GetAllBatchStats(batchMap, draw, batchPath)
+		batchData.name = 'draw_{}'.format(draw)
+	else:
+		batchData = pd.Series()
+	
 	out = pd.concat([r0Data, unmitData, initData])
 	out.name = 'draw_{}'.format(draw)
-	return out
+	return out, batchData
 
 
 def GetRunSummary(modelName, scratchDir):
@@ -83,17 +121,32 @@ def GetRunSummary(modelName, scratchDir):
 	specPath = modelData['specs']['specPath']
 	outPath = modelData['specs']['runOutPath']
 	
+	runList = [int(x) for x in util.ListDirPaths('{}/filtered_runs'.format(outPath))]
+	batchMap = batch.GetBatchIndexMapping(util.Opt(modelData, 'dimensions'))
 	hasR0 = util.Opt(modelData, ['specs', 'r0']) is not False
 	hasUnmit = util.Opt(modelData, ['specs', 'unmit']) is not False
+	
 	r0Path = '{}/r0'.format(outPath) if hasR0 else False
 	unmitPath = '{}/unmit'.format(outPath) if hasUnmit else False
-	
-	runList = [int(x) for x in util.ListDirPaths(unmitPath if hasUnmit else r0Path)]
-	print(runList)
+	batchPath = '{}/main'.format(outPath) if batchMap else False
 	
 	drawData = []
+	batchData = []
 	for i in tqdm.tqdm(runList):
-		drawData.append(GetDrawStats(i, r0Path, unmitPath))
+		drawOut, batchOut = GetDrawStats(i, r0Path, unmitPath, batchPath, batchMap)
+		drawData.append(drawOut)
+		if batchOut is not False:
+			batchData.append(batchOut)
 	
-	df = pd.DataFrame(drawData).transpose()
-	return df
+	dfOut = pd.DataFrame(drawData).transpose()
+	if len(batchData) > 0:
+		dfBatch = pd.DataFrame(batchData).transpose()
+		for dimension in list(batchMap.values())[0].keys():
+			dfOut = util.AddIndexLevel(dfOut, dimension, 'draw')
+		dfOut = pd.concat([dfOut, dfBatch])
+		dfOut.index.set_names('metric', level=0, inplace=True)
+		dfOut = util.IndexToBack(dfOut, 'metric')
+		print(dfOut)
+	return dfOut
+
+

@@ -9,6 +9,24 @@ def WriteSpecToPath(spec, path, name):
 	return name
 
 
+def GetBatchIndexMapping(dimensions):
+	if dimensions is False:
+		return False
+	valuesList = util.FullCrossProduct({
+		k : list(v.keys()) for k, v in dimensions.items()
+	})
+	indexList = util.FullCrossProduct({
+		k : list(range(len(v.keys()))) for k, v in dimensions.items()
+	})
+	batchMap = {}
+	for value, index in zip(valuesList, indexList):
+		name = 'm'
+		for v in index.values():
+			name = name + str(v)
+		batchMap[name] = value
+	return batchMap
+
+
 def GenerateModelSpecBatch(modelData, specPath, baseSpec):
 	if 'dimensions' not in modelData:
 		return False
@@ -62,4 +80,3 @@ def SetupBatch(modelName, scratchDir):
 		'runOutPath' : '{}/{}/raw'.format(scratchDir, modelName),
 	}
 	util.WriteJsonFile(modelData, '{}/{}/batch_config'.format(scratchDir, modelName))
-

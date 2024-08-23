@@ -34,4 +34,3 @@ def ConvertToUnmitigated(spec):
 	spec['contact_tracing']['track_attempts'] = 0
 	spec['output']['output_init_vaccine'] = False
 	return spec
-

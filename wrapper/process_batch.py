@@ -10,7 +10,7 @@ import sys
 import source.include.utilities as util
 import source.process as process
 
-modelName = sys.argv[1] if len(sys.argv) > 1 else 'small_stages'
+modelName = sys.argv[1] if len(sys.argv) > 1 else 'small_batch'
 scratchDir = sys.argv[2] if len(sys.argv) > 2 else 'C:/Dev/Repos/ABM/scratch'
 resultsPath = '../../results/{}'.format(modelName)
 
