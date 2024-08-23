@@ -376,6 +376,7 @@ The vaccine parameters are set in the \path{disease_params} table in the model s
 	\path{vaccine_schedule} & $\textbf{path[csv]}$ & A file that defines the vaccine rollouts as well as previous vaccination and infection. \\ \hline
 	\path{schedule_offsets*} & $\textbf{path[csv]}$ & A parameter file that defines random offsets for protection periods. This is perhaps most useful for defining offsets to past vaccination and infection. \\ \hline
 	\path{vaccine_prot} & $\textbf{list[\ldots]}$ & A list of pairs $(\textbf{path[csv]}, \textbf{file type})$ that specify vaccinations that can be given by vaccine schedules. \\ \hline
+	\path{disable_per_vaccine*} & $\textbf{list[bool]}$ & A list of boolean values that can disable vaccine types individually. This is useful for model batch specification. Must have the same length as \path{vaccine_prot}. \\ \hline
 \end{xltabular}
 
 Each row of \path{vaccine_schedule} defines a separate vaccine rollout. The columns are as follows.

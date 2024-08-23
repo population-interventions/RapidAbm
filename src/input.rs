@@ -113,6 +113,7 @@ pub struct VaccineConfig {
 	pub(crate) vaccine_schedule: Box<PathBuf>,
 	pub(crate) schedule_offsets: Option<Box<PathBuf>>,
 	pub(crate) vaccine_prot: Vec<(Box<PathBuf>, ProtFileType)>,
+	pub(crate) disable_per_vaccine: Option<Vec<bool>>,
 	pub(crate) vaccine_percentile: Option<f64>,
 	#[serde(default)]
 	pub(crate) disable_component: bool,
@@ -124,6 +125,7 @@ impl Default for VaccineConfig {
 			vaccine_schedule: Box::new(PathBuf::from("data/test/vaccine_schedule.csv")),
 			schedule_offsets: None,
 			vaccine_prot: vec![(Box::new(PathBuf::from("data/test/base_vaccine.csv")), ProtFileType::Direct)],
+			disable_per_vaccine: None,
 			vaccine_percentile: None,
 			disable_component: false,
 		}

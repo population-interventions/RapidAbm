@@ -44,8 +44,16 @@ impl VaccineRollout {
 				rng: rng,
 			});
 		}
+		let mut waves = draw_params.vaccine_waves.clone();
+		if let Some(disable) = &config.vaccine.disable_per_vaccine {
+			for (id, disable) in disable.iter().enumerate() {
+				if *disable {
+					waves.retain(|x| if let Some(vac_id) = &x.vaccine_id {*vac_id != id as u32} else {true})
+				}
+			}
+		}
 		Ok(VaccineRollout {
-			waves: draw_params.vaccine_waves.clone(),
+			waves: waves,
 			offsets: draw_params.vaccine_schedule_offsets.clone(),
 			vaccine_types: draw_params.vaccine_protection.clone(),
 			rng: rng,

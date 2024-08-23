@@ -9,16 +9,20 @@
 			"supress" : {"policy_params" : {"policy_file" : "data/flu/supress.csv"}}
 		},
 		"mask" : {
-			"high" : {"policy_params" : {"mask_or" : 4}},
-			"low" : {"policy_params" : {"mask_or" : 1}}
+			"high_mask" : {"policy_params" : {"mask_or" : 4}},
+			"low_mask" : {"policy_params" : {"mask_or" : 1}}
 		},
 		"vac_time" : {
-			"early" : {"vaccine_params" : {"vaccine_schedule" : "data/flu/vaccine_schedule_early"}},
-			"late" : {"vaccine_params" : {"vaccine_schedule" : "data/flu/vaccine_schedule_late"}}
+			"early_vac" : {"vaccine_params" : {"vaccine_schedule" : "data/flu/vaccine_schedule_early"}},
+			"late_vac" : {"vaccine_params" : {"vaccine_schedule" : "data/flu/vaccine_schedule_late"}}
 		},
 		"vac_uptake" : {
-			"high" : {"vaccine_params" : {"vaccine_schedule|append" : "_high.csv"}},
-			"low" : {"vaccine_params" : {"vaccine_schedule|append" : "_low.csv"}}
+			"high_vac" : {"vaccine_params" : {"vaccine_schedule|append" : "_high.csv"}},
+			"low_vac" : {"vaccine_params" : {"vaccine_schedule|append" : "_low.csv"}}
+		},
+		"flu_vaccine" : {
+			"enabled" : {},
+			"disabled" : {"vaccine_params" : {"disable_per_vaccine" : [true, false]}}
 		}
 	}
 }
