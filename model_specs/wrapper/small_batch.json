@@ -1,5 +1,6 @@
 {
-	"time" : "8:00",
+	"time" : "2:00:00",
+	"time_post" : "1:00:00",
 	"memory" : "12000",
 	"base_model" : "small_flu",
 	"minimum_r0" : 1.2,
