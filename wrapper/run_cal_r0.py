@@ -11,7 +11,7 @@ import source.include.utilities as util
 import source.spec_gen as spec_gen
 
 modelName = sys.argv[1] if len(sys.argv) > 1 else 'small_r0_cal'
-scratchDir = sys.argv[2] if len(sys.argv) > 2 else '../output'
+scratchDir = sys.argv[2] if len(sys.argv) > 2 else '../../results'
 
 def GetR0(outPath):
 	df = pd.read_csv('{}/daily_output.csv'.format(outPath), index_col=[0])

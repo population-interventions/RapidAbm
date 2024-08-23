@@ -141,23 +141,23 @@ impl Policy {
 		let mut stage_direction: i32 = 0;
 		if self.days_in_stage >= self.current_stage.min_days {
 			if let Some(down_hosp) = self.current_stage.down_hosp {
-				if down_hosp > current_status.cur_hosp {
+				if current_status.cur_hosp <= down_hosp {
 					stage_direction = -1;
 				}
 			}
 			if let Some(down_track) = self.current_stage.down_track {
-				if down_track > current_status.cur_tracked {
+				if current_status.cur_tracked <= down_track {
 					stage_direction = -1;
 				}
 			}
 		}
 		if let Some(up_hosp) = self.current_stage.up_hosp {
-			if up_hosp <= current_status.cur_hosp {
+			if current_status.cur_hosp >= up_hosp {
 				stage_direction = 1;
 			}
 		}
 		if let Some(up_track) = self.current_stage.up_track {
-			if up_track <= current_status.cur_tracked {
+			if current_status.cur_tracked >= up_track {
 				stage_direction = 1;
 			}
 		}
