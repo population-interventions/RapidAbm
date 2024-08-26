@@ -378,6 +378,7 @@ pub fn read_model_spec(
 }
 
 pub fn get_population_structure(file: &Path) -> Result<Vec<Cohort>, Box<dyn Error>> {
+	println!("Reading population file: {:?}", file);
 	let rdr = csv::Reader::from_path(file);
 	let mut rows: Vec<Cohort> = Vec::new();
 	for result in rdr?.deserialize() {
@@ -388,6 +389,7 @@ pub fn get_population_structure(file: &Path) -> Result<Vec<Cohort>, Box<dyn Erro
 }
 
 pub fn get_workplace_matrix(file: &Path) -> Result<HashMap<agent::WorkType, WorkerDistribution>, Box<dyn Error>> {
+	println!("Reading workplace matrix file: {:?}", file);
 	let rdr = csv::Reader::from_path(file);
 	let mut map: HashMap<agent::WorkType, WorkerDistribution> = HashMap::new();
 	for result in rdr?.deserialize() {

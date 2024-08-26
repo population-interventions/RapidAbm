@@ -195,6 +195,7 @@ fn read_disease_files_table(
 	let mut disease_list: Vec<DiseaseParameters> = Vec::new();
 	let mut base_disease: Option<DiseaseParameters> = None;
 	for path in config.disease.disease_variants.iter() {
+		println!("Reading disease file: {:?}", path);
 		let rdr = csv::Reader::from_path(path.as_path());
 		let mut map = structmap::GenericMap::new();
 		for result in rdr?.deserialize() {
@@ -241,6 +242,7 @@ fn read_sim_parameters(
 	cov_set: &mut CovMatrixSet,
 	rng: &mut StdRng,
 ) -> Result<GlobalParameters, Box<dyn Error>> {
+	println!("Reading sim parameters file: {:?}", &*sim_config.global.parameter_file);
 	let rdr = csv::Reader::from_path(&*sim_config.global.parameter_file);
 	let mut map = structmap::GenericMap::new();
 	for result in rdr?.deserialize() {
@@ -256,6 +258,7 @@ fn read_sim_parameters(
 }
 
 fn read_policy_file(config: &simulation::SimConfig) -> Result<Vec<PolicyParameters>, Box<dyn Error>> {
+	println!("Reading policy file: {:?}", &*config.policy.policy_file);
 	let rdr = csv::Reader::from_path(&*config.policy.policy_file);
 	let mut rows: Vec<PolicyParameters> = Vec::new();
 	let mut stage = 0;
@@ -271,6 +274,7 @@ fn read_policy_file(config: &simulation::SimConfig) -> Result<Vec<PolicyParamete
 }
 
 fn read_work_schedule_file(config: &simulation::SimConfig) -> Result<policy::WorkSchedule, Box<dyn Error>> {
+	println!("Reading work schedule file: {:?}", &*config.agent.work_schedule_file);
 	let rdr = csv::Reader::from_path(&*config.agent.work_schedule_file);
 	let mut rows: Vec<WorkScheduleRow> = Vec::new();
 	let mut day_index = 0;
@@ -316,6 +320,7 @@ fn read_work_schedule_file(config: &simulation::SimConfig) -> Result<policy::Wor
 
 fn read_vaccine_scheule_offests_file(config: &simulation::SimConfig, rng: &mut StdRng) -> Result<Vec<i32>, Box<dyn Error>> {
 	if let Some(file) = &config.vaccine.schedule_offsets {
+		println!("Reading vaccine offsets file: {:?}", &**file);
 		let rdr = csv::Reader::from_path(&**file);
 		let mut offsets = Vec::new();
 		let mut required_id: u32 = 0;
@@ -385,6 +390,7 @@ fn read_protection_files(
 ) -> Result<Vec<ProtectionParameters>, Box<dyn Error>> {
 	let mut prot_list: Vec<ProtectionParameters> = Vec::new();
 	for (path, file_type) in file_list.iter() {
+		println!("Reading protection file: {:?}", path);
 		let rdr = csv::Reader::from_path(path.as_path());
 		let mut map = structmap::GenericMap::new();
 		for result in rdr?.deserialize() {
@@ -430,6 +436,7 @@ fn read_protection_files(
 }
 
 fn read_vaccine_waves(config: &simulation::SimConfig) -> Result<Vec<VaccineWave>, Box<dyn Error>> {
+	println!("Reading vaccine waves file: {:?}", &*config.vaccine.vaccine_schedule);
 	let rdr = csv::Reader::from_path(&*config.vaccine.vaccine_schedule);
 	let mut wave_list: Vec<VaccineWave> = Vec::new();
 	for result in rdr?.deserialize() {

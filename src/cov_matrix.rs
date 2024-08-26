@@ -34,6 +34,7 @@ impl CovMatrixSet {
 				));
 			}
 		}
+		println!("Reading covariance matrix file {:?}", file);
 		let rdr = csv::ReaderBuilder::new().has_headers(false).from_path(file);
 		let mut flat_vector = Vec::<f64>::new();
 		let mut size = 0;
