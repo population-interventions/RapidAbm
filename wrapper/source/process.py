@@ -38,6 +38,16 @@ def GetInitStats(outPath):
 	return out
 
 
+def GetStageAndHospStats(df):
+	data = {}
+	for i in range(1, 6):
+		data['stage_geq_{}'.format(i)] = (df['stage'] >= i).sum()
+	
+	for i in range(200, 1200, 200):
+		data['hosp_geq_{}'.format(i)] = (df['cur_hosp'] >= i).sum()
+	output = pd.Series(data)
+	return output
+
 def GetFinalStats(outPath):
 	df = pd.read_csv('{}/daily_output.csv'.format(outPath), index_col=[0])
 	popSize = df['cur_healthy'].iloc[0] + df['cur_infected'].iloc[0]
@@ -56,6 +66,7 @@ def GetFinalStats(outPath):
 		'population' : popSize,
 		'stage' : df['stage'].iloc[-1],
 	})
+	output = pd.concat([output, GetStageAndHospStats(df)])
 	return output
 
 
@@ -74,6 +85,7 @@ def GetBatchStats(outPath):
 		'hosp_first' : df['agg_first_hosp'].iloc[-1],
 		'dead_first' : df['agg_first_dead'].iloc[-1],
 	})
+	output = pd.concat([output, GetStageAndHospStats(df)])
 	return output
 
 
