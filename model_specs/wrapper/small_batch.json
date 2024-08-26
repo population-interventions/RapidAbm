@@ -25,5 +25,25 @@
 			"enabled" : {},
 			"disabled" : {"vaccine_params" : {"disable_per_vaccine" : [true, false]}}
 		}
+	},
+	"output" : {
+		"comparisons" : {
+			"int_ratio" : {
+				"index" : "flu_vaccine",
+				"base" : "disabled",
+				"intervention" : "enabled",
+				"metrics" : {
+					"peak_concurrent_prop" : ["delta"],
+					"finished" : ["ratio", "delta"],
+					"hosp" : ["ratio", "delta"],
+					"dead" : ["ratio", "delta"],
+					"stage_1" : ["delta"],
+					"stage_2" : ["delta"],
+					"stage_3" : ["delta"],
+					"stage_4" : ["delta"],
+					"stage_5" : ["delta"]
+				}
+			}
+		}
 	}
 }

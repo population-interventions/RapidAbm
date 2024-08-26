@@ -41,10 +41,10 @@ def GetInitStats(outPath):
 def GetStageAndHospStats(df):
 	data = {}
 	for i in range(1, 6):
-		data['stage_geq_{}'.format(i)] = (df['stage'] >= i).sum()
+		data['stage_{}'.format(i)] = (df['stage'] >= i).sum()
 	
 	for i in range(200, 1200, 200):
-		data['hosp_geq_{}'.format(i)] = (df['cur_hosp'] >= i).sum()
+		data['hosp_{}'.format(i)] = (df['cur_hosp'] >= i).sum()
 	output = pd.Series(data)
 	return output
 
