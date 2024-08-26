@@ -1,9 +1,9 @@
 parameter,mean,std,min,max,distribution,cov_matrix,cov_row
-infectivity,0,0,0.4,0.8,LogOddsUniform,data/flu/covariance/flu_vac_075.csv,0
-disease,0,0,0.015355605,0.84915642,LogOddsUniform,data/flu/covariance/flu_vac_075.csv,1
-symptomatic,0,0,0.022856455,0.894116817,LogOddsUniform,data/flu/covariance/flu_vac_075.csv,2
-hosp,0,0,0.033898439,0.92683104,LogOddsUniform,data/flu/covariance/flu_vac_075.csv,3
-fatality,0,0,0.050001852,0.949998148,LogOddsUniform,data/flu/covariance/flu_vac_075.csv,4
+infectivity,0,0,0.4,0.8,LogOddsUniform,,
+disease,0,0,0.015355605,0.84915642,LogOddsUniform,,
+symptomatic,0,0,0.022856455,0.894116817,LogOddsUniform,,
+hosp,0,0,0.033898439,0.92683104,LogOddsUniform,,
+fatality,0,0,0.050001852,0.949998148,LogOddsUniform,,
 infectivity_wane,0,0,0.002877,0.013863,Uniform,data/flu/covariance/flu_vac_075.csv,5
 disease_wane,0,0,0.002877,0.013863,Uniform,data/flu/covariance/flu_vac_075.csv,5
 symptomatic_wane,0,0,0.002877,0.013863,Uniform,data/flu/covariance/flu_vac_075.csv,5
