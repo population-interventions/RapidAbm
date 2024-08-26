@@ -32,17 +32,23 @@
 				"index" : "flu_vaccine",
 				"base" : "disabled",
 				"intervention" : "enabled",
-				"metrics" : {
-					"peak_concurrent_prop" : ["delta"],
-					"finished" : ["ratio", "delta"],
-					"hosp" : ["ratio", "delta"],
-					"dead" : ["ratio", "delta"],
-					"stage_1" : ["delta"],
-					"stage_2" : ["delta"],
-					"stage_3" : ["delta"],
-					"stage_4" : ["delta"],
-					"stage_5" : ["delta"]
-				}
+				"ratios" : [
+					"peak_concurrent_prop",
+					"finished",
+					"hosp",
+					"dead"
+				],
+				"deltas" : [
+					"peak_concurrent_prop",
+					"finished",
+					"hosp",
+					"dead",
+					"stage_1",
+					"stage_2",
+					"stage_3",
+					"stage_4",
+					"stage_5"
+				]
 			}
 		}
 	}

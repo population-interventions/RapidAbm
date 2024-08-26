@@ -101,7 +101,34 @@ def GetAllBatchStats(batchMap, draw, outPath):
 	return allBatch
 
 
-def GetDrawStats(draw, r0Path, unmitPath, batchPath, batchMap):
+def MakeCompareOutput(batchData, conf, batchMap):
+	base = util.FilterOutIndexLevel(batchData, conf['index'], conf['base'])
+	compare = util.FilterOutIndexLevel(batchData, conf['index'], conf['intervention'])
+	ratios = (compare[conf['ratios']] / base[conf['ratios']]).fillna(1)
+	deltas = (compare[conf['deltas']] - base[conf['deltas']]).fillna(1)
+	
+	renameMap = {k : 'ratio_' + k for k in ratios.index.levels[0]}
+	ratios.index = ratios.index.set_levels(ratios.index.levels[0].map(renameMap), level=0)
+	renameMap = {k : 'delta_' + k for k in deltas.index.levels[0]}
+	deltas.index = deltas.index.set_levels(deltas.index.levels[0].map(renameMap), level=0)
+	
+	ratios = util.AddIndexLevel(ratios, conf['index'], 'agg')
+	deltas = util.AddIndexLevel(deltas, conf['index'], 'agg')
+	
+	ratios_agg = ratios.groupby(level=0).mean()
+	deltas_agg = deltas.groupby(level=0).mean()
+	for dimension in list(batchMap.values())[0].keys():
+		ratios_agg = util.AddIndexLevel(ratios_agg, dimension, 'agg')
+		deltas_agg = util.AddIndexLevel(deltas_agg, dimension, 'agg')
+	ratios = ratios[ratios.columns[0]]
+	deltas = deltas[deltas.columns[0]]
+	ratios_agg = ratios_agg[ratios_agg.columns[0]]
+	deltas_agg = deltas_agg[deltas_agg.columns[0]]
+	out = pd.concat([batchData, ratios, deltas, ratios_agg, deltas_agg])
+	return out
+
+
+def GetDrawStats(draw, r0Path, unmitPath, batchPath, batchMap, compareOut):
 	if r0Path is not False:
 		r0Data = pd.Series({'r0' : GetR0('{}/{}'.format(r0Path, draw))})
 	else:
@@ -120,11 +147,15 @@ def GetDrawStats(draw, r0Path, unmitPath, batchPath, batchMap):
 	if batchMap is not False:
 		batchData = GetAllBatchStats(batchMap, draw, batchPath)
 		batchData.name = 'draw_{}'.format(draw)
+		if compareOut is not False:
+			for conf in compareOut.values():
+				batchData = MakeCompareOutput(batchData, conf, batchMap)
 	else:
 		batchData = pd.Series()
 	
 	out = pd.concat([r0Data, unmitData, initData])
 	out.name = 'draw_{}'.format(draw)
+	batchData.name = 'draw_{}'.format(draw)
 	return out, batchData
 
 
@@ -137,6 +168,7 @@ def GetRunSummary(modelName, scratchDir):
 	batchMap = batch.GetBatchIndexMapping(util.Opt(modelData, 'dimensions'))
 	hasR0 = util.Opt(modelData, ['specs', 'r0']) is not False
 	hasUnmit = util.Opt(modelData, ['specs', 'unmit']) is not False
+	compareOut = util.Opt(modelData, ['output', 'comparisons'])
 	
 	r0Path = '{}/r0'.format(outPath) if hasR0 else False
 	unmitPath = '{}/unmit'.format(outPath) if hasUnmit else False
@@ -145,7 +177,7 @@ def GetRunSummary(modelName, scratchDir):
 	drawData = []
 	batchData = []
 	for i in tqdm.tqdm(runList):
-		drawOut, batchOut = GetDrawStats(i, r0Path, unmitPath, batchPath, batchMap)
+		drawOut, batchOut = GetDrawStats(i, r0Path, unmitPath, batchPath, batchMap, compareOut)
 		drawData.append(drawOut)
 		if batchPath is not False:
 			batchData.append(batchOut)
