@@ -1,18 +1,18 @@
 {
-    "draw_index": 115,
-    "fixed_draws": false,
+    "draw_index": 0,
+    "fixed_draws": true,
     "sim_days": 120,
     "global_params": {
         "parameter_file": "data/flu/sim_parameters.csv",
         "incursion_mult": 0
     },
     "world_params": {
-        "world_width": 40,
-        "world_height": 40,
-        "gather_location_count": 20,
-        "work_location_count": 40,
-        "essential_location_count": 30,
-        "school_location_count": 20
+        "world_width": 12,
+        "world_height": 12,
+        "gather_location_count": 2,
+        "work_location_count": 2,
+        "essential_location_count": 2,
+        "school_location_count": 2
     },
     "init_params": {
         "infections": 5,
@@ -20,7 +20,7 @@
     },
     "agent_params": {
         "family_generator": "Victoria",
-        "agent_count": 3000,
+        "agent_count": 300,
         "agent_speed": 1,
         "population_file": "data/flu/pop.csv",
         "workplace_matrix_file": "data/flu/workplace_matrix.csv",
@@ -36,7 +36,7 @@
         ],
         "post_disease_prot": [
             [
-                "data/flu/post_infection_immunity.csv",
+                "data/flu/test_immunity.csv",
                 "Direct"
             ]
         ]
