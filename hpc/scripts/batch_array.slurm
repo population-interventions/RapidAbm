@@ -15,7 +15,7 @@ eval "$(conda shell.bash hook)"
 conda activate /data/gpfs/projects/punim1497/env/defaultEnv
 cd /data/gpfs/projects/punim1497/abm/rapidAbm/wrapper
 
-python run_batch.py $name $scratch ${SLURM_ARRAY_TASK_ID} $offset
+python run_batch.py $name $scratch ${SLURM_ARRAY_TASK_ID}
 
 date '+%A %W %Y %X'
 

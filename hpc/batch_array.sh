@@ -4,7 +4,6 @@ cd $BASE_FOLDER
 
 name=$(echo ${1:-calibration})
 let "runs = ${2:-100} - 1"
-let "offset = ${2:-100}"
 
 scratch="/data/scratch/projects/punim1497/abm"
 #scratch="/data/gpfs/projects/punim1497/abm/rapidAbm/output"
@@ -41,7 +40,7 @@ BUILD=$(sbatch --export=name=$name,scratch=$scratch --time=5:00 --array=0 $BASE_
 echo $BUILD
 SUB_BUILD=$(echo ${BUILD##* })
 
-MAIN=$(sbatch --export=name=$name,scratch=$scratch,offset=$offset --array=0-$runs --dependency=afterok:$SUB_BUILD --time=$hpcTime --mem-per-cpu=$hpcMem $BASE_FOLDER/batch_array.slurm)
+MAIN=$(sbatch --export=name=$name,scratch=$scratch --array=0-$runs --dependency=afterok:$SUB_BUILD --time=$hpcTime --mem-per-cpu=$hpcMem $BASE_FOLDER/batch_array.slurm)
 echo $MAIN
 SUB_MAIN=$(echo ${MAIN##* })
 
