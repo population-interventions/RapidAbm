@@ -32,15 +32,15 @@ fi
 
 # The second variable is empty if we just want to reaggregate the output, without running any jobs.
 if [ "$2" == "none" ]; then
+	POST=$(sbatch --export=name=$name,scratch=$scratch --time=$hpcTimePost $BASE_FOLDER/batch_post.slurm)
+	echo $POST
+	SUB_POST=$(echo ${POST##* })
+else
 	MAIN=$(sbatch --export=name=$name,scratch=$scratch --array=$2 --dependency=afterok:$SUB_BUILD --time=$hpcTime --mem-per-cpu=$hpcMem $BASE_FOLDER/batch_array.slurm)
 	echo $MAIN
 	SUB_MAIN=$(echo ${MAIN##* })
 
 	POST=$(sbatch --export=name=$name,scratch=$scratch --time=$hpcTimePost --dependency=afterok:$SUB_MAIN $BASE_FOLDER/batch_post.slurm)
-	echo $POST
-	SUB_POST=$(echo ${POST##* })
-else
-	POST=$(sbatch --export=name=$name,scratch=$scratch --time=$hpcTimePost $BASE_FOLDER/batch_post.slurm)
 	echo $POST
 	SUB_POST=$(echo ${POST##* })
 fi
