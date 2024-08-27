@@ -405,6 +405,9 @@ Each agent's individual vaccine schedule is determined in full during model init
 Protection parameters are defined in the \path{vaccine.vaccine_prot} and \path{disease.post_disease_prot} lists, which both have the same format. These are row-indexed files with the standard format described in Section \ref{sec:inputFile}. The rows are defined below.
 \begin{xltabular}{\linewidth}{| l | l | X |} \hline
 	Row Name & Type & Description \\ \hline 
+	\path{disease_prot_chance} & $\textbf{frac}$ & Probability that the protection confers any reduction in the chance of being infected. \\ \hline
+	\path{post_immunity_days} & $\textbf{number}$ & Number of days post-disease conclusion, or post-vaccine, that the agent becomes completely immune to disease, even if they draw no ongoing disease immunity due to \path{disease_prot_chance}. \\ \hline
+	\path{disease} & $\textbf{frac}$ & Proportional reduction in any disease.  \\ \hline
 	\path{infectivity} & $\textbf{frac}$ & Proportional reduction in infectivity. \\ \hline
 	\path{disease} & $\textbf{frac}$ & Proportional reduction in any disease.  \\ \hline
 	\path{symptomatic} & $\textbf{frac}$ & Proportional reduction in symptomatic disease, given disease. \\ \hline
@@ -424,7 +427,7 @@ The second parameter in the protection lists lets different types of correlation
 \begin{xltabular}{\linewidth}{| l | X |} \hline
 	Name & Description \\ \hline 
 	\path{Direct} & The file uses every row as defined above. \\ \hline
-	\path{OddsRatioMethod} & The file has \path{fatality}, \path{infection}, \path{wane_all}, \path{step_odds_ratio}, \path{escape_factor}, \path{base_protection}. \\ \hline
+	\path{OddsRatioMethod} & The file has \path{disease_prot_chance}, \path{post_immunity_days}, \path{fatality}, \path{infection}, \path{wane_all}, \path{step_odds_ratio}, \path{escape_factor}, \path{base_protection}. \\ \hline
 \end{xltabular}
 The waning parameters of \path{OddsRatioMethod} all use \path{wane_all}, and the others are filled in as follows.
 \begin{align*}

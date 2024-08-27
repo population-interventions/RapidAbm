@@ -1,6 +1,8 @@
 parameter,mean,std,min,max,distribution,cov_matrix,cov_row
 infectivity,0,0,0.4,0.8,LogOddsUniform,,
 disease,0,0,0.015355605,0.84915642,LogOddsUniform,,
+disease_prot_chance,1,0,0,0,Fixed,,
+post_immunity_days,0,0,0,0,Fixed,,
 symptomatic,0,0,0.022856455,0.894116817,LogOddsUniform,,
 hosp,0,0,0.033898439,0.92683104,LogOddsUniform,,
 fatality,0,0,0.050001852,0.949998148,LogOddsUniform,,

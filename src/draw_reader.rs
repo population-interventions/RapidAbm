@@ -355,6 +355,8 @@ fn read_number_from_map(key: &str, err_string: &str, map: &BTreeMap<String, Valu
 fn process_odds_ratio_protection_file(map: BTreeMap<String, Value>) -> Result<ProtectionParameters, Box<dyn Error>> {
 	let fatality = read_number_from_map("fatality", "Cannot read fatality from protection file", &map)?;
 	let infectivity = read_number_from_map("infectivity", "infectivity not found", &map)?;
+	let disease_prot_chance = read_number_from_map("disease_prot_chance", "disease_prot_chance not found", &map)?;
+	let post_immunity_days = read_number_from_map("post_immunity_days", "post_immunity_days not found", &map)?;
 	let step_or = read_number_from_map("step_odds_ratio", "step_odds_ratio not found", &map)?;
 	let wane_all = read_number_from_map("wane_all", "wane_all not found", &map)?;
 	let escape_factor = read_number_from_map("escape_factor", "escape_factor not found", &map)?;
@@ -367,8 +369,10 @@ fn process_odds_ratio_protection_file(map: BTreeMap<String, Value>) -> Result<Pr
 	let prot = ProtectionParameters {
 		infectivity: infectivity,
 		infectivity_wane: wane_all,
+		post_immunity_days: post_immunity_days,
 		disease: util::odds_to_pr(disease),
 		disease_wane: wane_all,
+		disease_prot_chance: disease_prot_chance,
 		symptomatic: util::odds_to_pr(symptomatic),
 		symptomatic_wane: wane_all,
 		hosp: util::odds_to_pr(hosp),
@@ -409,6 +413,8 @@ fn read_protection_files(
 		if dis.base_protection >= 0.0 {
 			let base = prot_list.get(dis.base_protection as usize);
 			if let Some(base) = base {
+				dis.disease_prot_chance = base.disease_prot_chance * dis.disease_prot_chance;
+				dis.post_immunity_days  = base.post_immunity_days  * dis.post_immunity_days;
 				// Waning is already on the log odds scale.
 				dis.infectivity_wane = base.infectivity_wane * dis.infectivity_wane;
 				dis.symptomatic_wane = base.symptomatic_wane * dis.symptomatic_wane;

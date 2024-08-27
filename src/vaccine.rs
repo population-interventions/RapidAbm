@@ -1,11 +1,11 @@
 use serde::Deserialize;
 use std::error::Error;
+use rand::rngs::StdRng;
 
 use draw_reader::DrawParams;
 use family::Person;
 use observer::OutEntry;
 use protection::{Protection, ProtectionParameters};
-use rand::rngs::StdRng;
 use simulation::SimConfig;
 
 use dist;
@@ -48,7 +48,13 @@ impl VaccineRollout {
 		if let Some(disable) = &config.vaccine.disable_per_vaccine {
 			for (id, disable) in disable.iter().enumerate() {
 				if *disable {
-					waves.retain(|x| if let Some(vac_id) = &x.vaccine_id {*vac_id != id as u32} else {true})
+					waves.retain(|x| {
+						if let Some(vac_id) = &x.vaccine_id {
+							*vac_id != id as u32
+						} else {
+							true
+						}
+					})
 				}
 			}
 		}
@@ -147,7 +153,7 @@ impl VaccineRollout {
 							running_vac_id = Some(vaccine_id);
 							running_vac_day = Some(day);
 							running_wave_id = wave_id;
-							future_vaccines.push(Protection::new(&self.vaccine_types.get(vaccine_id as usize).unwrap(), day));
+							future_vaccines.push(Protection::from_vaccine(&self.vaccine_types.get(vaccine_id as usize).unwrap(), day, &mut self.rng));
 						}
 					}
 				} else {
@@ -159,7 +165,7 @@ impl VaccineRollout {
 
 		if let Some(vaccine_id) = past_vac_id {
 			if let Some(day) = past_vac_day {
-				previous_vaccine = Some(Protection::new(&self.vaccine_types.get(vaccine_id as usize).unwrap(), day));
+				previous_vaccine = Some(Protection::from_vaccine(&self.vaccine_types.get(vaccine_id as usize).unwrap(), day, &mut self.rng));
 			}
 		}
 		Ok((previous_infection_id, previous_infection_day, previous_vaccine, future_vaccines))

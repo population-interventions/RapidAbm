@@ -322,6 +322,9 @@ impl InfectionType {
 		// Do not start the simulation with previous infections that killed people.
 		let fatal = (elapsed_days < max_days) && dist::with_probability(fatal_chance, rng);
 
+		let prev_prot = if let Some(prev_infect) = &reciever.previous_infection {
+			Some(&prev_infect.post_immunity)
+		} else {None};
 		Infection {
 			non_infectious_period: self.non_infectious_period,
 			peak_strength: peak_strength,
@@ -340,7 +343,7 @@ impl InfectionType {
 			icu_day: icu_day,
 			fatal: fatal,
 			source: source,
-			post_immunity: Protection::new(&self.post_immunity_params, day),
+			post_immunity: Protection::new(&self.post_immunity_params, day, prev_prot, Some(max_days), rng),
 			disease_type_id: self.disease_type_id,
 			escape_factor: self.escape_factor,
 		}
