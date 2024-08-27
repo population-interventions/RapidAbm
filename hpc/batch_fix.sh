@@ -26,12 +26,8 @@ hpcTimePost=$(python readWrapperParamForBash.py $name time_post 0:10:00)
 
 cd $scriptDir
 
-if [ -z $2 ]; then
-	$2=none
-fi
-
 # The second variable is empty if we just want to reaggregate the output, without running any jobs.
-if [ "$2" == "none" ]; then
+if [ -z $2 ]; then
 	POST=$(sbatch --export=name=$name,scratch=$scratch --time=$hpcTimePost $BASE_FOLDER/batch_post.slurm)
 	echo $POST
 	SUB_POST=$(echo ${POST##* })
