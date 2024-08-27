@@ -1,6 +1,6 @@
 {
-	"time" : "8:00",
-	"memory" : "12000",
+	"hpc_time" : "8:00",
+	"hpc_memory" : "12000",
 	"base_model" : "small_flu",
 	"minimum_r0" : 1.2,
 	"base_batch_model" : "r_eff",

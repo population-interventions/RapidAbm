@@ -1,5 +1,5 @@
 {
-	"memory" : "24000",
+	"hpc_memory" : "10000",
 	"base_model" : "big_flu",
 	"iterationsPerGuess" : 1,
 	"proximityWeightScale" : 1.8,
