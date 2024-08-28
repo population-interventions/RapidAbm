@@ -70,10 +70,17 @@ impl PolicyStage {
 		let isolate_effect = util::odds_to_pr(util::pr_to_odds(isolate_effect) * raw.isolate_effect_mult);
 
 		let mask_or = config.policy.mask_or.unwrap_or(1.0);
-		let mask_wearing = util::generate_outcome_age_cache(
+		let good_mask_or = config.policy.good_mask_or.unwrap_or(1.0);
+		let mask_wearing = util::generate_adult_outcome_age_cache(
 			1.0,
-			util::apply_odds_to_pr(raw.mask_10, mask_or),
+			util::apply_odds_to_pr(raw.mask_20, mask_or),
 			util::apply_odds_to_pr(raw.mask_90, mask_or),
+			raw.mask_zero_at as usize,
+		);
+		let good_mask_wearing = util::generate_outcome_age_cache(
+			1.0,
+			util::apply_odds_to_pr(raw.gmask_10, good_mask_or),
+			util::apply_odds_to_pr(raw.gmask_90, good_mask_or),
 		);
 		PolicyStage {
 			// There must be a better syntax for this.
@@ -89,7 +96,7 @@ impl PolicyStage {
 			isolate_effect: isolate_effect,
 			iso_chance: raw.iso_chance,
 			mask_wearning: mask_wearing,
-			good_mask_prop: util::generate_outcome_age_cache(1.0, raw.gmask_10, raw.gmask_90),
+			good_mask_prop: good_mask_wearing,
 			bad_mask_effect: bad_mask_effect,
 			good_mask_effect: good_mask_effect,
 			move_radius: raw.move_radius,

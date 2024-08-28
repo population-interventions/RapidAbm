@@ -62,3 +62,26 @@ pub fn generate_outcome_age_cache(base: f64, at_10: f64, at_90: f64) -> [f64; MA
 	}
 	chance
 }
+
+pub fn generate_adult_outcome_age_cache(base: f64, at_20: f64, at_90: f64, to_zero_at: usize) -> [f64; MAX_AGE as usize] {
+	if at_20 == 0.0 || at_90 == 0.0 {
+		return [0.0; MAX_AGE as usize];
+	}
+	let at_20_ln_odds = pr_to_ln_odds(base * at_20);
+	let at_90_ln_odds = pr_to_ln_odds(base * at_90);
+	let gradient = (at_90_ln_odds - at_20_ln_odds) / 80.0;
+	let intercept = at_20_ln_odds - 20.0 * gradient;
+
+	let mut chance: [f64; MAX_AGE as usize] = [0.0; MAX_AGE as usize];
+	if to_zero_at < 19 {
+		for age in (to_zero_at+1)..20 as usize {
+			chance[age] = at_20 * (age - to_zero_at) as f64 / (20.0 - to_zero_at as f64);
+			//print!("{:?}, {:?}\n", age, chance[age]);
+		}
+	}
+	for age in 20..MAX_AGE as usize {
+		chance[age] = ln_odds_to_pr(intercept + (age as f64) * gradient);
+		//print!("{:?}, {:?}\n", age, chance[age]);
+	}
+	chance
+}
