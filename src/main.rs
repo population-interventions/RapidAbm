@@ -15,6 +15,9 @@ mod util;
 mod vaccine;
 mod world;
 
+use pprof::protos::Message;
+use pprof::ProfilerGuard;
+
 use std::env;
 use std::time::Instant;
 extern crate ahash;
@@ -30,6 +33,7 @@ extern crate serde_json;
 extern crate statrs;
 extern crate structmap;
 extern crate structmap_derive;
+extern crate pprof;
 
 pub const MAX_AGE: f64 = 100.0;
 pub const MAKE_CONTACT_MATRIX: bool = false;

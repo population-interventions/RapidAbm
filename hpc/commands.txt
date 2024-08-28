@@ -1,15 +1,18 @@
 sinteractive -t 3:00:00 --mem-per-cpu 8000
 module load Rust/1.78.0
 cd /data/gpfs/projects/punim1497/abm/rapidAbm
-cargo build --release
 
+
+scratch="/data/scratch/projects/punim1497/abm"
 module load Anaconda3/2022.10
 eval "$(conda shell.bash hook)"
 conda activate /data/gpfs/projects/punim1497/env/defaultEnv
+
+
 cd ../hpc_out/
 python ../rapidAbm/wrapper/run_cal_r0.py
 
 cargo flamegraph -- big_model
 
-
+cargo build --release
 Default memory is 4000

@@ -159,7 +159,31 @@ def GetDrawStats(draw, r0Path, unmitPath, batchPath, batchMap, compareOut):
 	return out, batchData
 
 
+def CheckRunOutput(path, missing):
+	if not util.PathExists('{}/daily_output.csv'.format(path)):
+		missing.append('{}/daily_output.csv'.format(path))
+	if not util.PathExists('{}/init_state.csv'.format(path)):
+		missing.append('{}/init_state.csv'.format(path))
+
+
+def CheckDraw(draw, r0Path, unmitPath, batchPath, batchMap):
+	missing = []
+	if r0Path is not False:
+		CheckRunOutput('{}/{}'.format(r0Path, draw), missing)
+	if unmitPath is not False:
+		CheckRunOutput('{}/{}'.format(unmitPath, draw), missing)
+	
+	if batchMap is not False:
+		for index in batchMap.keys():
+			CheckRunOutput('{}/{}/{}'.format(batchPath, index, draw), missing)
+	
+	if len(missing) == 0:
+		return False
+	return missing
+
+
 def GetRunSummary(modelName, scratchDir):
+	print("GetRunSummary")
 	modelData = util.LoadJson('{}/{}/batch_config'.format(scratchDir, modelName))
 	specPath = modelData['specs']['specPath']
 	outPath = modelData['specs']['runOutPath']
@@ -173,6 +197,18 @@ def GetRunSummary(modelName, scratchDir):
 	r0Path = '{}/r0'.format(outPath) if hasR0 else False
 	unmitPath = '{}/unmit'.format(outPath) if hasUnmit else False
 	batchPath = '{}/main'.format(outPath) if batchMap else False
+	
+	print("Checking output files")
+	brokenRuns = {}
+	for i in tqdm.tqdm(runList):
+		missingFiles = CheckDraw(i, r0Path, unmitPath, batchPath, batchMap)
+		if missingFiles is not False:
+			brokenRuns[i] = missingFiles
+	
+	if len(brokenRuns.keys()) > 0:
+		print("Broken runs:", ",".join(str(k) for k in keys()))
+		print("Files", brokenRuns)
+		return False
 	
 	drawData = []
 	batchData = []
