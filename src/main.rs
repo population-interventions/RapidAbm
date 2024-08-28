@@ -33,8 +33,6 @@ extern crate structmap_derive;
 
 #[cfg(not(target_os = "windows"))]
 extern crate pprof;
-#[cfg(not(target_os = "windows"))]
-use pprof::{ProfilerGuard, protos::Message};
 
 pub const MAX_AGE: f64 = 100.0;
 pub const MAKE_CONTACT_MATRIX: bool = false;
@@ -99,11 +97,11 @@ fn run_model() {
 fn main() {
 	#[cfg(feature = "benchmark")]
 	{
+		use pprof::ProfilerGuard;
 		let guard = ProfilerGuard::new(100).unwrap();
 		run_model();
 		if let Ok(report) = guard.report().build() {
-			let flamegraph_file = std::fs::File::create("flamegraph.svg").unwrap();
-			report.flamegraph(flamegraph_file).unwrap();
+			println!("report: {:?}", &report);
 		}
 	}
 	#[cfg(not(feature = "benchmark"))]
