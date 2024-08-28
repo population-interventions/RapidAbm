@@ -206,7 +206,7 @@ def GetRunSummary(modelName, scratchDir):
 			brokenRuns[i] = missingFiles
 	
 	if len(brokenRuns.keys()) > 0:
-		print("Broken runs:", ",".join(str(k) for k in keys()))
+		print("Broken runs:", ",".join(str(k) for k in brokenRuns.keys()))
 		print("Files", brokenRuns)
 		return False
 	
