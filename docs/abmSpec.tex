@@ -535,8 +535,12 @@ The \path{policy_file} defines public health measures for each stage of restrict
 	 
 	\path{up_hosp*} & $\textbf{integer}$ & If there are more current hospitalisations than this, go to the next stage. \\ \hline
 	\path{down_hosp*} & $\textbf{integer}$ & If there are fewer current hospitalisations than this, go to the previous stage. \\ \hline
-	\path{up_track*} & $\textbf{integer}$ & If there are more tracked cases than this, go to the next stage. \\ \hline
-	\path{down_track*} & $\textbf{integer}$ & If there are fewer tracked cases than this, go to the previous stage. \\ \hline
+	
+	\path{up_track_new*} & $\textbf{integer}$ & If there are more than this many newly tracked cases in the recent past, go up a stage. \\ \hline
+	\path{tr_up_period*} & $\textbf{integer}$ & The number of days that count as the ``recent past'' for going up a stage. \\ \hline
+	
+	\path{down_track_new*} & $\textbf{integer}$ & If there are more than this many newly tracked cases in the recent past, go down a stage. \\ \hline
+	\path{tr_down_period*} & $\textbf{integer}$ & The number of days that count as the ``recent past'' for going down a stage. \\ \hline
 	
 	\path{notice_isolate} & $\textbf{frac}$ & The proportion of people who isolate when they are a noticed case. \\ \hline
 	\path{track_isolate} & $\textbf{frac}$ & The proportion of people who isolated when they are a tracked case. \\ \hline

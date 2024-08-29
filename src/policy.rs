@@ -28,8 +28,10 @@ pub struct PolicyStage {
 	pub(crate) min_days: u32,
 	pub(crate) up_hosp: Option<u32>,
 	pub(crate) down_hosp: Option<u32>,
-	pub(crate) up_track: Option<u32>,
-	pub(crate) down_track: Option<u32>,
+	pub(crate) up_track_new: Option<u32>,
+	pub(crate) down_track_new: Option<u32>,
+	pub(crate) tr_up_period: Option<u32>,
+	pub(crate) tr_down_period: Option<u32>,
 	pub(crate) trace_mult: f64,
 	pub(crate) notice_isolate: f64,
 	pub(crate) track_isolate: f64,
@@ -88,8 +90,10 @@ impl PolicyStage {
 			min_days: raw.min_days,
 			up_hosp: raw.up_hosp,
 			down_hosp: raw.down_hosp,
-			up_track: raw.up_track,
-			down_track: raw.down_track,
+			up_track_new: raw.up_track_new,
+			down_track_new: raw.down_track_new,
+			tr_up_period: raw.tr_up_period,
+			tr_down_period: raw.tr_down_period,
 			trace_mult: raw.trace_mult,
 			notice_isolate: raw.notice_isolate,
 			track_isolate: raw.track_isolate,
@@ -152,8 +156,8 @@ impl Policy {
 					stage_direction = -1;
 				}
 			}
-			if let Some(down_track) = self.current_stage.down_track {
-				if current_status.cur_tracked <= down_track {
+			if let Some(down_track_new) = self.current_stage.down_track_new {
+				if observer.get_new_tracked_in_recent_past(self.current_stage.tr_down_period.unwrap()) <= down_track_new {
 					stage_direction = -1;
 				}
 			}
@@ -163,8 +167,8 @@ impl Policy {
 				stage_direction = 1;
 			}
 		}
-		if let Some(up_track) = self.current_stage.up_track {
-			if current_status.cur_tracked >= up_track {
+		if let Some(up_track_new) = self.current_stage.up_track_new {
+			if observer.get_new_tracked_in_recent_past(self.current_stage.tr_up_period.unwrap()) >= up_track_new {
 				stage_direction = 1;
 			}
 		}

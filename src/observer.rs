@@ -420,6 +420,10 @@ impl<'a> Observer {
 		}
 	}
 
+	pub fn get_new_tracked_in_recent_past(self: &Self, days: u32) -> u32 {
+		self.daily_data.iter().rev().take(days as usize).map(|x| x.new_tracked).sum()
+	}
+
 	pub fn get_current_status(self: &Self) -> &DayData {
 		&self.daily_data.last().unwrap()
 	}
