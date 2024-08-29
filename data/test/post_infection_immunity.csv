@@ -3,6 +3,7 @@ infectivity,0.9,0,0,0,Fixed
 disease,0.9,0,0,0,Fixed
 disease_prot_chance,0.75,0.1,0,1,Beta
 post_immunity_days,0,0,6,18,LogUniform
+wane_delay,0,0,0,0,Fixed
 symptomatic,0.9,0,0,0,Fixed
 hosp,0.9,0,0,0,Fixed
 fatality,0.9,0,0,0,Fixed
