@@ -16,3 +16,11 @@ cargo flamegraph -- big_model
 
 cargo build --release
 Default memory is 4000
+
+
+
+
+perf record -g ./target/release/profile_test
+perf script > out.perf
+cat out.perf | rustfilt > out_demangled.perf
+cat out_demangled.perf | /data/gpfs/projects/punim1497/abm/FlameGraph/stackcollapse-perf.pl  | /data/gpfs/projects/punim1497/abm/FlameGraph/flamegraph.pl > flamegraph.svg

@@ -101,9 +101,19 @@ def GetAllBatchStats(batchMap, draw, outPath):
 	return allBatch
 
 
+def GetAlignedSeries(fine, dfList, indexOrder):
+	for df in dfList:
+		df = df.reorder_levels(indexOrder)
+		fine.append(df[df.columns[0]])
+	out = pd.concat(fine)
+	return out
+
+
 def MakeCompareOutput(batchData, conf, batchMap):
+	batchData.index = batchData.index.set_names('metric', level=0)
 	base = util.FilterOutIndexLevel(batchData, conf['index'], conf['base'])
 	compare = util.FilterOutIndexLevel(batchData, conf['index'], conf['intervention'])
+	
 	ratios = (compare[conf['ratios']] / base[conf['ratios']]).fillna(1)
 	deltas = (compare[conf['deltas']] - base[conf['deltas']]).fillna(1)
 	
@@ -112,19 +122,20 @@ def MakeCompareOutput(batchData, conf, batchMap):
 	renameMap = {k : 'delta_' + k for k in deltas.index.levels[0]}
 	deltas.index = deltas.index.set_levels(deltas.index.levels[0].map(renameMap), level=0)
 	
-	ratios = util.AddIndexLevel(ratios, conf['index'], 'agg')
-	deltas = util.AddIndexLevel(deltas, conf['index'], 'agg')
+	ratios = util.AddIndexLevel(ratios, conf['index'], 'agg_{}_{}'.format(conf['base'][:2], conf['intervention'][:2]))
+	deltas = util.AddIndexLevel(deltas, conf['index'], 'agg_{}_{}'.format(conf['base'][:2], conf['intervention'][:2]))
 	
-	ratios_agg = ratios.groupby(level=0).mean()
-	deltas_agg = deltas.groupby(level=0).mean()
+	compare_agg = batchData.groupby(level=[0, conf['index']]).mean()
+	ratios_agg = ratios.groupby(level='metric').mean()
+	deltas_agg = deltas.groupby(level='metric').mean()
 	for dimension in list(batchMap.values())[0].keys():
+		if dimension != conf['index']:
+			compare_agg = util.AddIndexLevel(compare_agg, dimension, 'agg')
 		ratios_agg = util.AddIndexLevel(ratios_agg, dimension, 'agg')
 		deltas_agg = util.AddIndexLevel(deltas_agg, dimension, 'agg')
-	ratios = ratios[ratios.columns[0]]
-	deltas = deltas[deltas.columns[0]]
-	ratios_agg = ratios_agg[ratios_agg.columns[0]]
-	deltas_agg = deltas_agg[deltas_agg.columns[0]]
-	out = pd.concat([batchData, ratios, deltas, ratios_agg, deltas_agg])
+	
+	indexOrder = ['metric'] + list(list(batchMap.values())[0].keys())
+	out = GetAlignedSeries([batchData], [ratios, deltas, compare_agg, ratios_agg, deltas_agg], indexOrder)
 	return out
 
 
@@ -223,8 +234,8 @@ def GetRunSummary(modelName, scratchDir):
 		dfBatch = pd.DataFrame(batchData).transpose()
 		for dimension in list(batchMap.values())[0].keys():
 			dfOut = util.AddIndexLevel(dfOut, dimension, 'draw')
+		dfOut.index = dfOut.index.set_names('metric', level=0)
 		dfOut = pd.concat([dfOut, dfBatch])
-		dfOut.index.set_names('metric', level=0, inplace=True)
 		dfOut = util.IndexToBack(dfOut, 'metric')
 	else:
 		dfOut.index.name = 'metric'
