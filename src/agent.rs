@@ -11,6 +11,7 @@ use protection::Protection;
 use simulation::SimConfig;
 use std::hash::{Hash, Hasher};
 use world::{Location, Patch, World};
+use profile::Profiler;
 
 use dist;
 use error;
@@ -360,9 +361,13 @@ impl Agent {
 		true
 	}
 
-	pub fn update_move(self: &mut Self, world: &mut World, policy: &Policy, week_day: u32, rng: &mut StdRng) {
+	pub fn update_move(self: &mut Self, world: &mut World, policy: &Policy, week_day: u32, profiler: &mut Profiler, rng: &mut StdRng) {
 		if self.dead {
 			return;
+		}
+		#[cfg(feature = "profile")]
+		{
+			profiler.reset_instant();
 		}
 		let new_location: Location = if self.is_isolating {
 			world.random_spot_on_patch(&self.home_patch)
@@ -383,7 +388,15 @@ impl Agent {
 		} else {
 			world.random_spot_on_patch(&self.home_patch)
 		};
+		#[cfg(feature = "profile")]
+		{
+			profiler.add_record("get_location");
+		}
 		world.update_agent_location(self, new_location);
+		#[cfg(feature = "profile")]
+		{
+			profiler.add_record("update_agent_location");
+		}
 	}
 
 	pub fn update_avoid(self: &mut Self, policy: &mut Policy) {

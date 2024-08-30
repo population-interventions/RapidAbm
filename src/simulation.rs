@@ -207,14 +207,10 @@ impl Simulation {
 
 		for agent in &mut self.agents {
 			let mut agent_mut = agent.borrow_mut();
+			agent_mut.update_move(&mut world, &self.policy, week_day, profiler, &mut self.rng);
 			#[cfg(feature = "profile")]
 			{
 				profiler.reset_instant();
-			}
-			agent_mut.update_move(&mut world, &self.policy, week_day, &mut self.rng);
-			#[cfg(feature = "profile")]
-			{
-				profiler.add_record("update_move");
 			}
 			agent_mut.update_vaccine(&(day as i32));
 			#[cfg(feature = "profile")]
