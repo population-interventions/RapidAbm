@@ -1,7 +1,7 @@
 {
 	"draw_index" : 32,
 	"fixed_draws" : true,
-	"sim_days" : 300,
+	"sim_days" : 100,
 	"global_params" : {
 		"parameter_file" : "data/flu/sim_parameters.csv"
 	},

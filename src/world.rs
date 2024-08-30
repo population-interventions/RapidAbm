@@ -10,11 +10,6 @@ use rand::{rngs::StdRng, Rng};
 
 use MAKE_CONTACT_MATRIX;
 
-#[derive(Debug, PartialEq, Clone)]
-pub struct Location {
-	pub x: f64,
-	pub y: f64,
-}
 #[derive(Debug, PartialEq, std::cmp::Eq, Hash, Clone)]
 pub struct Patch {
 	x: u32,
