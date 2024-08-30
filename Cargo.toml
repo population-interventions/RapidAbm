@@ -24,7 +24,8 @@ structmap-derive = "0.1"
 pprof = { version = "0.13.0", features = ["flamegraph"] }
 
 [features]
-benchmark = []
+_profile_broken = []
+profile = []
 
 [profile.dev]
 opt-level = 0

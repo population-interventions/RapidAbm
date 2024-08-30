@@ -1,6 +1,6 @@
 use rand::{rngs::StdRng, seq::SliceRandom, RngCore, SeedableRng};
 use serde::{Deserialize, Serialize};
-use std::{cell::RefCell, default::Default, error::Error, path::PathBuf, rc::Rc};
+use std::{cell::RefCell, default::Default, error::Error, path::PathBuf, rc::Rc, time::Instant};
 use structmap::FromMap;
 use structmap_derive::FromMap;
 
@@ -11,6 +11,7 @@ use fancy_output::Gif;
 use infection::InfectionSelector;
 use observer::Observer;
 use policy::Policy;
+use profile;
 use vaccine::VaccineRollout;
 use world::World;
 
@@ -171,10 +172,16 @@ impl Simulation {
 		Ok(state)
 	}
 
-	fn run_iteration(self: &mut Self, day: u32) -> Result<(), Box<dyn Error>> {
+	fn run_iteration(self: &mut Self, day: u32, profiler: &mut profile::Profiler) -> Result<(), Box<dyn Error>> {
 		let mut world = self.world.borrow_mut();
 		self.policy.update_stage(&self.observer);
 		let week_day = (day + (self.draw_params.global.start_week_day.floor() as u32)) % 7;
+		
+		let mut instants = Vec::<Instant>::new();
+		#[cfg(feature = "profile")]
+		{
+			profiler.reset_instant();
+		}
 
 		self.agents.shuffle(&mut self.rng);
 		let mut traces_remaining = dist::draw_normal_integer(
@@ -184,17 +191,45 @@ impl Simulation {
 			(self.config.track.daily_trace_limit * self.policy.get_trace_mult() * 2.0),
 			&mut self.rng,
 		)? as u32;
+		#[cfg(feature = "profile")]
+		{
+			profiler.add_record("tracking");
+		}
 
 		for agent in &mut self.agents {
 			let mut agent_mut = agent.borrow_mut();
 			agent_mut.update_avoid(&mut self.policy);
 		}
+		#[cfg(feature = "profile")]
+		{
+			profiler.add_record("avoid");
+		}
 
 		for agent in &mut self.agents {
 			let mut agent_mut = agent.borrow_mut();
+			#[cfg(feature = "profile")]
+			{
+				profiler.reset_instant();
+			}
 			agent_mut.update_move(&mut world, &self.policy, week_day, &mut self.rng);
+			#[cfg(feature = "profile")]
+			{
+				profiler.add_record("update_move");
+			}
 			agent_mut.update_vaccine(&(day as i32));
+			#[cfg(feature = "profile")]
+			{
+				profiler.add_record("progress_vaccine");
+			}
 			agent_mut.progress_infection(&mut world, &mut self.observer, &mut traces_remaining, &mut self.rng);
+			#[cfg(feature = "profile")]
+			{
+				profiler.add_record("progress_infect");
+			}
+		}
+		#[cfg(feature = "profile")]
+		{
+			profiler.reset_instant();
 		}
 
 		let mut have_incursion = dist::with_probability(self.policy.get_incursion_probability(), &mut self.rng);
@@ -218,6 +253,10 @@ impl Simulation {
 				have_incursion = false;
 			}
 		}
+		#[cfg(feature = "profile")]
+		{
+			profiler.add_record("recieve_infections");
+		}
 
 		if MAKE_CONTACT_MATRIX {
 			self.observer
@@ -228,6 +267,11 @@ impl Simulation {
 			gif.add_frame(/*&*world,*/ &self.agents);
 		}
 		self.observer.update(day, &self.agents, &self.policy, &self.config);
+		#[cfg(feature = "profile")]
+		{
+			profiler.add_record("observer_update");
+		}
+
 		let observer_status = self.observer.get_current_status();
 		print!(
 			"Stage, Track: {}, {}, HIRD: {}, {}, {}, {}\n",
@@ -254,13 +298,15 @@ impl Simulation {
 	}
 
 	pub fn run_simulation(mut self: Self) -> Result<Self, Box<dyn Error>> {
+		let mut profiler = profile::Profiler::new();
 		for day in 0..self.config.sim_days {
-			self.run_iteration(day)?;
+			let timing = self.run_iteration(day, &mut profiler)?;
 			if self.check_end() {
 				break;
 			}
 		}
 		self.observer.write_output(&self.config)?;
+		profiler.print_output();
 		Ok(self)
 	}
 }

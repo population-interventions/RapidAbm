@@ -9,6 +9,7 @@ mod infection;
 mod input;
 mod observer;
 mod policy;
+mod profile;
 mod protection;
 mod simulation;
 mod util;
@@ -95,7 +96,7 @@ fn main() {
 		String::from("model_specs")
 	};
 
-	#[cfg(feature = "benchmark")]
+	#[cfg(feature = "_profile_broken")]
 	{
 		// cargo run --release --features benchmark -- small_flu
 		use pprof::ProfilerGuard;
@@ -119,7 +120,7 @@ fn main() {
 			}
 		}
 	}
-	#[cfg(not(feature = "benchmark"))]
+	#[cfg(not(feature = "_profile_broken"))]
 	{
 		run_model(&model_spec, &model_spec_path, &draw_index, &output_dir);
 	}
