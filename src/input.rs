@@ -323,9 +323,9 @@ fn value_to_u32_option(value: serde_json::Value) -> Option<u32> {
 }
 
 pub fn read_model_spec(
-	model_name: String,
-	model_spec_path: String,
-	draw_index: Option<u64>,
+	model_name: &String,
+	model_spec_path: &String,
+	draw_index: &Option<u64>,
 	output_dir: &String,
 ) -> Result<(simulation::SimConfig, StdRng), Box<dyn Error>> {
 	// This function is extremely silly. I had unsolveable lifetime and ownership problems with

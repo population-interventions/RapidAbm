@@ -19,6 +19,7 @@ use std::env;
 use std::time::Instant;
 extern crate ahash;
 extern crate csv;
+extern crate chrono;
 extern crate gif;
 extern crate more_asserts;
 extern crate nalgebra;
@@ -37,37 +38,18 @@ extern crate pprof;
 pub const MAX_AGE: f64 = 100.0;
 pub const MAKE_CONTACT_MATRIX: bool = false;
 
-fn run_model() {
-	let args: Vec<String> = env::args().collect();
+fn run_model(model_spec: &String, model_spec_path: &String, draw_index: &Option<u64>, output_dir: &String) {
 	println!("Start");
+	let init_start = Instant::now();
 
 	match env::current_exe() {
 		Ok(exe_path) => println!("Path of this executable is: {}", exe_path.display()),
 		Err(e) => println!("failed to get current exe path: {e}"),
 	};
-
-	let init_start = Instant::now();
-	let model_spec = if args.len() > 1 {
-		String::from(&args[1])
-	} else {
-		String::from("default_conf")
-	};
-	let draw_index: Option<u64> = if args.len() > 2 { args[2].trim().parse::<u64>().ok() } else { None };
-	let output_dir = if args.len() > 3 {
-		String::from(&args[3])
-	} else {
-		format!("output/{}", model_spec)
-	};
-	let model_spec_path = if args.len() > 4 {
-		String::from(&args[4])
-	} else {
-		String::from("model_specs")
-	};
-
 	println!("Running {} draw index {:?}, output {:?}", model_spec, draw_index, output_dir);
 
 	let (config, master_rng) =
-		input::read_model_spec(model_spec, model_spec_path, draw_index, &output_dir).expect("Error reading model spec");
+		input::read_model_spec(&model_spec, &model_spec_path, &draw_index, &output_dir).expect("Error reading model spec");
 	let state = simulation::Simulation::init_simulation(config, master_rng);
 	let init_elapsed = init_start.elapsed();
 
@@ -95,17 +77,49 @@ fn run_model() {
 }
 
 fn main() {
+	let args: Vec<String> = env::args().collect();
+	let model_spec = if args.len() > 1 {
+		String::from(&args[1])
+	} else {
+		String::from("default_conf")
+	};
+	let draw_index: Option<u64> = if args.len() > 2 { args[2].trim().parse::<u64>().ok() } else { None };
+	let output_dir = if args.len() > 3 {
+		String::from(&args[3])
+	} else {
+		format!("output/{}", model_spec)
+	};
+	let model_spec_path = if args.len() > 4 {
+		String::from(&args[4])
+	} else {
+		String::from("model_specs")
+	};
+
 	#[cfg(feature = "benchmark")]
 	{
+		// cargo run --release --features benchmark -- small_flu
 		use pprof::ProfilerGuard;
-		let guard = ProfilerGuard::new(100).unwrap();
-		run_model();
-		if let Ok(report) = guard.report().build() {
-			println!("report: {:?}", &report);
+		use chrono::Local;
+		let guard = ProfilerGuard::new(50_000).unwrap();
+		run_model(&model_spec, &model_spec_path, &draw_index, &output_dir);
+		match guard.report().build() {
+			Ok(report) => {
+				println!("Building flamegraph");
+				let mut options = pprof::flamegraph::Options::default();
+				let now = Local::now();
+				let formatted_time = now.format("%Y-%m-%dT%H:%M:%S").to_string();
+				options.title = Some(format!("Flamegraph {} {}",& model_spec, &formatted_time));
+				options.image_width = Some(1900);
+				let file = std::fs::File::create("../flamegraph/{}-{}.svg".format(&model_spec, &formatted_time)).unwrap();
+				report.flamegraph_with_options(file, &mut options).unwrap();
+			}
+			Err(e) => {
+				println!("Error generating flamegraph: {:?}", e);
+			}
 		}
 	}
 	#[cfg(not(feature = "benchmark"))]
 	{
-		run_model();
+		run_model(&model_spec, &model_spec_path, &draw_index, &output_dir);
 	}
 }
