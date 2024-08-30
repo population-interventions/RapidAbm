@@ -108,9 +108,10 @@ fn main() {
 				let mut options = pprof::flamegraph::Options::default();
 				let now = Local::now();
 				let formatted_time = now.format("%Y-%m-%dT%H:%M:%S").to_string();
-				options.title = Some(format!("Flamegraph {} {}",& model_spec, &formatted_time));
+				options.title = format!("Flamegraph {} {}",& model_spec, &formatted_time);
 				options.image_width = Some(1900);
-				let file = std::fs::File::create("../flamegraph/{}-{}.svg".format(&model_spec, &formatted_time)).unwrap();
+				let _ = std::fs::create_dir("../flamegraph");
+				let file = std::fs::File::create(format!("../flamegraph/{}-{}.svg", &model_spec, &formatted_time)).unwrap();
 				report.flamegraph_with_options(file, &mut options).unwrap();
 			}
 			Err(e) => {
