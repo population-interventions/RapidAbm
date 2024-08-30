@@ -33,8 +33,8 @@ impl Gif {
 		let mut pixels: Vec<u8> = vec![90; usize::from(self.width) * usize::from(self.height) * 3];
 		for ref_agent in agents.iter() {
 			let agent = &ref_agent.borrow();
-			let pos = (3 * f64::floor(agent.location.x * self.pixels_per_patch) as usize)
-				+ (usize::from(self.width) * 3) * (f64::floor(agent.location.y * self.pixels_per_patch) as usize);
+			let pos = (3 * f64::floor(agent.patch.x as f64 * self.pixels_per_patch) as usize)
+				+ (usize::from(self.width) * 3) * (f64::floor(agent.patch.y as f64 * self.pixels_per_patch) as usize);
 			if agent.infection.is_some() {
 				pixels[pos] = 255;
 				pixels[pos + 1] = 60;

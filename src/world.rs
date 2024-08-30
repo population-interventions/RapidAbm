@@ -10,15 +10,10 @@ use rand::{rngs::StdRng, Rng};
 
 use MAKE_CONTACT_MATRIX;
 
-#[derive(Debug, PartialEq, Clone)]
-pub struct Location {
-	pub x: f64,
-	pub y: f64,
-}
 #[derive(Debug, PartialEq, std::cmp::Eq, Hash, Clone)]
 pub struct Patch {
-	x: u32,
-	y: u32,
+	pub x: u32,
+	pub y: u32,
 }
 
 pub struct UsageTracker {
@@ -162,33 +157,6 @@ impl Default for Patch {
 	}
 }
 
-impl From<Location> for Patch {
-	fn from(loc: Location) -> Self {
-		Patch {
-			x: loc.x.floor() as u32,
-			y: loc.y.floor() as u32,
-		}
-	}
-}
-
-impl From<&Location> for Patch {
-	fn from(loc: &Location) -> Self {
-		Patch {
-			x: loc.x.floor() as u32,
-			y: loc.y.floor() as u32,
-		}
-	}
-}
-
-impl From<&Patch> for Location {
-	fn from(patch: &Patch) -> Self {
-		Location {
-			x: patch.x as f64 + 0.5,
-			y: patch.y as f64 + 0.5,
-		}
-	}
-}
-
 pub struct World {
 	pub width: u32,
 	pub height: u32,
@@ -258,17 +226,10 @@ impl World {
 		self.agents_ordered = agents_ordered
 	}
 
-	pub fn random_spot_on_patch(self: &mut Self, patch: &Patch) -> Location {
-		Location {
-			x: self.rng.gen_range(0.0..1.0) + f64::from(patch.x),
-			y: self.rng.gen_range(0.0..1.0) + f64::from(patch.y),
-		}
-	}
-
-	pub fn sample_location(self: &mut Self) -> Location {
-		Location {
-			x: self.rng.gen_range(0.0..1.0) * f64::from(self.width),
-			y: self.rng.gen_range(0.0..1.0) * f64::from(self.height),
+	pub fn sample_patch(self: &mut Self) -> Patch {
+		Patch {
+			x: (self.rng.gen_range(0.0..1.0) * f64::from(self.width)) as u32,
+			y: (self.rng.gen_range(0.0..1.0) * f64::from(self.height)) as u32,
 		}
 	}
 
@@ -276,22 +237,31 @@ impl World {
 		self.usage_tracker.get_and_use_free_patch(&mut self.rng)
 	}
 
-	pub fn move_in_random_direction(self: &mut Self, loc: &Location, max_distance: &f64) -> Location {
-		let distance = self.rng.gen::<f64>() * max_distance;
-		let angle = self.rng.gen::<f64>() * std::f64::consts::PI;
-		Location {
-			x: (loc.x + distance * angle.cos()).rem_euclid(f64::from(self.width)),
-			y: (loc.y + distance * angle.sin()).rem_euclid(f64::from(self.height)),
+	pub fn get_patch_in_square(self: &mut Self, loc: &Patch, max_distance: &f64) -> Patch {
+		let dx = self.rng.gen::<f64>() * 2.0 * max_distance - max_distance;
+		let dy = self.rng.gen::<f64>() * 2.0 * max_distance - max_distance;
+		Patch {
+			x: ((loc.x as f64 + dx) as u32).rem_euclid(self.width),
+			y: ((loc.y as f64 + dy) as u32).rem_euclid(self.height),
 		}
 	}
 
-	pub fn get_random_point_in_radius(self: &mut Self, loc: &Location, max_distance: &f64) -> Location {
+	pub fn move_in_random_direction(self: &mut Self, loc: &Patch, max_distance: &f64) -> Patch {
+		let distance = self.rng.gen::<f64>() * max_distance;
+		let angle = self.rng.gen::<f64>() * std::f64::consts::PI;
+		Patch {
+			x: ((loc.x as f64 + 0.5 + distance * angle.cos()) as u32).rem_euclid(self.width),
+			y: ((loc.y as f64 + 0.5 + distance * angle.sin()) as u32).rem_euclid(self.height),
+		}
+	}
+
+	pub fn get_random_patch_in_radius(self: &mut Self, loc: &Patch, max_distance: &f64) -> Patch {
 		let draw = self.rng.gen::<f64>();
 		let distance = draw * draw * max_distance;
 		let angle = self.rng.gen::<f64>() * std::f64::consts::PI;
-		Location {
-			x: (loc.x + distance * angle.cos()).rem_euclid(f64::from(self.width)),
-			y: (loc.y + distance * angle.sin()).rem_euclid(f64::from(self.height)),
+		Patch {
+			x: ((loc.x as f64 + 0.5 + distance * angle.cos()) as u32).rem_euclid(self.width),
+			y: ((loc.y as f64 + 0.5 + distance * angle.sin()) as u32).rem_euclid(self.height),
 		}
 	}
 
@@ -313,8 +283,7 @@ impl World {
 		}
 
 		if add_infection || remove_infection {
-			let patch = Patch::from(&agent.location);
-			let agents_at_loc = self.infected_cache.entry(patch.clone()).or_insert(HashSet::default());
+			let agents_at_loc = self.infected_cache.entry(agent.patch.clone()).or_insert(HashSet::default());
 			let agents_in_house = self.infected_house_cache.entry(agent.home_id).or_insert(HashSet::default());
 
 			if add_infection {
@@ -325,7 +294,7 @@ impl World {
 				agents_at_loc.remove(&agent.agent_id);
 				agents_in_house.remove(&agent.agent_id);
 				if agents_at_loc.is_empty() {
-					self.infected_cache.remove(&patch);
+					self.infected_cache.remove(&agent.patch);
 				}
 				if agents_in_house.is_empty() {
 					self.infected_house_cache.remove(&agent.home_id);
@@ -344,7 +313,7 @@ impl World {
 			.agent_cache
 			.as_mut()
 			.unwrap()
-			.entry(Patch::from(&agent.location))
+			.entry(agent.patch.clone())
 			.or_insert(HashSet::default());
 		agents_at_loc.insert(agent.agent_id);
 		let agents_in_house = self
@@ -356,15 +325,12 @@ impl World {
 		agents_in_house.insert(agent.agent_id);
 	}
 
-	pub fn update_agent_location(self: &mut Self, agent: &mut Agent, location: Location) {
+	pub fn update_agent_location(self: &mut Self, agent: &mut Agent, new_patch: Patch) {
 		if agent.infection.is_none() && !MAKE_CONTACT_MATRIX {
-			agent.location = location;
+			agent.patch = new_patch;
 			return;
 		}
-		let old_patch = Patch::from(&agent.location);
-		let new_patch = Patch::from(&location);
-		agent.location = location;
-		if old_patch == new_patch {
+		if agent.patch == new_patch {
 			return;
 		}
 		if MAKE_CONTACT_MATRIX {
@@ -372,11 +338,11 @@ impl World {
 				.agent_cache
 				.as_mut()
 				.unwrap()
-				.entry(old_patch.clone())
+				.entry(agent.patch.clone())
 				.or_insert(HashSet::default());
 			agents_at_loc.remove(&agent.agent_id);
 			if agents_at_loc.is_empty() {
-				self.infected_cache.remove(&old_patch);
+				self.infected_cache.remove(&agent.patch);
 			}
 			let agents_at_loc = self
 				.agent_cache
@@ -387,14 +353,15 @@ impl World {
 			agents_at_loc.insert(agent.agent_id);
 		}
 		if agent.in_infect_cache {
-			let agents_at_loc = self.infected_cache.entry(old_patch.clone()).or_insert(HashSet::default());
+			let agents_at_loc = self.infected_cache.entry(agent.patch.clone()).or_insert(HashSet::default());
 			agents_at_loc.remove(&agent.agent_id);
 			if agents_at_loc.is_empty() {
-				self.infected_cache.remove(&old_patch);
+				self.infected_cache.remove(&agent.patch);
 			}
-			let agents_at_loc = self.infected_cache.entry(new_patch).or_insert(HashSet::default());
+			let agents_at_loc = self.infected_cache.entry(new_patch.clone()).or_insert(HashSet::default());
 			agents_at_loc.insert(agent.agent_id);
 		}
+		agent.patch = new_patch;
 	}
 
 	//pub fn distance(self: &Self, p1: &Patch, p2: &Patch) -> f64 {
@@ -430,9 +397,8 @@ impl World {
 		locations.get_random_nearby(&origin, radius, &mut self.rng)
 	}
 
-	pub fn get_infected_agent_ids_at_location<'a>(self: &'a Self, location: &Location) -> Option<impl Iterator<Item = &u32>> {
-		let patch = Patch::from(location);
-		match self.infected_cache.get(&patch) {
+	pub fn get_infected_agent_ids_at_location<'a>(self: &'a Self, patch: &Patch) -> Option<impl Iterator<Item = &u32>> {
+		match self.infected_cache.get(patch) {
 			Some(set) => Some(set.iter()),
 			None => None,
 		}

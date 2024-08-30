@@ -10,7 +10,7 @@ use policy::Policy;
 use protection::Protection;
 use simulation::SimConfig;
 use std::hash::{Hash, Hasher};
-use world::{Location, Patch, World};
+use world::{Patch, World};
 use profile::Profiler;
 
 use dist;
@@ -44,7 +44,7 @@ pub enum WorkType {
 pub struct Agent {
 	pub agent_id: u32,
 	pub person_type: family::Person,
-	pub location: Location,
+	pub patch: Patch,
 	pub speed: f64,
 	pub susceptibility: f64,
 	pub avoid_modifier: f64,
@@ -84,7 +84,7 @@ impl Hash for Agent {
 
 impl core::fmt::Debug for Agent {
 	fn fmt(&self, _: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-		print!("{:?}, {:?}", self.agent_id, self.location);
+		print!("{:?}, {:?}", self.agent_id, self.patch);
 		Ok(())
 	}
 }
@@ -107,7 +107,7 @@ impl Agent {
 		home_id: u32,
 		rng: &mut StdRng,
 	) -> Result<Agent, Box<dyn Error>> {
-		let loc = world.sample_location();
+		let patch = world.sample_patch();
 		let worker_type = dist::pick_random_option(&worker_type_options, rng)?;
 		let work_radius = age_cohort.work_radius_mult * config.agent.work_radius;
 		let (work_patch, work_place_type) = match &worker_type {
@@ -122,7 +122,7 @@ impl Agent {
 					Ok((patch, workplace_type))
 				} else {
 					Ok((
-						Patch::from(world.get_random_point_in_radius(&Location::from(&home_patch), &work_radius)),
+						Patch::from(world.get_patch_in_square(&home_patch, &work_radius)),
 						workplace_type,
 					))
 				}
@@ -134,7 +134,7 @@ impl Agent {
 		let mut agent = Agent {
 			agent_id: agent_id,
 			person_type: person_type.clone(),
-			location: loc,
+			patch: patch,
 			speed: config.agent.agent_speed * age_cohort.speed_mult,
 			susceptibility: age_cohort.susceptibility,
 			avoid_modifier: age_cohort.avoid_modifier,
@@ -369,10 +369,10 @@ impl Agent {
 		{
 			profiler.reset_instant(2);
 		}
-		let new_location: Location = if self.is_isolating {
-			world.random_spot_on_patch(&self.home_patch)
+		let new_location: Patch = if self.is_isolating {
+			self.home_patch.clone()
 		} else if dist::with_probability(policy.work_chance(&self.work_type, &self.work_place_type, week_day), rng) {
-			world.random_spot_on_patch(&self.work_patch)
+			self.work_patch.clone()
 		} else if dist::with_probability(self.move_chance, rng) {
 			if let Some(patch) = (if dist::with_probability(policy.super_spread_chance(week_day), rng) {
 				world.get_any_gather_location()
@@ -381,12 +381,12 @@ impl Agent {
 			} else {
 				None
 			}) {
-				world.random_spot_on_patch(&patch)
+				patch
 			} else {
-				world.move_in_random_direction(&Location::from(&self.home_patch), &policy.get_move_radius(&self))
+				world.get_patch_in_square(&self.home_patch, &policy.get_move_radius(&self))
 			}
 		} else {
-			world.random_spot_on_patch(&self.home_patch)
+			self.home_patch.clone()
 		};
 		#[cfg(feature = "profile")]
 		{
@@ -434,7 +434,7 @@ impl Agent {
 
 	fn do_i_get_infected(self: &mut Self, world: &mut World, day: i32, rng: &mut StdRng) -> Option<u32> {
 		if self.public_contact_mult > 0.0 {
-			let others_here = world.get_infected_agent_ids_at_location(&self.location);
+			let others_here = world.get_infected_agent_ids_at_location(&self.patch);
 			if let Some(others_iter) = others_here {
 				for other_id in others_iter {
 					if let Some(other) = world.agents_ordered.get(*other_id as usize) {
