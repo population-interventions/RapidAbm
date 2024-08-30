@@ -15,7 +15,7 @@ pub fn process_profiling(instants: &Vec<Instant>) -> Option<Vec<f64>> {
 
 pub struct Profiler {
 	pub accumulators: HashMap<String, f64>,
-	pub recent_instant: Instant,
+	pub instants: Vec<Instant>,
 }
 
 impl Profiler {
@@ -23,24 +23,30 @@ impl Profiler {
 	pub fn new() -> Self {
 		Profiler {
 			accumulators: HashMap::new(),
-			recent_instant: Instant::now(),
+			instants: Vec::new(),
 		}
 	}
 
-	pub fn reset_instant(self: &mut Self) {
-		self.recent_instant = Instant::now();
+	pub fn reset_instant(self: &mut Self, index: usize) {
+		while self.instants.len() <= index {
+			self.instants.push(Instant::now());
+		}
+		self.instants[index] = Instant::now();
 	}
 
-	pub fn add_record(self: &mut Self, name: &str) {
-		let elapsed = self.recent_instant.elapsed().as_secs_f64();
+	pub fn add_record(self: &mut Self, index: usize, name: &str) {
+		while self.instants.len() <= index {
+			self.instants.push(Instant::now());
+		}
+		let elapsed = self.instants[index].elapsed().as_secs_f64();
 		let present = *self.accumulators.entry(name.to_string()).or_default();
 		self.accumulators.insert(name.to_string(), elapsed + present);
-		self.recent_instant = Instant::now();
+		self.instants[index] = Instant::now();
 	}
 
 	pub fn print_output(self: &Self) {
 		for (k, v) in self.accumulators.iter() {
-			println!("{}: {:?}s", k, v);
+			println!("{}: {:.3}s", k, v);
 		}
 	}
 }

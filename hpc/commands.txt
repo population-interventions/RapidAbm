@@ -19,7 +19,7 @@ Default memory is 4000
 
 Profiling:
 sinteractive -t 3:00:00 --mem-per-cpu 20000
-cargo run --release --features benchmark -- profile
+cargo run --release --features profile -- big_profile
 
 perf record -g ./target/release/profile_test
 perf script > out.perf

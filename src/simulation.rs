@@ -180,7 +180,7 @@ impl Simulation {
 		let mut instants = Vec::<Instant>::new();
 		#[cfg(feature = "profile")]
 		{
-			profiler.reset_instant();
+			profiler.reset_instant(0);
 		}
 
 		self.agents.shuffle(&mut self.rng);
@@ -193,7 +193,7 @@ impl Simulation {
 		)? as u32;
 		#[cfg(feature = "profile")]
 		{
-			profiler.add_record("tracking");
+			profiler.add_record(0, "tracking");
 		}
 
 		for agent in &mut self.agents {
@@ -202,30 +202,35 @@ impl Simulation {
 		}
 		#[cfg(feature = "profile")]
 		{
-			profiler.add_record("avoid");
+			profiler.add_record(0, "avoid");
+			profiler.reset_instant(1);
 		}
 
 		for agent in &mut self.agents {
 			let mut agent_mut = agent.borrow_mut();
+			#[cfg(feature = "profile")]
+			{
+				profiler.add_record(1, "agent_updates::borrow_mut");
+			}
 			agent_mut.update_move(&mut world, &self.policy, week_day, profiler, &mut self.rng);
 			#[cfg(feature = "profile")]
 			{
-				profiler.reset_instant();
+				profiler.add_record(1, "agent_updates::update_move");
 			}
 			agent_mut.update_vaccine(&(day as i32));
 			#[cfg(feature = "profile")]
 			{
-				profiler.add_record("progress_vaccine");
+				profiler.add_record(1, "agent_updates::progress_vaccine");
 			}
 			agent_mut.progress_infection(&mut world, &mut self.observer, &mut traces_remaining, &mut self.rng);
 			#[cfg(feature = "profile")]
 			{
-				profiler.add_record("progress_infect");
+				profiler.add_record(1, "agent_updates::progress_infect");
 			}
 		}
 		#[cfg(feature = "profile")]
 		{
-			profiler.reset_instant();
+			profiler.add_record(0, "agent_updates");
 		}
 
 		let mut have_incursion = dist::with_probability(self.policy.get_incursion_probability(), &mut self.rng);
@@ -251,7 +256,7 @@ impl Simulation {
 		}
 		#[cfg(feature = "profile")]
 		{
-			profiler.add_record("recieve_infections");
+			profiler.add_record(0, "recieve_infections");
 		}
 
 		if MAKE_CONTACT_MATRIX {
@@ -265,7 +270,7 @@ impl Simulation {
 		self.observer.update(day, &self.agents, &self.policy, &self.config);
 		#[cfg(feature = "profile")]
 		{
-			profiler.add_record("observer_update");
+			profiler.add_record(0, "observer_update");
 		}
 
 		let observer_status = self.observer.get_current_status();

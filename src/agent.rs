@@ -367,7 +367,7 @@ impl Agent {
 		}
 		#[cfg(feature = "profile")]
 		{
-			profiler.reset_instant();
+			profiler.reset_instant(2);
 		}
 		let new_location: Location = if self.is_isolating {
 			world.random_spot_on_patch(&self.home_patch)
@@ -390,12 +390,12 @@ impl Agent {
 		};
 		#[cfg(feature = "profile")]
 		{
-			profiler.add_record("get_location");
+			profiler.add_record(2, "agent_updates::update_move::get_location");
 		}
 		world.update_agent_location(self, new_location);
 		#[cfg(feature = "profile")]
 		{
-			profiler.add_record("update_agent_location");
+			profiler.add_record(2, "agent_updates::update_move::update_location");
 		}
 	}
 
