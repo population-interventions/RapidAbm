@@ -123,9 +123,9 @@ def MakeCompareOutput(batchData, conf, name, batchMap, fullMetricCompare):
 	ratios = (compare[conf['ratios']] / base[conf['ratios']]).fillna(1)
 	deltas = (compare[conf['deltas']] - base[conf['deltas']]).fillna(1)
 	
-	renameMap = {k : 'ratio_' + k + '_' + name for k in ratios.index.levels[0]}
+	renameMap = {k : 'ratio_' + k for k in ratios.index.levels[0]}
 	ratios.index = ratios.index.set_levels(ratios.index.levels[0].map(renameMap), level=0)
-	renameMap = {k : 'delta_' + k + '_' + name for k in deltas.index.levels[0]}
+	renameMap = {k : 'delta_' + k for k in deltas.index.levels[0]}
 	deltas.index = deltas.index.set_levels(deltas.index.levels[0].map(renameMap), level=0)
 	
 	ratios = util.AddIndexLevel(ratios, conf['index'], 'agg_{}_{}'.format(conf['base'][:2], conf['intervention'][:2]))
