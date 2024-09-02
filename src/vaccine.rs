@@ -1,6 +1,6 @@
+use rand::rngs::StdRng;
 use serde::Deserialize;
 use std::error::Error;
-use rand::rngs::StdRng;
 
 use draw_reader::DrawParams;
 use family::Person;
@@ -153,7 +153,11 @@ impl VaccineRollout {
 							running_vac_id = Some(vaccine_id);
 							running_vac_day = Some(day);
 							running_wave_id = wave_id;
-							future_vaccines.push(Protection::from_vaccine(&self.vaccine_types.get(vaccine_id as usize).unwrap(), day, &mut self.rng));
+							future_vaccines.push(Protection::from_vaccine(
+								&self.vaccine_types.get(vaccine_id as usize).unwrap(),
+								day,
+								&mut self.rng,
+							));
 						}
 					}
 				} else {
@@ -165,7 +169,11 @@ impl VaccineRollout {
 
 		if let Some(vaccine_id) = past_vac_id {
 			if let Some(day) = past_vac_day {
-				previous_vaccine = Some(Protection::from_vaccine(&self.vaccine_types.get(vaccine_id as usize).unwrap(), day, &mut self.rng));
+				previous_vaccine = Some(Protection::from_vaccine(
+					&self.vaccine_types.get(vaccine_id as usize).unwrap(),
+					day,
+					&mut self.rng,
+				));
 			}
 		}
 		Ok((previous_infection_id, previous_infection_day, previous_vaccine, future_vaccines))

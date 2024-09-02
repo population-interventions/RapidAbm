@@ -7,6 +7,7 @@ wane_delay,0,0,0,0,Fixed,,
 symptomatic,0,0,0.307677443,0.89411104,LogOddsUniform,,
 hosp,0,0,0.399991626,0.926826902,LogOddsUniform,,
 fatality,0,0,0.5,0.95,LogOddsUniform,,
+immunity_ramp_days,0,0,0,0,Fixed,,
 infectivity_wane,0,0,0.002877,0.013863,Uniform,data/flu/covariance/bespoke_vac_075.csv,5
 disease_wane,0,0,0.002877,0.013863,Uniform,data/flu/covariance/bespoke_vac_075.csv,5
 symptomatic_wane,0,0,0.002877,0.013863,Uniform,data/flu/covariance/bespoke_vac_075.csv,5

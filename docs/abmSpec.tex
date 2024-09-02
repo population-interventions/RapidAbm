@@ -407,13 +407,14 @@ Protection parameters are defined in the \path{vaccine.vaccine_prot} and \path{d
 	Row Name & Type & Description \\ \hline 
 	\path{disease_prot_chance} & $\textbf{frac}$ & Probability that the protection confers any reduction in the chance of being infected. \\ \hline
 	\path{post_immunity_days} & $\textbf{number}$ & Number of days post-disease conclusion, or post-vaccine, that the agent becomes completely immune to disease, even if they draw no ongoing disease immunity due to \path{disease_prot_chance}. \\ \hline
+	\path{immunity_ramp_days} & $\textbf{number}$ & When incomplete immunity begins, immunity is linearly increased over a number of days to full immunity. \\ \hline
 	\path{disease} & $\textbf{frac}$ & Proportional reduction in any disease.  \\ \hline
 	\path{infectivity} & $\textbf{frac}$ & Proportional reduction in infectivity. \\ \hline
 	\path{disease} & $\textbf{frac}$ & Proportional reduction in any disease.  \\ \hline
 	\path{symptomatic} & $\textbf{frac}$ & Proportional reduction in symptomatic disease, given disease. \\ \hline
 	\path{hosp} & $\textbf{frac}$ & Proportional reduction in hospitalisation, given disease. \\ \hline
 	\path{fatality} & $\textbf{frac}$ & Proportional reduction in fatality, given disease.\\ \hline
-	\path{wane_delay} & $\textbf{number}$ & How many days until waning begins. Protection is uniformly at the initial value before this day. \\ \hline
+	\path{wane_delay} & $\textbf{number}$ & How many days until waning begins, added on top of \path{post_immunity_days} and \path{immunity_ramp_days}. Protection is uniformly at the initial value before this day. \\ \hline
 	\path{infectivity_wane} & $\textbf{number}$ & Daily waning on the log odds scale. \\ \hline
 	\path{disease_wane} & $\textbf{number}$ & Daily waning on the log odds scale. \\ \hline
 	\path{symptomatic_wane} & $\textbf{number}$ & Daily waning on the log odds scale. \\ \hline

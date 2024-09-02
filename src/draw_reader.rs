@@ -360,6 +360,7 @@ fn process_odds_ratio_protection_file(map: BTreeMap<String, Value>) -> Result<Pr
 	let infectivity = read_number_from_map("infectivity", "infectivity not found", &map)?;
 	let disease_prot_chance = read_number_from_map("disease_prot_chance", "disease_prot_chance not found", &map)?;
 	let post_immunity_days = read_number_from_map("post_immunity_days", "post_immunity_days not found", &map)?;
+	let immunity_ramp_days = read_number_from_map("immunity_ramp_days", "immunity_ramp_days not found", &map)?;
 	let wane_delay = read_number_from_map("wane_delay", "wane_delay not found", &map)?;
 	let step_or = read_number_from_map("step_odds_ratio", "step_odds_ratio not found", &map)?;
 	let wane_all = read_number_from_map("wane_all", "wane_all not found", &map)?;
@@ -374,6 +375,7 @@ fn process_odds_ratio_protection_file(map: BTreeMap<String, Value>) -> Result<Pr
 		infectivity: infectivity,
 		infectivity_wane: wane_all,
 		post_immunity_days: post_immunity_days,
+		immunity_ramp_days: immunity_ramp_days,
 		disease: util::odds_to_pr(disease),
 		disease_wane: wane_all,
 		disease_prot_chance: disease_prot_chance,

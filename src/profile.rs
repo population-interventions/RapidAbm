@@ -1,4 +1,3 @@
-
 use std::collections::HashMap;
 use std::time::Instant;
 
@@ -19,7 +18,6 @@ pub struct Profiler {
 }
 
 impl Profiler {
-
 	pub fn new() -> Self {
 		Profiler {
 			accumulators: HashMap::new(),

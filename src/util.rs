@@ -74,7 +74,7 @@ pub fn generate_adult_outcome_age_cache(base: f64, at_20: f64, at_90: f64, to_ze
 
 	let mut chance: [f64; MAX_AGE as usize] = [0.0; MAX_AGE as usize];
 	if to_zero_at < 19 {
-		for age in (to_zero_at+1)..20 as usize {
+		for age in (to_zero_at + 1)..20 as usize {
 			chance[age] = at_20 * (age - to_zero_at) as f64 / (20.0 - to_zero_at as f64);
 			//print!("{:?}, {:?}\n", age, chance[age]);
 		}

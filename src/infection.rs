@@ -324,7 +324,9 @@ impl InfectionType {
 
 		let prev_prot = if let Some(prev_infect) = &reciever.previous_infection {
 			Some(&prev_infect.post_immunity)
-		} else {None};
+		} else {
+			None
+		};
 		Infection {
 			non_infectious_period: self.non_infectious_period,
 			peak_strength: peak_strength,

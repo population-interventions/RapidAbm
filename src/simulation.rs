@@ -176,7 +176,7 @@ impl Simulation {
 		let mut world = self.world.borrow_mut();
 		self.policy.update_stage(&self.observer);
 		let week_day = (day + (self.draw_params.global.start_week_day.floor() as u32)) % 7;
-		
+
 		let mut instants = Vec::<Instant>::new();
 		#[cfg(feature = "profile")]
 		{

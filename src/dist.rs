@@ -260,7 +260,11 @@ pub fn draw_uniform(lower: f64, upper: f64, rng: &mut StdRng) -> f64 {
 }
 
 pub fn random_round(value: f64, rng: &mut StdRng) -> i32 {
-	(value + rng.gen_range(0.0..1.0)).floor() as i32
+	if value == 0.0 {
+		value as i32
+	} else {
+		(value + rng.gen_range(0.0..1.0)).floor() as i32
+	}
 }
 
 pub fn draw_log_uniform(lower: f64, upper: f64, rng: &mut StdRng) -> f64 {

@@ -7,11 +7,11 @@ use draw_reader::DrawParams;
 use infection::{Infection, InfectionSelector};
 use observer::Observer;
 use policy::Policy;
+use profile::Profiler;
 use protection::Protection;
 use simulation::SimConfig;
 use std::hash::{Hash, Hasher};
 use world::{Patch, World};
-use profile::Profiler;
 
 use dist;
 use error;
@@ -121,10 +121,7 @@ impl Agent {
 				if let Some(patch) = work_patch {
 					Ok((patch, workplace_type))
 				} else {
-					Ok((
-						Patch::from(world.get_patch_in_square(&home_patch, &work_radius)),
-						workplace_type,
-					))
+					Ok((Patch::from(world.get_patch_in_square(&home_patch, &work_radius)), workplace_type))
 				}
 			}
 		}?;

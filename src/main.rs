@@ -19,8 +19,8 @@ mod world;
 use std::env;
 use std::time::Instant;
 extern crate ahash;
-extern crate csv;
 extern crate chrono;
+extern crate csv;
 extern crate gif;
 extern crate more_asserts;
 extern crate nalgebra;
@@ -99,8 +99,8 @@ fn main() {
 	#[cfg(feature = "_profile_broken")]
 	{
 		// cargo run --release --features benchmark -- small_flu
-		use pprof::ProfilerGuard;
 		use chrono::Local;
+		use pprof::ProfilerGuard;
 		let guard = ProfilerGuard::new(50_000).unwrap();
 		run_model(&model_spec, &model_spec_path, &draw_index, &output_dir);
 		match guard.report().build() {
@@ -109,7 +109,7 @@ fn main() {
 				let mut options = pprof::flamegraph::Options::default();
 				let now = Local::now();
 				let formatted_time = now.format("%Y-%m-%dT%H:%M:%S").to_string();
-				options.title = format!("Flamegraph {} {}",& model_spec, &formatted_time);
+				options.title = format!("Flamegraph {} {}", &model_spec, &formatted_time);
 				options.image_width = Some(1900);
 				let _ = std::fs::create_dir("../flamegraph");
 				let file = std::fs::File::create(format!("../flamegraph/{}-{}.svg", &model_spec, &formatted_time)).unwrap();

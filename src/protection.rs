@@ -28,6 +28,7 @@ pub struct ProtectionParameters {
 	pub(crate) hosp_wane: f64,
 	pub(crate) fatality: f64,
 	pub(crate) fatality_wane: f64,
+	pub(crate) immunity_ramp_days: f64,
 	pub(crate) wane_delay: f64,
 	pub(crate) escape_factor: f64,
 	pub(crate) base_protection: f64,
@@ -46,6 +47,7 @@ impl ProtectionParameters {
 			|| self.hosp_wane == -100.0
 			|| self.fatality == -100.0
 			|| self.fatality_wane == -100.0
+			|| self.immunity_ramp_days == -100.0
 			|| self.wane_delay == -100.0
 			|| self.escape_factor == -100.0
 			|| self.base_protection == -100.0
@@ -64,6 +66,7 @@ impl ProtectionParameters {
 		output.push(OutEntry::new(name, id, "hosp_to_death_odds", self.hosp.exp() / self.fatality.exp()));
 
 		output.push(OutEntry::new(name, id, "wane_delay", self.wane_delay));
+		output.push(OutEntry::new(name, id, "immunity_ramp_days", self.immunity_ramp_days));
 		output.push(OutEntry::new(name, id, "infectivity_wane_log_odds", self.infectivity_wane));
 		output.push(OutEntry::new(name, id, "disease_wane_log_odds", self.disease_wane));
 		output.push(OutEntry::new(name, id, "symptomatic_wane_log_odds", self.symptomatic_wane));
@@ -89,6 +92,7 @@ impl Default for ProtectionParameters {
 			fatality: -100.0,
 			fatality_wane: -100.0,
 			wane_delay: -100.0,
+			immunity_ramp_days: -100.0,
 			escape_factor: -100.0,
 			base_protection: -100.0,
 		}
@@ -96,7 +100,12 @@ impl Default for ProtectionParameters {
 }
 
 impl ProtectionParameters {
-	fn from_other_with_prot(parameters: &ProtectionParameters, day: i32, mut disease_prot: bool, prev_protection: Option<&Protection>) -> (Self, bool) {
+	fn from_other_with_prot(
+		parameters: &ProtectionParameters,
+		day: i32,
+		mut disease_prot: bool,
+		prev_protection: Option<&Protection>,
+	) -> (Self, bool) {
 		let mut params = parameters.clone();
 		if !disease_prot {
 			if let Some(prev_prot) = prev_protection {
@@ -117,17 +126,30 @@ pub struct Protection {
 	pub start_day: i32,
 	pub disease_prot: bool,
 	pub immunity_days: u32,
+	pub ramp_up_days: u32,
+	pub wane_start: i32,
 	pub params: ProtectionParameters,
 }
 
 impl Protection {
-	pub fn new(parameters: &ProtectionParameters, day: i32, prev_prot: Option<&Protection>, disease_duration: Option<u32>, rng: &mut StdRng) -> Self {
+	pub fn new(
+		parameters: &ProtectionParameters,
+		day: i32,
+		prev_prot: Option<&Protection>,
+		disease_duration: Option<u32>,
+		rng: &mut StdRng,
+	) -> Self {
 		let disease_prot_draw = dist::with_probability(parameters.disease_prot_chance, rng);
 		let (params, disease_prot) = ProtectionParameters::from_other_with_prot(&parameters, day, disease_prot_draw, prev_prot);
+		let ramp_up_days = dist::random_round(params.immunity_ramp_days, rng) as u32;
+		let immunity_days = disease_duration.unwrap_or(0) + dist::random_round(params.post_immunity_days, rng) as u32;
+		let wane_delay = dist::random_round(params.wane_delay, rng);
 		Protection {
 			start_day: day,
 			disease_prot: disease_prot,
-			immunity_days: disease_duration.unwrap_or(0) + dist::random_round(params.post_immunity_days, rng) as u32,
+			ramp_up_days: ramp_up_days,
+			immunity_days: immunity_days,
+			wane_start: day + ramp_up_days as i32 + immunity_days as i32 + wane_delay,
 			params: params,
 		}
 	}
@@ -136,55 +158,44 @@ impl Protection {
 		Self::new(parameters, day, None, None, rng)
 	}
 
-	pub fn get_infectivity_reduction(self: &Self, day: i32, disease_escape: f64) -> f64 {
+	fn get_effect_with_wane(self: &Self, day: i32, disease_escape: f64, base: f64, wane: f64) -> f64 {
 		if day < self.start_day {
 			return 0.0;
 		}
+		let days = (self.start_day - day) as u32;
+		if days < self.immunity_days {
+			return 1.0;
+		}
 		let escape = f64::max(1.0, disease_escape / self.params.escape_factor);
-		let wane_days = (f64::from(day - self.start_day) - self.params.wane_delay).max(0.0);
-		util::odds_to_pr(f64::exp(self.params.infectivity - self.params.infectivity_wane * wane_days) / escape)
+		if days < self.immunity_days + self.ramp_up_days {
+			let factor = (self.immunity_days + self.ramp_up_days - days) as f64 / (self.ramp_up_days as f64);
+			return util::odds_to_pr(f64::exp(base) / escape) * factor;
+		}
+		let wane_days = f64::from(day - self.wane_start);
+		util::odds_to_pr(f64::exp(base - wane * wane_days) / escape)
+	}
+
+	pub fn get_infectivity_reduction(self: &Self, day: i32, disease_escape: f64) -> f64 {
+		self.get_effect_with_wane(day, disease_escape, self.params.infectivity, self.params.infectivity_wane)
 	}
 
 	pub fn get_disease_resistance(self: &Self, day: i32, disease_escape: f64) -> f64 {
-		if day < self.start_day {
+		if !self.disease_prot && day > self.start_day + self.immunity_days as i32 {
 			return 0.0;
 		}
-		if day < self.start_day + self.immunity_days as i32 {
-			return 1.0;
-		}
-		if !self.disease_prot {
-			return 0.0;
-		}
-		let escape = f64::max(1.0, disease_escape / self.params.escape_factor);
-		let wane_days = (f64::from(day - self.start_day) - self.params.wane_delay).max(0.0);
-		util::odds_to_pr(f64::exp(self.params.disease - self.params.disease_wane * wane_days) / escape)
+		self.get_effect_with_wane(day, disease_escape, self.params.disease, self.params.disease_wane)
 	}
 
 	pub fn get_symptomatic_resistance(self: &Self, day: i32, disease_escape: f64) -> f64 {
-		if day < self.start_day {
-			return 0.0;
-		}
-		let escape = f64::max(1.0, disease_escape / self.params.escape_factor);
-		let wane_days = (f64::from(day - self.start_day) - self.params.wane_delay).max(0.0);
-		util::odds_to_pr(f64::exp(self.params.symptomatic - self.params.symptomatic_wane * wane_days) / escape)
+		self.get_effect_with_wane(day, disease_escape, self.params.symptomatic, self.params.symptomatic_wane)
 	}
 
 	pub fn get_hosp_resistance(self: &Self, day: i32, disease_escape: f64) -> f64 {
-		if day < self.start_day {
-			return 0.0;
-		}
-		let escape = f64::max(1.0, disease_escape / self.params.escape_factor);
-		let wane_days = (f64::from(day - self.start_day) - self.params.wane_delay).max(0.0);
-		util::odds_to_pr(f64::exp(self.params.hosp - self.params.hosp_wane * wane_days) / escape)
+		self.get_effect_with_wane(day, disease_escape, self.params.hosp, self.params.hosp_wane)
 	}
 
 	pub fn get_fatality_resistance(self: &Self, day: i32, disease_escape: f64) -> f64 {
-		if day < self.start_day {
-			return 0.0;
-		}
-		let escape = f64::max(1.0, disease_escape / self.params.escape_factor);
-		let wane_days = (f64::from(day - self.start_day) - self.params.wane_delay).max(0.0);
-		util::odds_to_pr(f64::exp(self.params.fatality - self.params.fatality_wane * wane_days) / escape)
+		self.get_effect_with_wane(day, disease_escape, self.params.fatality, self.params.fatality_wane)
 	}
 }
 
