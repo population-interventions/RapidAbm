@@ -45,6 +45,8 @@ def GenerateModelSpecBatch(modelData, specPath, baseSpec):
 			name = name + str(v)
 		fullSpecs[name] = spec
 	
+	if util.OptExists(modelData, 'limit_runs'):
+		fullSpecs = {k : fullSpecs[k] for k in modelData['limit_runs']}
 	pathList = []
 	for name, spec in fullSpecs.items():
 		pathList.append(WriteSpecToPath(spec, specPath, name))

@@ -210,6 +210,7 @@ def GetRunSummary(modelName, scratchDir):
 	
 	runList = [int(x) for x in util.ListDirPaths('{}/filtered_runs'.format(outPath))]
 	batchMap = batch.GetBatchIndexMapping(util.Opt(modelData, 'dimensions'))
+	batchMap = {k : batchMap[k] for k in modelData['specs']['batch']}
 	hasR0 = util.Opt(modelData, ['specs', 'r0']) is not False
 	hasUnmit = util.Opt(modelData, ['specs', 'unmit']) is not False
 	compareOut = util.Opt(modelData, ['output', 'comparisons'])
