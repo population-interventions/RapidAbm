@@ -113,6 +113,8 @@ def MakeFullMetricCompare(batchData, batchMap, metric):
 	compare_agg = batchData.groupby(level=[0, metric]).mean()
 	for dimension in util.ListRemove(list(batchMap.values())[0].keys(), metric):
 		compare_agg = util.AddIndexLevel(compare_agg, dimension, 'agg')
+	if isinstance(compare_agg, pd.Series):
+		compare_agg = compare_agg.to_frame()
 	return compare_agg
 
 
@@ -123,10 +125,16 @@ def MakeCompareOutput(batchData, conf, name, batchMap, fullMetricCompare):
 	ratios = (compare[conf['ratios']] / base[conf['ratios']]).fillna(1)
 	deltas = (compare[conf['deltas']] - base[conf['deltas']]).fillna(1)
 	
-	renameMap = {k : 'ratio_' + k for k in ratios.index.levels[0]}
-	ratios.index = ratios.index.set_levels(ratios.index.levels[0].map(renameMap), level=0)
-	renameMap = {k : 'delta_' + k for k in deltas.index.levels[0]}
-	deltas.index = deltas.index.set_levels(deltas.index.levels[0].map(renameMap), level=0)
+	if isinstance(ratios.index, pd.MultiIndex):
+		renameMap = {k : 'ratio_' + k for k in ratios.index.levels[0]}
+		ratios.index = ratios.index.set_levels(ratios.index.levels[0].map(renameMap), level=0)
+		renameMap = {k : 'delta_' + k for k in deltas.index.levels[0]}
+		deltas.index = deltas.index.set_levels(deltas.index.levels[0].map(renameMap), level=0)
+	else:
+		metricNames = list(set(list(ratios.reset_index()['metric'])))
+		renameMap = {k : 'ratio_' + k for k in metricNames}
+		ratios = ratios.rename(renameMap)
+		deltas = deltas.rename(renameMap)
 	
 	ratios = util.AddIndexLevel(ratios, conf['index'], 'agg_{}_{}'.format(conf['base'][:2], conf['intervention'][:2]))
 	deltas = util.AddIndexLevel(deltas, conf['index'], 'agg_{}_{}'.format(conf['base'][:2], conf['intervention'][:2]))
@@ -210,7 +218,6 @@ def GetRunSummary(modelName, scratchDir):
 	
 	runList = [int(x) for x in util.ListDirPaths('{}/filtered_runs'.format(outPath))]
 	batchMap = batch.GetBatchIndexMapping(util.Opt(modelData, 'dimensions'))
-	batchMap = {k : batchMap[k] for k in modelData['specs']['batch']}
 	hasR0 = util.Opt(modelData, ['specs', 'r0']) is not False
 	hasUnmit = util.Opt(modelData, ['specs', 'unmit']) is not False
 	compareOut = util.Opt(modelData, ['output', 'comparisons'])
