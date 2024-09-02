@@ -127,15 +127,15 @@ def MakeCompareOutput(batchData, conf, name, batchMap, fullMetricCompare):
 	
 	if isinstance(ratios.index, pd.MultiIndex):
 		canCompare = True
-		renameMap = {k : 'ratio_' + k for k in ratios.index.levels[0]}
+		renameMap = {k : 'ratio_' + k + '_' + name for k in ratios.index.levels[0]}
 		ratios.index = ratios.index.set_levels(ratios.index.levels[0].map(renameMap), level=0)
-		renameMap = {k : 'delta_' + k for k in deltas.index.levels[0]}
+		renameMap = {k : 'delta_' + k + '_' + name for k in deltas.index.levels[0]}
 		deltas.index = deltas.index.set_levels(deltas.index.levels[0].map(renameMap), level=0)
 	else:
 		canCompare = False
 		metricNames = list(set(list(ratios.reset_index()['metric'])))
-		ratios = ratios.rename({k : 'ratio_' + k for k in metricNames})
-		deltas = deltas.rename({k : 'delta_' + k for k in metricNames})
+		ratios = ratios.rename({k : 'ratio_' + k + '_' + name for k in metricNames})
+		deltas = deltas.rename({k : 'delta_' + k + '_' + name for k in metricNames})
 	
 	ratios = util.AddIndexLevel(ratios, conf['index'], 'agg_{}_{}'.format(conf['base'][:2], conf['intervention'][:2]))
 	deltas = util.AddIndexLevel(deltas, conf['index'], 'agg_{}_{}'.format(conf['base'][:2], conf['intervention'][:2]))
