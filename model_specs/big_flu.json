@@ -6,12 +6,12 @@
 		"parameter_file" : "data/flu/sim_parameters.csv"
 	},
 	"world_params" : {
-		"world_width" : 2200,
-		"world_height" : 2200,
-		"gather_location_count" : 150000,
-		"work_location_count" : 680000,
-		"essential_location_count" : 150000,
-		"school_location_count" : 20000
+		"world_width" : 2196,
+		"world_height" : 2196,
+		"gather_location_count" : 60000,
+		"work_location_count" : 360000,
+		"essential_location_count" : 60000,
+		"school_location_count" : 80000
 	},
 	"init_params" : {
 		"infections" : 50,
