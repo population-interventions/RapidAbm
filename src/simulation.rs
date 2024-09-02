@@ -208,25 +208,9 @@ impl Simulation {
 
 		for agent in &mut self.agents {
 			let mut agent_mut = agent.borrow_mut();
-			#[cfg(feature = "profile")]
-			{
-				profiler.add_record(1, "agent_updates::borrow_mut");
-			}
-			agent_mut.update_move(&mut world, &self.policy, week_day, profiler, &mut self.rng);
-			#[cfg(feature = "profile")]
-			{
-				profiler.add_record(1, "agent_updates::update_move");
-			}
+			agent_mut.update_move(&mut world, &self.policy, week_day, &mut self.rng);
 			agent_mut.update_vaccine(&(day as i32));
-			#[cfg(feature = "profile")]
-			{
-				profiler.add_record(1, "agent_updates::progress_vaccine");
-			}
 			agent_mut.progress_infection(&mut world, &mut self.observer, &mut traces_remaining, &mut self.rng);
-			#[cfg(feature = "profile")]
-			{
-				profiler.add_record(1, "agent_updates::progress_infect");
-			}
 		}
 		#[cfg(feature = "profile")]
 		{

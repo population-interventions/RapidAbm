@@ -361,13 +361,9 @@ impl Agent {
 		true
 	}
 
-	pub fn update_move(self: &mut Self, world: &mut World, policy: &Policy, week_day: u32, profiler: &mut Profiler, rng: &mut StdRng) {
+	pub fn update_move(self: &mut Self, world: &mut World, policy: &Policy, week_day: u32, rng: &mut StdRng) {
 		if self.dead {
 			return;
-		}
-		#[cfg(feature = "profile")]
-		{
-			profiler.reset_instant(2);
 		}
 		let new_location: Patch = if self.is_isolating {
 			self.home_patch.clone()
@@ -388,15 +384,7 @@ impl Agent {
 		} else {
 			self.home_patch.clone()
 		};
-		#[cfg(feature = "profile")]
-		{
-			profiler.add_record(2, "agent_updates::update_move::get_location");
-		}
 		world.update_agent_location(self, new_location);
-		#[cfg(feature = "profile")]
-		{
-			profiler.add_record(2, "agent_updates::update_move::update_location");
-		}
 	}
 
 	pub fn update_avoid(self: &mut Self, policy: &mut Policy) {
