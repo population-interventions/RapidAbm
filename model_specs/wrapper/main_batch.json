@@ -6,8 +6,8 @@
 	"minimum_r0" : 1.2,
 	"dimensions" : {
 		"policy" : {
-			"elim" : {"policy_params" : {"policy_file" : "data/flu/moderate_elim.csv"}},
-			"supress" : {"policy_params" : {"policy_file" : "data/flu/supress.csv"}}
+			"elim" : {"policy_params" : {"policy_file" : "data/flu/moderate_elim_looser.csv"}},
+			"supress" : {"policy_params" : {"policy_file" : "data/flu/supress_looser.csv"}}
 		},
 		"mask" : {
 			"high_mask" : {"policy_params" : {"mask_or" : 4}},

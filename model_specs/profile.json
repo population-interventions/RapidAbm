@@ -46,7 +46,7 @@
 		]
 	},
 	"policy_params" : {
-		"policy_file" : "data/flu/moderate_elim.csv"
+		"policy_file" : "data/flu/moderate_elim_looser.csv"
 	},
 	"contact_tracing" : {
 		"daily_trace_limit" : 50,

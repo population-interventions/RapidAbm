@@ -57,7 +57,7 @@
         "disable_component": true
     },
     "policy_params": {
-        "policy_file": "data/flu/moderate_elim.csv",
+        "policy_file": "data/flu/moderate_elim_looser.csv",
         "max_stage": 0
     },
     "contact_tracing": {
