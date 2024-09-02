@@ -110,7 +110,6 @@ def GetAlignedSeries(fine, dfList, indexOrder):
 
 
 def MakeCompareOutput(batchData, conf, batchMap):
-	batchData.index = batchData.index.set_names('metric', level=0)
 	base = util.FilterOutIndexLevel(batchData, conf['index'], conf['base'])
 	compare = util.FilterOutIndexLevel(batchData, conf['index'], conf['intervention'])
 	
@@ -158,6 +157,7 @@ def GetDrawStats(draw, r0Path, unmitPath, batchPath, batchMap, compareOut):
 	if batchMap is not False:
 		batchData = GetAllBatchStats(batchMap, draw, batchPath)
 		batchData.name = 'draw_{}'.format(draw)
+		batchData.index = batchData.index.set_names('metric', level=0)
 		if compareOut is not False:
 			for conf in compareOut.values():
 				batchData = MakeCompareOutput(batchData, conf, batchMap)
