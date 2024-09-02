@@ -109,32 +109,39 @@ def GetAlignedSeries(fine, dfList, indexOrder):
 	return out
 
 
-def MakeCompareOutput(batchData, conf, batchMap):
+def MakeFullMetricCompare(batchData, batchMap, metric):
+	compare_agg = batchData.groupby(level=[0, metric]).mean()
+	for dimension in util.ListRemove(list(batchMap.values())[0].keys(), metric):
+		compare_agg = util.AddIndexLevel(compare_agg, dimension, 'agg')
+	return compare_agg
+
+
+def MakeCompareOutput(batchData, conf, name, batchMap, fullMetricCompare):
 	base = util.FilterOutIndexLevel(batchData, conf['index'], conf['base'])
 	compare = util.FilterOutIndexLevel(batchData, conf['index'], conf['intervention'])
 	
 	ratios = (compare[conf['ratios']] / base[conf['ratios']]).fillna(1)
 	deltas = (compare[conf['deltas']] - base[conf['deltas']]).fillna(1)
 	
-	renameMap = {k : 'ratio_' + k for k in ratios.index.levels[0]}
+	renameMap = {k : 'ratio_' + k + '_' + name for k in ratios.index.levels[0]}
 	ratios.index = ratios.index.set_levels(ratios.index.levels[0].map(renameMap), level=0)
-	renameMap = {k : 'delta_' + k for k in deltas.index.levels[0]}
+	renameMap = {k : 'delta_' + k + '_' + name for k in deltas.index.levels[0]}
 	deltas.index = deltas.index.set_levels(deltas.index.levels[0].map(renameMap), level=0)
 	
 	ratios = util.AddIndexLevel(ratios, conf['index'], 'agg_{}_{}'.format(conf['base'][:2], conf['intervention'][:2]))
 	deltas = util.AddIndexLevel(deltas, conf['index'], 'agg_{}_{}'.format(conf['base'][:2], conf['intervention'][:2]))
 	
-	compare_agg = batchData.groupby(level=[0, conf['index']]).mean()
 	ratios_agg = ratios.groupby(level='metric').mean()
 	deltas_agg = deltas.groupby(level='metric').mean()
 	for dimension in list(batchMap.values())[0].keys():
-		if dimension != conf['index']:
-			compare_agg = util.AddIndexLevel(compare_agg, dimension, 'agg')
 		ratios_agg = util.AddIndexLevel(ratios_agg, dimension, 'agg')
 		deltas_agg = util.AddIndexLevel(deltas_agg, dimension, 'agg')
 	
 	indexOrder = ['metric'] + list(list(batchMap.values())[0].keys())
-	out = GetAlignedSeries([batchData], [ratios, deltas, compare_agg, ratios_agg, deltas_agg], indexOrder)
+	outList = [ratios, deltas, ratios_agg, deltas_agg]
+	if fullMetricCompare:
+		outList.append(MakeFullMetricCompare(batchData, batchMap, conf['index']))
+	out = GetAlignedSeries([batchData], outList, indexOrder)
 	return out
 
 
@@ -159,8 +166,10 @@ def GetDrawStats(draw, r0Path, unmitPath, batchPath, batchMap, compareOut):
 		batchData.name = 'draw_{}'.format(draw)
 		batchData.index = batchData.index.set_names('metric', level=0)
 		if compareOut is not False:
-			for conf in compareOut.values():
-				batchData = MakeCompareOutput(batchData, conf, batchMap)
+			fullForIndex = {}
+			for name, conf in compareOut.items():
+				batchData = MakeCompareOutput(batchData, conf, name, batchMap, not util.Opt(fullForIndex, conf['index']))
+				fullForIndex[conf['index']] = True
 	else:
 		batchData = pd.Series()
 	
