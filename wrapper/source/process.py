@@ -126,15 +126,16 @@ def MakeCompareOutput(batchData, conf, name, batchMap, fullMetricCompare):
 	deltas = (compare[conf['deltas']] - base[conf['deltas']]).fillna(1)
 	
 	if isinstance(ratios.index, pd.MultiIndex):
+		canCompare = True
 		renameMap = {k : 'ratio_' + k for k in ratios.index.levels[0]}
 		ratios.index = ratios.index.set_levels(ratios.index.levels[0].map(renameMap), level=0)
 		renameMap = {k : 'delta_' + k for k in deltas.index.levels[0]}
 		deltas.index = deltas.index.set_levels(deltas.index.levels[0].map(renameMap), level=0)
 	else:
+		canCompare = False
 		metricNames = list(set(list(ratios.reset_index()['metric'])))
-		renameMap = {k : 'ratio_' + k for k in metricNames}
-		ratios = ratios.rename(renameMap)
-		deltas = deltas.rename(renameMap)
+		ratios = ratios.rename({k : 'ratio_' + k for k in metricNames})
+		deltas = deltas.rename({k : 'delta_' + k for k in metricNames})
 	
 	ratios = util.AddIndexLevel(ratios, conf['index'], 'agg_{}_{}'.format(conf['base'][:2], conf['intervention'][:2]))
 	deltas = util.AddIndexLevel(deltas, conf['index'], 'agg_{}_{}'.format(conf['base'][:2], conf['intervention'][:2]))
@@ -147,7 +148,7 @@ def MakeCompareOutput(batchData, conf, name, batchMap, fullMetricCompare):
 	
 	indexOrder = ['metric'] + list(list(batchMap.values())[0].keys())
 	outList = [ratios, deltas, ratios_agg, deltas_agg]
-	if fullMetricCompare:
+	if fullMetricCompare and canCompare:
 		outList.append(MakeFullMetricCompare(batchData, batchMap, conf['index']))
 	out = GetAlignedSeries([batchData], outList, indexOrder)
 	return out
