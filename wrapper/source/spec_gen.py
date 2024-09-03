@@ -39,6 +39,9 @@ def CovertToReffCal(spec):
 def ConvertToUnmitigated(spec):
 	spec = copy.deepcopy(spec)
 	
+	spec['calibration'] = {
+		"end_on_zero_cases" : True
+	}
 	spec['sim_days'] = 365
 	spec['global_params']['incursion_mult'] = 0
 	spec['vaccine_params']['disable_component'] = True

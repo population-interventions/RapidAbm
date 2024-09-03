@@ -1829,6 +1829,14 @@ def OptBool(conf, key, default=False):
 	return Opt(conf, key, default=default)
 
 
+def InsideOptionalBound(value, lower=False, upper=False):
+	if lower is not False and value < lower:
+		return False
+	if upper is not False and value > upper:
+		return False
+	return True
+
+
 def DictInsert(conf, keyList, newValue):
 	# Add a parameter to a map at a path defined by key list.
 	for name in keyList[:-1]:

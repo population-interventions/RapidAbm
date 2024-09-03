@@ -4,38 +4,19 @@ import sys
 
 import source.include.utilities as util
 import source.abm as abm
-import source.process as process
+import source.indexFilter as indexFilter
 
-modelName = sys.argv[1] if len(sys.argv) > 1 else 'small_batch'
+modelName = sys.argv[1] if len(sys.argv) > 1 else 'small_batch_limit'
 scratchDir = sys.argv[2] if len(sys.argv) > 2 else 'C:/Dev/Repos/ABM/scratch'
-baseIndex = int(sys.argv[3]) if len(sys.argv) > 3 else 120
+baseIndex = int(sys.argv[3]) if len(sys.argv) > 3 else 87
 
 modelData = util.LoadJson('{}/{}/batch_config'.format(scratchDir, modelName))
 specPath = modelData['specs']['specPath']
 outPath = modelData['specs']['runOutPath']
 
-index = baseIndex
-if util.Opt(modelData, ['specs', 'r0']) is not False:
-	modelOutput = abm.RunModelRaw(
-		modelName, specPath, modelData['specs']['r0'],
-		'{}/r0'.format(outPath), scratchDir, index)
-	r0 = process.GetR0(modelOutput)
-	
-	while r0 < modelData['minimum_r0']:
-		print(index, r0)
-		index = index + util.Opt(modelData, 'r0_search_offset', 10000)
-		modelOutput = abm.RunModelRaw(
-			modelName, specPath, modelData['specs']['r0'],
-			'{}/r0'.format(outPath), scratchDir, index)
-		r0 = process.GetR0(modelOutput)
-	print(index, r0)
-
+index = indexFilter.GetSatisfactoryDrawIndex(
+	modelName, modelData, baseIndex, scratchDir, specPath, outPath)
 util.WriteToFile("", '{}/filtered_runs/{}'.format(outPath, index))
-
-if util.Opt(modelData, ['specs', 'unmit']) is not False:
-	modelOutput = abm.RunModelRaw(
-		modelName, specPath, modelData['specs']['unmit'],
-		'{}/unmit'.format(outPath), scratchDir, index)
 
 if util.Opt(modelData, ['specs', 'batch']):
 	for spec in modelData['specs']['batch']:

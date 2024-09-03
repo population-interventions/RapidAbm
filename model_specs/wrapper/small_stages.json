@@ -7,7 +7,7 @@
 	"skip_unmitigated" : true,
 	"dimensions" : {
 		"params" : {
-			"default" : {"policy_params" : {"policy_file" : "data/flu/moderate_elim.csv"}},
+			"default" : {"policy_params" : {"policy_file" : "data/flu/moderate_elim_tight_stages.csv"}},
 			"looser" : {"policy_params" : {"policy_file" : "data/flu/moderate_elim_looser.csv"}}
 		},
 		"stage" : {

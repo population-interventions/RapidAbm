@@ -188,6 +188,7 @@ impl Default for PolicyConfig {
 pub struct CalibrationConfig {
 	pub(crate) only_initial_cases_infect: Option<bool>,
 	pub(crate) end_after_initial_cases: Option<bool>,
+	pub(crate) end_on_zero_cases: Option<bool>,
 }
 
 impl Default for CalibrationConfig {
@@ -195,6 +196,7 @@ impl Default for CalibrationConfig {
 		CalibrationConfig {
 			only_initial_cases_infect: None,
 			end_after_initial_cases: None,
+			end_on_zero_cases: None,
 		}
 	}
 }

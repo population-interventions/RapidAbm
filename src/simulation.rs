@@ -271,15 +271,15 @@ impl Simulation {
 	}
 
 	pub fn check_end(&mut self) -> bool {
-		if if let Some(cal) = &self.config.calibrate {
-			cal.end_after_initial_cases.unwrap_or(false)
-		} else {
-			false
-		} {
-			self.observer.get_current_status().cur_initial_infected == 0
-		} else {
-			false
+		if let Some(cal) = &self.config.calibrate {
+			if cal.end_after_initial_cases.unwrap_or(false) && self.observer.get_current_status().cur_initial_infected == 0 {
+				return true;
+			}
+			if cal.end_on_zero_cases.unwrap_or(false) && self.observer.get_current_status().cur_infected == 0 {
+				return true;
+			}
 		}
+		false
 	}
 
 	pub fn run_simulation(mut self: Self) -> Result<Self, Box<dyn Error>> {

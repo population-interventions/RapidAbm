@@ -12,6 +12,13 @@ def GetR0(outPath):
 	return (causedCauses - initCases) / initCases
 
 
+def GetPopulationDeathRate(outPath):
+	df = pd.read_csv('{}/daily_output.csv'.format(outPath), index_col=[0])
+	popSize = df['cur_healthy'].iloc[0] + df['cur_infected'].iloc[0]
+	deaths = df['cur_dead'].iloc[-1]
+	return deaths / popSize
+
+
 def GetInitStats(outPath):
 	df = pd.read_csv('{}/init_state.csv'.format(outPath), index_col=[0, 1, 2])
 	df = df.reset_index()
@@ -43,7 +50,7 @@ def GetStageAndHospStats(df):
 	for i in range(1, 6):
 		data['stage_{}'.format(i)] = (df['stage'] >= i).sum()
 	
-	for i in range(200, 1200, 200):
+	for i in [50, 150, 500, 1500]:
 		data['hosp_{}'.format(i)] = (df['cur_hosp'] >= i).sum()
 	output = pd.Series(data)
 	return output
@@ -54,6 +61,7 @@ def GetFinalStats(outPath):
 	output = pd.Series({
 		'IFR' : df['agg_dead'].iloc[-1] / (df['agg_recovered'].iloc[-1] + df['agg_dead'].iloc[-1]),
 		'IFR_first' : df['agg_first_dead'].iloc[-1] / (df['agg_first_recovered'].iloc[-1] + df['agg_first_dead'].iloc[-1]),
+		'PDR' : GetPopulationDeathRate(outPath),
 		'peak_concurrent_prop' : df['cur_infected'].max() / popSize,
 		'uninfected_prop' : df['cur_healthy'].iloc[-1] / popSize,
 		'final_current_cases' : df['cur_infected'].iloc[-1],
@@ -77,12 +85,15 @@ def GetBatchStats(outPath):
 		'r_eff' : GetR0(outPath),
 		'end_stage' : df['stage'].iloc[-1],
 		'peak_concurrent_prop' : df['cur_infected'].max() / popSize,
+		'PDR' : GetPopulationDeathRate(outPath),
+		'IFR' : df['agg_dead'].iloc[-1] / (df['agg_recovered'].iloc[-1] + df['agg_dead'].iloc[-1]),
+		'IFR_first' : df['agg_first_dead'].iloc[-1] / (df['agg_first_recovered'].iloc[-1] + df['agg_first_dead'].iloc[-1]),
 		'uninfected_prop' : df['cur_healthy'].iloc[-1] / popSize,
 		'finished' : df['agg_recovered'].iloc[-1] + df['agg_dead'].iloc[-1],
-		'hosp' : df['agg_hosp'].iloc[-1],
-		'dead' : df['agg_dead'].iloc[-1],
 		'finished_first' : df['agg_first_recovered'].iloc[-1] + df['agg_first_dead'].iloc[-1],
+		'hosp' : df['agg_hosp'].iloc[-1],
 		'hosp_first' : df['agg_first_hosp'].iloc[-1],
+		'dead' : df['agg_dead'].iloc[-1],
 		'dead_first' : df['agg_first_dead'].iloc[-1],
 	})
 	output = pd.concat([output, GetStageAndHospStats(df)])
