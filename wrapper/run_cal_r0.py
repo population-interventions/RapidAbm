@@ -12,6 +12,7 @@ import source.spec_gen as spec_gen
 
 modelName = sys.argv[1] if len(sys.argv) > 1 else 'main_r0_cal'
 scratchDir = sys.argv[2] if len(sys.argv) > 2 else '../../results'
+outputDir = '../../results'
 
 def GetR0(outPath):
 	df = pd.read_csv('{}/daily_output.csv'.format(outPath), index_col=[0])
@@ -46,7 +47,7 @@ def EvaluateGuess(modelData, abmSpec, guesses, value):
 		'mean' : mean,
 	}
 	df = pd.DataFrame({'mult' : value, 'r0' : mean}, index=[0])
-	util.OutputToFile(df, '../output/{}/calibration'.format(modelName))
+	util.OutputToFile(df, '{}/{}/calibration'.format(outputDir, modelName))
 
 
 def RunRegression(modelData, guesses):
@@ -96,7 +97,7 @@ for i in tqdm.tqdm(range(modelData['iterations'])):
 		nextGuess = np.random.uniform() + 0.1
 	EvaluateGuess(modelData, abmSpec, guesses, nextGuess)
 	df = pd.DataFrame({'raw' : rawGuess, 'varied' : nextGuess}, index=[0])
-	util.OutputToFile(df, '../output/{}/estimates'.format(modelName))
+	util.OutputToFile(df, '{}/output/{}/estimates'.format(outputDir, modelName))
 	print("Guess", i, rawGuess, flush=True)
 
 nextGuess = RunRegression(modelData, guesses)

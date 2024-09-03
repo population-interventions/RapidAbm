@@ -9,7 +9,7 @@ def WriteSpecToPath(spec, path, name):
 	return name
 
 
-def GetBatchIndexMapping(dimensions):
+def GetBatchIndexMapping(dimensions, limitRuns):
 	if dimensions is False:
 		return False
 	valuesList = util.FullCrossProduct({
@@ -24,6 +24,8 @@ def GetBatchIndexMapping(dimensions):
 		for v in index.values():
 			name = name + str(v)
 		batchMap[name] = value
+	if limitRuns is not False:
+		batchMap = {k : batchMap[k] for k in limitRuns}
 	return batchMap
 
 

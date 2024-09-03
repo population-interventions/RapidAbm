@@ -218,7 +218,7 @@ def GetRunSummary(modelName, scratchDir):
 	outPath = modelData['specs']['runOutPath']
 	
 	runList = [int(x) for x in util.ListDirPaths('{}/filtered_runs'.format(outPath))]
-	batchMap = batch.GetBatchIndexMapping(util.Opt(modelData, 'dimensions'))
+	batchMap = batch.GetBatchIndexMapping(util.Opt(modelData, 'dimensions'), util.Opt(modelData, 'limit_runs'))
 	hasR0 = util.Opt(modelData, ['specs', 'r0']) is not False
 	hasUnmit = util.Opt(modelData, ['specs', 'unmit']) is not False
 	compareOut = util.Opt(modelData, ['output', 'comparisons'])
@@ -228,6 +228,7 @@ def GetRunSummary(modelName, scratchDir):
 	batchPath = '{}/main'.format(outPath) if batchMap else False
 	
 	print("Checking output files")
+	print("batchMap", list(batchMap.keys()))
 	brokenRuns = {}
 	for i in tqdm.tqdm(runList):
 		missingFiles = CheckDraw(i, r0Path, unmitPath, batchPath, batchMap)
