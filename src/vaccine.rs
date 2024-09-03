@@ -71,6 +71,9 @@ impl VaccineRollout {
 		for (id, vaccine) in self.vaccine_types.iter().enumerate() {
 			output.append(&mut vaccine.write_init_state("vaccine", id as i32));
 		}
+		for (id, offset) in self.offsets.iter().enumerate() {
+			output.push(OutEntry::new("vac_schedule", id as i32, "offset", *offset as f64));
+		}
 		output
 	}
 
