@@ -538,8 +538,8 @@ impl<'a> Observer {
 			writer.serialize(OutEntry::new(
 				"project",
 				0,
-				"VE against death",
-				util::ln_odds_to_pr(state.vaccine_schedule.vaccine_types[0].fatality),
+				"VE for infection then death",
+				1.0 - (1.0 - util::ln_odds_to_pr(state.vaccine_schedule.vaccine_types[0].fatality)) * (1.0 - util::ln_odds_to_pr(state.vaccine_schedule.vaccine_types[0].disease)),
 			))?;
 			writer.serialize(OutEntry::new(
 				"project",

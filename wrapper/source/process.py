@@ -22,25 +22,9 @@ def GetPopulationDeathRate(outPath):
 def GetInitStats(outPath):
 	df = pd.read_csv('{}/init_state.csv'.format(outPath), index_col=[0, 1, 2])
 	df = df.reset_index()
-	df['param'] = df['param'].replace({
-		"infectivity" : "infectivity_reduction",
-		"disease" : "disease_protection",
-		"symptomatic" : "symptomatic_protection",
-		"hosp" : "hosp_protection",
-		"fatality" : "fatality_protection",
-		"hosp_to_death_odds" : "hosp_to_death_prot_odds",
-		"infectivity_wane_log_odds" : "prot_wane_lnodds_per_day",
-	})
+	df['param'] = df['source'] + '/' + df['id'].astype(str) + '/' + df['param']
 	df = df[['param', 'value']]
 	df = df.set_index('param')
-	df = df.loc[[
-		'peak_strength', 'start_day', 'symptomatic_day', 'sympt_to_end',
-		'peak_day', 'end_day', 'infectious_period',
-		'infectious_peak_prop', 'pre_symptomatic_prop', 'asymptomatic_risk_10', 'asymptomatic_risk_90',
-		'hosp_risk_10', 'hosp_risk_90', 'icu_risk_given_hosp', 'hosp_days', 'fatality_risk_10',
-		'fatality_risk_90', 'infectivity_reduction', 'disease_protection', 'symptomatic_protection',
-		'hosp_protection', 'fatality_protection', 'hosp_to_death_prot_odds', 'prot_wane_lnodds_per_day'
-	]]
 	out = df['value']
 	return out
 
@@ -176,7 +160,9 @@ def GetDrawStats(draw, r0Path, unmitPath, batchPath, batchMap, compareOut):
 	else:
 		unmitData = pd.Series()
 	
-	if r0Path is not False:
+	if batchMap is not False:
+		initData = GetInitStats('{}/{}/{}'.format(batchPath, next(iter(batchMap.keys())), draw))
+	elif r0Path is not False:
 		initData = GetInitStats('{}/{}'.format(r0Path, draw))
 	else:
 		initData = GetInitStats('{}/{}'.format(unmitPath, draw))
