@@ -117,8 +117,8 @@ def MakeCompareOutput(batchData, conf, name, batchMap, fullMetricCompare):
 	base = util.FilterOutIndexLevel(batchData, conf['index'], conf['base'])
 	compare = util.FilterOutIndexLevel(batchData, conf['index'], conf['intervention'])
 	
-	ratios = (compare[conf['ratios']] / base[conf['ratios']]).fillna(1)
-	deltas = (compare[conf['deltas']] - base[conf['deltas']]).fillna(1)
+	ratios = (compare[conf['ratios']] / base[conf['ratios']]).replace([np.inf, -np.inf], 0).fillna(1)
+	deltas = (compare[conf['deltas']] - base[conf['deltas']]).replace([np.inf, -np.inf], 0).fillna(1)
 	
 	if isinstance(ratios.index, pd.MultiIndex):
 		canCompare = True

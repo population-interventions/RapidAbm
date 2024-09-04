@@ -446,7 +446,7 @@ def CheckDf(df, msg='', length=False):
 		PossiblyPrintTrace()
 		print(msg)
 		print(df)
-		if 'columns' in df:
+		if isinstance(df, pd.DataFrame):
 			i = 0
 			for c in df.columns:
 				if df[c].isnull().any():
@@ -454,7 +454,8 @@ def CheckDf(df, msg='', length=False):
 					i = i + 1
 					if i > 3:
 						break
-			
+		else:
+			print(df.loc[df.isnull()])
 		raise ValueError('df found with nan entries')
 	if length is not False and len(df) != length:
 		print('df found with length {}, expected {}'.format(len(df), length))
