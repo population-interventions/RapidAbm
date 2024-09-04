@@ -16,6 +16,7 @@ conda activate /data/gpfs/projects/punim1497/env/defaultEnv
 cd /data/gpfs/projects/punim1497/abm/rapidAbm/wrapper
 
 python process_batch.py $name $scratch
+python process_results.py $name $scratch
 
 date '+%A %W %Y %X'
 

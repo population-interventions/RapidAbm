@@ -539,7 +539,7 @@ impl<'a> Observer {
 				"project",
 				0,
 				"Waning OR per 100 days",
-				f64::exp(state.vaccine_schedule.vaccine_types[0].fatality_wane * 100.0),
+				f64::exp(state.vaccine_schedule.vaccine_types[0].fatality_wane * -100.0),
 			))?;
 		}
 		let global_states = Self::write_global_init_state(state);

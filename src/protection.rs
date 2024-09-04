@@ -70,11 +70,11 @@ impl ProtectionParameters {
 
 		output.push(OutEntry::new(name, id, "wane_delay", self.wane_delay));
 		output.push(OutEntry::new(name, id, "immunity_ramp_days", self.immunity_ramp_days));
-		output.push(OutEntry::new(name, id, "infectivity_wane_log_odds", self.infectivity_wane));
-		output.push(OutEntry::new(name, id, "disease_wane_log_odds", self.disease_wane));
-		output.push(OutEntry::new(name, id, "symptomatic_wane_log_odds", self.symptomatic_wane));
-		output.push(OutEntry::new(name, id, "hosp_wane_log_odds", self.hosp_wane));
-		output.push(OutEntry::new(name, id, "fatality_wane_log_odds", self.fatality_wane));
+		output.push(OutEntry::new(name, id, "infectivity_wane_ln_odds", self.infectivity_wane));
+		output.push(OutEntry::new(name, id, "disease_wane_ln_odds", self.disease_wane));
+		output.push(OutEntry::new(name, id, "symptomatic_wane_ln_odds", self.symptomatic_wane));
+		output.push(OutEntry::new(name, id, "hosp_wane_ln_odds", self.hosp_wane));
+		output.push(OutEntry::new(name, id, "fatality_wane_ln_odds", self.fatality_wane));
 		output
 	}
 }
