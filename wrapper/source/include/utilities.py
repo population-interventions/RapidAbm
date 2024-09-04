@@ -618,6 +618,12 @@ def DictAdd(myDict, element, key):
 	return newDict
 
 
+def DictMerge(dict1, dict2):
+	merged = dict1.copy
+	merged.update(dict2)
+	return merged
+
+
 def DictRemove(myDict, element):
 	myCopy = myDict.copy()
 	if isinstance(element, dict):
@@ -913,6 +919,18 @@ def FilterOutMultiIndex(df, targetIndex, **kwargs):
 		else:
 			df = df.droplevel(name)
 	return df
+
+
+def RemoveFromIndex(df, value):
+	mask = ~df.index.to_frame().apply(lambda x: x == value).any(axis=1)
+	filtered_df = df[mask]
+	return filtered_df
+
+
+def KeepIfIndexContains(df, value):
+	mask = df.index.to_frame().apply(lambda x: x == value).any(axis=1)
+	filtered_df = df[mask]
+	return filtered_df
 
 
 def FilterOnColValues(df, paramFilter):

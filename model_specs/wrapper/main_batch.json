@@ -30,13 +30,6 @@
 		}
 	},
 	"output" : {
-		"results_processing" : true,
-		"heatmaps" : {
-			"table_9" : {
-				"rows" : ["project/0/Waning OR per 100 days"],
-				"columns" : ["vaccine/0/pop_fatality_protect"]
-			}
-		},
 		"comparisons" : {
 			"int" : {
 				"index" : "flu_vaccine",

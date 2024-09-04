@@ -31,10 +31,17 @@
 	},
 	"output" : {
 		"results_processing" : true,
-		"heatmaps" : {
+		"tertile_heatmaps" : {
 			"table_9" : {
-				"rows" : ["project/0/Waning OR per 100 days"],
-				"columns" : ["vaccine/0/pop_fatality_protect"]
+				"rows" : {"wane" : {"raw" : "project/0/Waning OR per 100 days", "num_format" : ":.2f"}},
+				"columns" : {"ve" : {"raw" : "vaccine/0/pop_fatality_protect", "num_format" : ":.2f"}},
+				"metric" : "dead",
+				
+				"compare_strata" : {
+					"name" : "flu_vaccine",
+					"bau" : "disabled",
+					"int" : "enabled"
+				}
 			}
 		},
 		"comparisons" : {
