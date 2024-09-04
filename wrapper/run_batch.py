@@ -8,7 +8,7 @@ import source.indexFilter as indexFilter
 
 modelName = sys.argv[1] if len(sys.argv) > 1 else 'generate_init'
 scratchDir = sys.argv[2] if len(sys.argv) > 2 else 'C:/Dev/Repos/ABM/scratch'
-baseIndex = int(sys.argv[3]) if len(sys.argv) > 3 else 87
+baseIndex = int(sys.argv[3]) if len(sys.argv) > 3 else 7
 
 modelData = util.LoadJson('{}/{}/batch_config'.format(scratchDir, modelName))
 specPath = modelData['specs']['specPath']

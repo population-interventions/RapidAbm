@@ -171,7 +171,7 @@ impl DistType {
 					log_lower,
 					log_upper,
 				} => Ok(DistType::get_normal_percentile(*log_mean, *log_std, *log_lower, Some(*log_upper), *percentile)?.exp()),
-				DistType::Uniform { lower, upper } => Ok((lower * (1.0 - percentile) + upper) * percentile),
+				DistType::Uniform { lower, upper } => Ok(lower * (1.0 - percentile) + upper * percentile),
 				DistType::LogUniform { log_lower, log_upper } => Ok(f64::exp(*log_lower * (1.0 - percentile) + *log_upper * percentile)),
 				DistType::LogOddsUniform {
 					logodd_lower,

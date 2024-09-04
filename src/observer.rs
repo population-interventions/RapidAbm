@@ -533,15 +533,6 @@ impl<'a> Observer {
 
 	pub fn output_verbose_init(state: &Simulation) -> Result<(), Box<dyn Error>> {
 		let mut writer = Self::get_file_writer_str(&String::from("init_state.csv"), &state.config)?;
-
-		if state.vaccine_schedule.vaccine_types.len() > 0 {
-			writer.serialize(OutEntry::new(
-				"project",
-				0,
-				"Waning OR per 100 days",
-				f64::exp(state.vaccine_schedule.vaccine_types[0].fatality_wane * -100.0),
-			))?;
-		}
 		let global_states = Self::write_global_init_state(state);
 		for line in global_states.iter() {
 			writer.serialize(line)?;

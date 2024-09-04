@@ -17,6 +17,9 @@
 			"agent_count" : 10
 		}
 	},
+	"dimensions" : {
+		
+	},
 	"output" : {
 		"results_processing" : true,
 		"heatmaps" : {

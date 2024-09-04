@@ -67,6 +67,8 @@ impl ProtectionParameters {
 		output.push(OutEntry::new(name, id, "pop_fatality_protect",
 			1.0 - self.disease_prot_chance * (1.0 - util::ln_odds_to_pr(self.fatality))
 			* (1.0 - util::ln_odds_to_pr(self.disease))));
+		output.push(OutEntry::new(name, id, "wane_or_100_fatality",
+				f64::exp(self.fatality_wane * -100.0)));
 		output.push(OutEntry::new(name, id, "wane_delay", self.wane_delay));
 		output.push(OutEntry::new(name, id, "immunity_ramp_days", self.immunity_ramp_days));
 		output.push(OutEntry::new(name, id, "infectivity_wane_ln_odds", self.infectivity_wane));
