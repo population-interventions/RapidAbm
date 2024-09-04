@@ -10,8 +10,8 @@ import sys
 import source.include.utilities as util
 import source.spec_gen as spec_gen
 
-modelName = sys.argv[1] if len(sys.argv) > 1 else 'main_r0_cal'
-scratchDir = sys.argv[2] if len(sys.argv) > 2 else '../../results'
+modelName = sys.argv[1] if len(sys.argv) > 1 else 'small_r0_cal'
+scratchDir = sys.argv[2] if len(sys.argv) > 2 else '../../scratch'
 outputDir = '../../results'
 
 def GetR0(outPath):
@@ -32,7 +32,7 @@ def EvaluateGuess(modelData, abmSpec, guesses, value):
 	for i in range(modelData['iterationsPerGuess']):
 		if os.name == 'nt':
 			exitCode = subprocess.check_call(['../target/release/rapid_abm.exe', fullSpecPath, str(i)], cwd='..')
-			r0Path = '../output/{}/{}_spec/{}'.format(modelName, modelName, i)
+			r0Path = '{}/{}/{}_spec/{}'.format(scratchDir, modelName, modelName, i)
 		else:
 			binPath = '{}/build/{}/release/rapid_abm'.format(scratchDir, modelName)
 			outputPath = '{}/{}/output'.format(scratchDir, modelName)
