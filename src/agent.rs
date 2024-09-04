@@ -388,14 +388,14 @@ impl Agent {
 	}
 
 	pub fn update_avoid(self: &mut Self, policy: &mut Policy) {
-		let mask_effect = policy.get_mask_effect(&self);
+		let mask_effect_or = policy.get_mask_effect_or(&self);
 		let (isolate_effect, is_isolating) = policy.get_isolate_effect(&self);
 		let avoid_effect = policy.get_avoid_effect(&self);
 		self.is_isolating = is_isolating;
 
 		self.family_contact_mult = 1.0 - isolate_effect;
 		self.public_contact_mult = (1.0 - isolate_effect) * (1.0 - avoid_effect);
-		self.mask_or = mask_effect
+		self.mask_or = mask_effect_or
 		//print!("{:?}, {:?}\n", self.family_contact_mult, self.public_contact_mult, self.mask_or);
 	}
 

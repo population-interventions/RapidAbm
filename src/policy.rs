@@ -227,11 +227,11 @@ impl Policy {
 		0.0
 	}
 
-	pub fn get_mask_effect(self: &Self, agent: &Agent) -> f64 {
+	pub fn get_mask_effect_or(self: &Self, agent: &Agent) -> f64 {
 		let age = agent.person_type.age;
 		let age_mask_wearning = self.current_stage.mask_wearning[age as usize];
 		if agent.mask_prop >= age_mask_wearning {
-			return 0.0;
+			return 1.0;
 		}
 		let age_good_mask_wearning = self.current_stage.good_mask_prop[age as usize];
 		if agent.mask_prop / age_mask_wearning >= age_good_mask_wearning {
