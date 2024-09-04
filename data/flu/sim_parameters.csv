@@ -1,7 +1,7 @@
 parameter,mean,std,min,max,distribution,cov_matrix,cov_row
 isolation_effect,0.95,0.05,0,1,Beta,,
-bad_mask_effect,0.5,0.1,0,1,Beta,,
-good_mask_effect,0.8,0.1,0,1,Beta,,
+bad_mask_effect_or,0.468,0.147414889,0,1,Beta,data/flu/covariance/global_cov.csv,0
+good_mask_effect_or,0.204,0.142136495,0,1,Beta,data/flu/covariance/global_cov.csv,0
 infectivity_draw,1,0,0,0,Fixed,,
 max_house_spread,10,0,0,0,Fixed,,
 incursion_probability,0,0,0.005,0.5,LogOddsUniform,,

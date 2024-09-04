@@ -13,7 +13,7 @@
 			"supress" : {"policy_params" : {"policy_file" : "data/flu/supress_looser.csv"}, "sim_days" : 100}
 		},
 		"mask" : {
-			"high_mask" : {"policy_params" : {"mask_or" : 4, "good_mask_or" : 16}, "sim_days" : 100},
+			"high_mask" : {"policy_params" : {"mask_wearing_or" : 4, "good_mask_wearing_or" : 16}, "sim_days" : 100},
 			"low_mask" : {"sim_days" : 100}
 		},
 		"vac_time" : {

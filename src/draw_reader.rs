@@ -255,6 +255,7 @@ fn read_sim_parameters(
 	}
 	let dis = GlobalParameters::from_genericmap(map);
 	if dis.has_default() {
+		println!("{:?}", dis);
 		return error::error("Missing row in simulation parameter file");
 	}
 	Ok(dis)

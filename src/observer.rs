@@ -508,13 +508,13 @@ impl<'a> Observer {
 			"global",
 			0,
 			"bad_mask_effect",
-			state.draw_params.global.bad_mask_effect,
+			state.draw_params.global.bad_mask_effect_or,
 		));
 		output.push(OutEntry::new(
 			"global",
 			0,
 			"good_mask_effect",
-			state.draw_params.global.good_mask_effect,
+			state.draw_params.global.good_mask_effect_or,
 		));
 		output.push(OutEntry::new(
 			"global",

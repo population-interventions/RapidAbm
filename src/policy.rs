@@ -37,8 +37,8 @@ pub struct PolicyStage {
 	pub(crate) track_isolate: f64,
 	pub(crate) isolate_effect: f64,
 	pub(crate) iso_chance: f64,
-	pub(crate) bad_mask_effect: f64,
-	pub(crate) good_mask_effect: f64,
+	pub(crate) bad_mask_effect_or: f64,
+	pub(crate) good_mask_effect_or: f64,
 	pub(crate) mask_wearning: [f64; MAX_AGE as usize],
 	pub(crate) good_mask_prop: [f64; MAX_AGE as usize],
 	pub(crate) move_radius: f64,
@@ -67,22 +67,22 @@ pub struct Policy {
 impl PolicyStage {
 	pub fn new(config: &SimConfig, draw_params: &DrawParams, raw: &PolicyParameters, work_schedule: &WorkSchedule) -> Self {
 		let isolate_effect = draw_params.global.isolation_effect;
-		let bad_mask_effect = draw_params.global.bad_mask_effect;
-		let good_mask_effect = draw_params.global.good_mask_effect;
+		let bad_mask_effect_or = draw_params.global.bad_mask_effect_or;
+		let good_mask_effect_or = draw_params.global.good_mask_effect_or;
 		let isolate_effect = util::odds_to_pr(util::pr_to_odds(isolate_effect) * raw.isolate_effect_mult);
 
-		let mask_or = config.policy.mask_or.unwrap_or(1.0);
-		let good_mask_or = config.policy.good_mask_or.unwrap_or(1.0);
+		let mask_wearing_or = config.policy.mask_wearing_or.unwrap_or(1.0);
+		let good_mask_wearing_or = config.policy.good_mask_wearing_or.unwrap_or(1.0);
 		let mask_wearing = util::generate_adult_outcome_age_cache(
 			1.0,
-			util::apply_odds_to_pr(raw.mask_20, mask_or),
-			util::apply_odds_to_pr(raw.mask_90, mask_or),
+			util::apply_odds_to_pr(raw.mask_20, mask_wearing_or),
+			util::apply_odds_to_pr(raw.mask_90, mask_wearing_or),
 			raw.mask_zero_at as usize,
 		);
 		let good_mask_wearing = util::generate_outcome_age_cache(
 			1.0,
-			util::apply_odds_to_pr(raw.gmask_10, good_mask_or),
-			util::apply_odds_to_pr(raw.gmask_90, good_mask_or),
+			util::apply_odds_to_pr(raw.gmask_10, good_mask_wearing_or),
+			util::apply_odds_to_pr(raw.gmask_90, good_mask_wearing_or),
 		);
 		PolicyStage {
 			// There must be a better syntax for this.
@@ -101,8 +101,8 @@ impl PolicyStage {
 			iso_chance: raw.iso_chance,
 			mask_wearning: mask_wearing,
 			good_mask_prop: good_mask_wearing,
-			bad_mask_effect: bad_mask_effect,
-			good_mask_effect: good_mask_effect,
+			bad_mask_effect_or,
+			good_mask_effect_or,
 			move_radius: raw.move_radius,
 			avoid_prop: raw.avoid_prop,
 			avoid_time: raw.avoid_time,
@@ -235,9 +235,9 @@ impl Policy {
 		}
 		let age_good_mask_wearning = self.current_stage.good_mask_prop[age as usize];
 		if agent.mask_prop / age_mask_wearning >= age_good_mask_wearning {
-			return self.current_stage.bad_mask_effect;
+			return self.current_stage.bad_mask_effect_or;
 		}
-		self.current_stage.good_mask_effect
+		self.current_stage.good_mask_effect_or
 	}
 
 	pub fn super_spread_chance(self: &Self, week_day: u32) -> f64 {

@@ -17,6 +17,7 @@ use dist;
 use error;
 use family;
 use input;
+use util;
 use vaccine::VaccineRollout;
 
 use crate::MAX_AGE;
@@ -64,6 +65,7 @@ pub struct Agent {
 	pub avoid_prop: f64,
 	pub family_contact_mult: f64,
 	pub public_contact_mult: f64,
+	pub mask_or: f64,
 	pub is_isolating: bool,
 	pub in_infect_cache: bool,
 }
@@ -155,6 +157,7 @@ impl Agent {
 				1.0
 			},
 			public_contact_mult: 1.0,
+			mask_or: 1.0,
 			is_isolating: false,
 			in_infect_cache: false,
 		};
@@ -391,8 +394,9 @@ impl Agent {
 		self.is_isolating = is_isolating;
 
 		self.family_contact_mult = 1.0 - isolate_effect;
-		self.public_contact_mult = (1.0 - mask_effect) * (1.0 - isolate_effect) * (1.0 - avoid_effect);
-		//print!("{:?}, {:?}\n", self.family_contact_mult, self.public_contact_mult);
+		self.public_contact_mult = (1.0 - isolate_effect) * (1.0 - avoid_effect);
+		self.mask_or = mask_effect
+		//print!("{:?}, {:?}\n", self.family_contact_mult, self.public_contact_mult, self.mask_or);
 	}
 
 	fn get_disease_succeptiblity(self: &Self, day: i32, disease_escape: f64) -> f64 {
@@ -428,16 +432,16 @@ impl Agent {
 							// We could add (self.home_id != other_borrowed.home_id) && here, to avoid
 							// double counting. The current setup gives people of the same household
 							// two chances to infect each other if they spend the day with each other.
-							let contact_mult = if self.home_id == other_borrowed.home_id {
-								self.family_contact_mult * other_borrowed.family_contact_mult
+							let mut infect_chance =
+								infection.get_infectivity(&self, day) * self.get_disease_succeptiblity(day, infection.escape_factor);
+
+							if self.home_id == other_borrowed.home_id {
+								infect_chance = infect_chance * self.family_contact_mult * other_borrowed.family_contact_mult;
 							} else {
-								self.public_contact_mult * other_borrowed.public_contact_mult
+								infect_chance = infect_chance * self.public_contact_mult * other_borrowed.public_contact_mult;
+								infect_chance = util::apply_odds_to_pr(infect_chance, self.mask_or * other_borrowed.mask_or);
 							};
-							if dist::with_probability(
-								infection.get_infectivity(&self, day)
-									* contact_mult * self.get_disease_succeptiblity(day, infection.escape_factor),
-								rng,
-							) {
+							if dist::with_probability(infect_chance, rng) {
 								return Some(*other_id);
 							}
 						} else {
