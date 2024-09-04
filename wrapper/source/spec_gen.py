@@ -12,6 +12,8 @@ def CovertToR0Cal(spec):
 	}
 	spec['global_params']['incursion_mult'] = 0
 	spec['init_params']['infections'] = math.floor(spec['agent_params']['agent_count'] / 40)
+	if spec['init_params']['infections'] < 1:
+		spec['init_params']['infections'] = 1
 	spec['vaccine_params']['disable_component'] = True
 	spec['policy_params']['max_stage'] = 0
 	spec['contact_tracing']['notice_chance'] = 0

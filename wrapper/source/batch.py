@@ -60,6 +60,8 @@ def SetupBatch(modelName, scratchDir):
 
 	baseSpec = util.LoadJson('../model_specs/{}'.format(modelData['base_model']))
 	specPath = '{}/{}/specs'.format(scratchDir, modelName)
+	if util.OptExists(modelData, 'modifiers'):
+		baseSpec = util.FillDefaults(util.Opt(modelData, 'modifiers'), baseSpec)
 	
 	r0_path = False
 	unmit_path = False

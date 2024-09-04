@@ -1,5 +1,5 @@
 parameter,mean,std,min,max,distribution,cov_matrix,cov_row
-infectivity,0,0,0.4,0.8,LogOddsUniform,,
+infectivity,0,0,0.2,0.8,LogOddsUniform,,
 disease,0,0,0.9,0.999,LogOddsUniform,,
 disease_prot_chance,1,0,0,0,Fixed,,
 post_immunity_days,14,0,0,0,Fixed,,

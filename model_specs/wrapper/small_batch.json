@@ -38,7 +38,7 @@
 			}
 		},
 		"comparisons" : {
-			"int_ratio" : {
+			"int" : {
 				"index" : "flu_vaccine",
 				"base" : "disabled",
 				"intervention" : "enabled",

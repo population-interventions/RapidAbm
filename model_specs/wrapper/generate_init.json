@@ -1,0 +1,53 @@
+{
+	"hpc_time" : "4:00:00",
+	"hpc_time_post" : "1:00:00",
+	"hpc_memory" : "12000",
+	"base_model" : "small_flu",
+	"modifiers" : {
+		"sim_days" : 2,
+		"world_params" : {
+			"world_width" : 50,
+			"world_height" : 50,
+			"gather_location_count" : 1,
+			"work_location_count" : 1,
+			"essential_location_count" : 1,
+			"school_location_count" : 1
+		},
+		"agent_params" : {
+			"agent_count" : 10
+		}
+	},
+	"output" : {
+		"results_processing" : true,
+		"heatmaps" : {
+			"table_9" : {
+				"rows" : ["project/0/Waning OR per 100 days"],
+				"columns" : ["vaccine/0/pop_fatality_protect"]
+			}
+		},
+		"comparisons" : {
+			"int" : {
+				"index" : "flu_vaccine",
+				"base" : "disabled",
+				"intervention" : "enabled",
+				"ratios" : [
+					"peak_concurrent_prop",
+					"finished",
+					"hosp",
+					"dead"
+				],
+				"deltas" : [
+					"peak_concurrent_prop",
+					"finished",
+					"hosp",
+					"dead",
+					"stage_1",
+					"stage_2",
+					"stage_3",
+					"stage_4",
+					"stage_5"
+				]
+			}
+		}
+	}
+}
