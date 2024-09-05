@@ -19,38 +19,5 @@
 	},
 	"dimensions" : {
 		
-	},
-	"output" : {
-		"results_processing" : true,
-		"heatmaps" : {
-			"table_9" : {
-				"rows" : ["project/0/Waning OR per 100 days"],
-				"columns" : ["vaccine/0/pop_fatality_protect"]
-			}
-		},
-		"comparisons" : {
-			"int" : {
-				"index" : "flu_vaccine",
-				"base" : "disabled",
-				"intervention" : "enabled",
-				"ratios" : [
-					"peak_concurrent_prop",
-					"finished",
-					"hosp",
-					"dead"
-				],
-				"deltas" : [
-					"peak_concurrent_prop",
-					"finished",
-					"hosp",
-					"dead",
-					"stage_1",
-					"stage_2",
-					"stage_3",
-					"stage_4",
-					"stage_5"
-				]
-			}
-		}
 	}
 }
