@@ -1,0 +1,66 @@
+{
+	"hpc_time" : "30:00:00",
+	"hpc_time_post" : "1:00:00",
+	"hpc_memory" : "24000",
+	"base_model" : "big_flu",
+	"modifiers" : {
+		"sim_days" : 20
+	},
+	"minimum_r0" : 1.2,
+	"maximum_r0" : 10,
+	"minimum_pdr" : 0.003,
+	"maximum_pdr" : 0.072,
+	"dimensions" : {
+		"policy" : {
+			"elim" : {"policy_params" : {"policy_file" : "data/flu/moderate_elim_looser.csv"}},
+			"supress" : {"policy_params" : {"policy_file" : "data/flu/supress_looser.csv"}}
+		},
+		"mask" : {
+			"high_mask" : {"policy_params" : {"mask_wearing_or" : 4, "good_mask_wearing_or" : 16}},
+			"low_mask" : {}
+		},
+		"vac_time" : {
+			"early_vac" : {"vaccine_params" : {"vaccine_schedule" : "data/flu/vaccine_schedule_early"}},
+			"late_vac" : {"vaccine_params" : {"vaccine_schedule" : "data/flu/vaccine_schedule_late"}}
+		},
+		"vac_uptake" : {
+			"high_vac" : {"vaccine_params" : {"vaccine_schedule|append" : "_high.csv"}},
+			"low_vac" : {"vaccine_params" : {"vaccine_schedule|append" : "_low.csv"}}
+		},
+		"flu_vaccine" : {
+			"enabled" : {},
+			"disabled" : {"vaccine_params" : {"disable_per_vaccine" : [true, false]}}
+		}
+	},
+	"limit_runs" : [
+		"m01001",
+		"m10010",
+		"m10100"
+	],
+	"output" : {
+		"comparisons" : {
+			"int_ratio" : {
+				"index" : "flu_vaccine",
+				"base" : "disabled",
+				"intervention" : "enabled",
+				"ratios" : [
+					"peak_concurrent_prop",
+					"finished",
+					"hosp",
+					"dead"
+				],
+				"deltas" : [
+					"peak_concurrent_prop",
+					"finished",
+					"hosp",
+					"dead",
+					"stage_1",
+					"stage_2",
+					"stage_3",
+					"stage_4",
+					"stage_5"
+				]
+			}
+		}
+	}
+}

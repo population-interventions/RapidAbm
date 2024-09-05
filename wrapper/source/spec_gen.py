@@ -31,6 +31,7 @@ def CovertToReffCal(spec):
 		"only_initial_cases_infect" : True,
 		"end_after_initial_cases" : True
 	}
+	spec['sim_days'] = 100
 	spec['global_params']['incursion_mult'] = 0
 	spec['init_params']['infections'] = math.floor(spec['agent_params']['agent_count'] / 40)
 	spec['vaccine_params']['disable_component'] = True
