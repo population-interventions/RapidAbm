@@ -700,7 +700,6 @@ def FillDefaults(params, default, doCopy=True, mergeList=False, debug=False, nee
 	else:
 		params = copy.deepcopy(params)
 	for key, value in default.items():
-		print(key[:8])
 		if processAppend and key + '|append' in params:
 			params[key] = value + params[key + '|append']
 			params.pop(key + '|append')
@@ -909,6 +908,11 @@ def FilterOnOtherDf(df, dfOther, **kwargs):
 def FilterOutIndexLevel(df, levelName, levelVal, **kwargs):
 	df = df[GetMultiIndexFilter(df, {levelName : levelVal}, **kwargs)]
 	df = df.droplevel(levelName)
+	return df
+
+
+def FilterOnIndexLevel(df, levelName, levelVal, **kwargs):
+	df = df[GetMultiIndexFilter(df, {levelName : levelVal}, **kwargs)]
 	return df
 
 

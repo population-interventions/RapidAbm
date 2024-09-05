@@ -1,5 +1,5 @@
 {
-	"hpc_time" : "30:00:00",
+	"hpc_time" : "60:00:00",
 	"hpc_time_post" : "1:00:00",
 	"hpc_memory" : "24000",
 	"base_model" : "big_flu",
