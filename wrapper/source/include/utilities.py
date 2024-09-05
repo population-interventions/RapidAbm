@@ -800,6 +800,8 @@ def IndexToFront(df, indexName, axis=0):
 
 
 def IndexToBack(df, indexName, axis=0):
+	if not isinstance(df.index, pd.MultiIndex):
+		return df.sort_index(axis=axis)
 	otherIndexNames = [x for x in df.index.names if x != indexName]
 	df = df.reorder_levels(otherIndexNames + [indexName], axis=axis)
 	return df.sort_index(axis=axis)

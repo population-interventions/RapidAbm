@@ -43,8 +43,8 @@ def GetFinalStats(outPath):
 	df = pd.read_csv('{}/daily_output.csv'.format(outPath), index_col=[0])
 	popSize = df['cur_healthy'].iloc[0] + df['cur_infected'].iloc[0]
 	output = pd.Series({
-		'IFR' : df['agg_dead'].iloc[-1] / (df['agg_recovered'].iloc[-1] + df['agg_dead'].iloc[-1]),
-		'IFR_first' : df['agg_first_dead'].iloc[-1] / (df['agg_first_recovered'].iloc[-1] + df['agg_first_dead'].iloc[-1]),
+		'IFR' : df['agg_dead'].iloc[-1] / max(1, (df['agg_recovered'].iloc[-1] + df['agg_dead'].iloc[-1])),
+		'IFR_first' : df['agg_first_dead'].iloc[-1] / max(1, (df['agg_first_recovered'].iloc[-1] + df['agg_first_dead'].iloc[-1])),
 		'PDR' : GetPopulationDeathRate(outPath),
 		'peak_concurrent_prop' : df['cur_infected'].max() / popSize,
 		'uninfected_prop' : df['cur_healthy'].iloc[-1] / popSize,
@@ -70,8 +70,8 @@ def GetBatchStats(outPath):
 		'end_stage' : df['stage'].iloc[-1],
 		'peak_concurrent_prop' : df['cur_infected'].max() / popSize,
 		'PDR' : GetPopulationDeathRate(outPath),
-		'IFR' : df['agg_dead'].iloc[-1] / (df['agg_recovered'].iloc[-1] + df['agg_dead'].iloc[-1]),
-		'IFR_first' : df['agg_first_dead'].iloc[-1] / (df['agg_first_recovered'].iloc[-1] + df['agg_first_dead'].iloc[-1]),
+		'IFR' : df['agg_dead'].iloc[-1] / max(1, (df['agg_recovered'].iloc[-1] + df['agg_dead'].iloc[-1])),
+		'IFR_first' : df['agg_first_dead'].iloc[-1] / max(1, (df['agg_first_recovered'].iloc[-1] + df['agg_first_dead'].iloc[-1])),
 		'uninfected_prop' : df['cur_healthy'].iloc[-1] / popSize,
 		'finished' : df['agg_recovered'].iloc[-1] + df['agg_dead'].iloc[-1],
 		'finished_first' : df['agg_first_recovered'].iloc[-1] + df['agg_first_dead'].iloc[-1],
@@ -91,7 +91,10 @@ def GetAllBatchStats(batchMap, draw, outPath):
 		out.name = 'out'
 		for dim, value in point.items():
 			out = util.AddIndexLevel(out, dim, value)
-		outList.append(out['out'])
+		if isinstance(out, pd.Series):
+			outList.append(out)
+		else:
+			outList.append(out['out'])
 	allBatch = pd.concat(outList)
 	return allBatch
 
@@ -170,7 +173,10 @@ def GetDrawStats(draw, r0Path, unmitPath, batchPath, batchMap, compareOut):
 	if batchMap is not False:
 		batchData = GetAllBatchStats(batchMap, draw, batchPath)
 		batchData.name = 'draw_{}'.format(draw)
-		batchData.index = batchData.index.set_names('metric', level=0)
+		if isinstance(batchData.index, pd.MultiIndex):
+			batchData.index = batchData.index.set_names('metric', level=0)
+		else:
+			batchData.index = batchData.index.set_names('metric')
 		if compareOut is not False:
 			fullForIndex = {}
 			for name, conf in compareOut.items():
@@ -250,7 +256,11 @@ def GetRunSummary(modelName, scratchDir):
 		dfBatch = pd.DataFrame(batchData).transpose()
 		for dimension in list(batchMap.values())[0].keys():
 			dfOut = util.AddIndexLevel(dfOut, dimension, 'draw')
-		dfOut.index = dfOut.index.set_names('metric', level=0)
+		
+		if isinstance(dfOut.index, pd.MultiIndex):
+			dfOut.index = dfOut.index.set_names('metric', level=0)
+		else:
+			dfOut.index = dfOut.index.set_names('metric')
 		dfOut = pd.concat([dfOut, dfBatch])
 		dfOut = util.IndexToBack(dfOut, 'metric')
 	else:
