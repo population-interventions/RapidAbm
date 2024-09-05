@@ -29,6 +29,35 @@ def GetInitStats(outPath):
 	return out
 
 
+def CheckRunOutput(path, missing=False):
+	good = True
+	if not util.PathExists('{}/daily_output.csv'.format(path)):
+		good = False
+		if missing is not False:
+			missing.append('{}/daily_output.csv'.format(path))
+	if not util.PathExists('{}/init_state.csv'.format(path)):
+		good = False
+		if missing is not False:
+			missing.append('{}/init_state.csv'.format(path))
+	return good
+
+
+def CheckDraw(draw, r0Path, unmitPath, batchPath, batchMap):
+	missing = []
+	if r0Path is not False:
+		CheckRunOutput('{}/{}'.format(r0Path, draw), missing)
+	if unmitPath is not False:
+		CheckRunOutput('{}/{}'.format(unmitPath, draw), missing)
+	
+	if batchMap is not False:
+		for index in batchMap.keys():
+			CheckRunOutput('{}/{}/{}'.format(batchPath, index, draw), missing)
+	
+	if len(missing) == 0:
+		return False
+	return missing
+
+
 def GetStageAndHospStats(df):
 	data = {}
 	for i in range(1, 6):
@@ -152,16 +181,49 @@ def MakeCompareOutput(batchData, conf, name, batchMap, fullMetricCompare):
 	return out
 
 
-def GetDrawStats(draw, r0Path, unmitPath, batchPath, batchMap, compareOut):
+def GetAcceptProp(draw, dataPath, searchOffset, maxValue, minValue, ValueFunc):
+	accepted = 0
+	rejected = 0
+	while draw >= 0:
+		if CheckRunOutput('{}/{}'.format(dataPath, draw)):
+			value = ValueFunc('{}/{}'.format(dataPath, draw))
+			if util.InsideOptionalBound(value, minValue, maxValue):
+				accepted = accepted + 1
+			else:
+				rejected = rejected + 1
+		draw = draw - searchOffset
+	return accepted / (rejected + accepted), rejected
+
+
+def GetDrawStats(draw, modelData, r0Path, unmitPath, batchPath, batchMap, compareOut):
 	if r0Path is not False:
 		r0Data = pd.Series({'r0' : GetR0('{}/{}'.format(r0Path, draw))})
+		searchOffset = util.Opt(modelData, 'r0_search_offset', 10000)
+		maxValue = util.Opt(modelData, 'maximum_r0')
+		minValue = util.Opt(modelData, 'minimum_r0')
+		r0AcceptProp, r0Rejected = GetAcceptProp(draw, r0Path, searchOffset, maxValue, minValue, GetR0)
 	else:
 		r0Data = pd.Series()
+		r0AcceptProp = 0
+		r0Rejected = 0
 	
 	if unmitPath is not False:
 		unmitData = GetFinalStats('{}/{}'.format(unmitPath, draw))
+		searchOffset = util.Opt(modelData, 'r0_search_offset', 10000)
+		maxValue = util.Opt(modelData, 'maximum_pdr')
+		minValue = util.Opt(modelData, 'minimum_pdr')
+		unmitAcceptProp, unmitRejected = GetAcceptProp(draw, unmitPath, searchOffset, maxValue, minValue, GetPopulationDeathRate)
 	else:
 		unmitData = pd.Series()
+		unmitAcceptProp = 0
+		unmitRejected = 0
+	
+	acceptData = pd.Series({
+		'accepted_prop_r0' : r0AcceptProp,
+		'accepted_prop_pdr' : unmitAcceptProp,
+		'rejected_r0' : r0Rejected,
+		'rejected_pdr' : unmitRejected,
+	})
 	
 	if batchMap is not False:
 		initData = GetInitStats('{}/{}/{}'.format(batchPath, next(iter(batchMap.keys())), draw))
@@ -185,33 +247,10 @@ def GetDrawStats(draw, r0Path, unmitPath, batchPath, batchMap, compareOut):
 	else:
 		batchData = pd.Series()
 	
-	out = pd.concat([r0Data, unmitData, initData])
+	out = pd.concat([r0Data, acceptData, unmitData, initData])
 	out.name = 'draw_{}'.format(draw)
 	batchData.name = 'draw_{}'.format(draw)
 	return out, batchData
-
-
-def CheckRunOutput(path, missing):
-	if not util.PathExists('{}/daily_output.csv'.format(path)):
-		missing.append('{}/daily_output.csv'.format(path))
-	if not util.PathExists('{}/init_state.csv'.format(path)):
-		missing.append('{}/init_state.csv'.format(path))
-
-
-def CheckDraw(draw, r0Path, unmitPath, batchPath, batchMap):
-	missing = []
-	if r0Path is not False:
-		CheckRunOutput('{}/{}'.format(r0Path, draw), missing)
-	if unmitPath is not False:
-		CheckRunOutput('{}/{}'.format(unmitPath, draw), missing)
-	
-	if batchMap is not False:
-		for index in batchMap.keys():
-			CheckRunOutput('{}/{}/{}'.format(batchPath, index, draw), missing)
-	
-	if len(missing) == 0:
-		return False
-	return missing
 
 
 def GetRunSummary(modelName, scratchDir):
@@ -246,7 +285,7 @@ def GetRunSummary(modelName, scratchDir):
 	drawData = []
 	batchData = []
 	for i in tqdm.tqdm(runList):
-		drawOut, batchOut = GetDrawStats(i, r0Path, unmitPath, batchPath, batchMap, compareOut)
+		drawOut, batchOut = GetDrawStats(i, modelData, r0Path, unmitPath, batchPath, batchMap, compareOut)
 		drawData.append(drawOut)
 		if batchPath is not False:
 			batchData.append(batchOut)
