@@ -36,7 +36,7 @@ pub struct PolicyParameters {
 	pub(crate) isolate_effect_mult: f64,
 	pub(crate) mask_zero_at: u32,
 	pub(crate) mask_20: f64,
-	pub(crate) mask_90: f64,
+	pub(crate) mask_100: f64,
 	pub(crate) gmask_10: f64,
 	pub(crate) gmask_90: f64,
 	pub(crate) move_radius: f64,

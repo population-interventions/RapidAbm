@@ -548,10 +548,11 @@ The \path{policy_file} defines public health measures for each stage of restrict
 	\path{isolate_effect_mult} & $\textbf{frac}$ & The infectivity reduction of isolation. \\ \hline
 	\path{iso_chance} & $\textbf{frac}$ & The probability that someone who is `isolating' actually applies their isolation on any given day. \\ \hline
 	
-	\path{mask_10} & $\textbf{frac}$ & The proportions of 10 year-olds wearing masks. \\ \hline
-	\path{mask_90} & $\textbf{frac}$ & The proportions of 90 year-olds wearing masks. This and \path{mask_10} define a line on the log odds scale that is used to determine mask wearing for other ages. \\ \hline
+	\path{mask_20} & $\textbf{frac}$ & The proportions of 20 year-olds wearing masks. \\ \hline
+	\path{mask_100} & $\textbf{frac}$ & The proportions of 100 year-olds wearing masks. Mask wearing for ages between 20 and 100 are log odds linearly interpolated. \\ \hline
+	\path{mask_zero_at} & $\textbf{integer}$ & The oldest age with zero mask wearing. Mask wearing is linearly interpolated between this age and age 20. \\ \hline
 	\path{gmask_10} & $\textbf{frac}$ & The proportion of mask-wearing 10 year-olds that wear good quality masks. \\ \hline
-	\path{gmask_90} & $\textbf{frac}$ & The proportion of mask-wearing 90 year-olds that wear good quality masks. Other ages are interpolated as per \path{mask_10} and \path{mask_90}. \\ \hline
+	\path{gmask_90} & $\textbf{frac}$ & The proportion of mask-wearing 90 year-olds that wear good quality masks. Other ages are log odds linearly extrapolated. \\ \hline
 	
 	\path{move_radius} & $\textbf{number}$ & Multiplier on agent movement distance. \\ \hline
 	\path{avoid_prop} & $\textbf{frac}$ & Base proportion of people who avoid other people. Avoiding on any given day removes their non-family interactions for the day. \\ \hline

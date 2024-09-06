@@ -7,3 +7,4 @@
 /docs/abmSpec.toc
 /wrapper/source/__pycache__/*.pyc
 /wrapper/source/include/__pycache__/*.pyc
+/data/bla.txt

@@ -39,7 +39,7 @@ pub struct PolicyStage {
 	pub(crate) iso_chance: f64,
 	pub(crate) bad_mask_effect_or: f64,
 	pub(crate) good_mask_effect_or: f64,
-	pub(crate) mask_wearning: [f64; MAX_AGE as usize],
+	pub(crate) mask_wearing: [f64; MAX_AGE as usize],
 	pub(crate) good_mask_prop: [f64; MAX_AGE as usize],
 	pub(crate) move_radius: f64,
 	pub(crate) avoid_prop: f64,
@@ -76,7 +76,7 @@ impl PolicyStage {
 		let mask_wearing = util::generate_adult_outcome_age_cache(
 			1.0,
 			util::apply_odds_to_pr(raw.mask_20, mask_wearing_or),
-			util::apply_odds_to_pr(raw.mask_90, mask_wearing_or),
+			util::apply_odds_to_pr(raw.mask_100, mask_wearing_or),
 			raw.mask_zero_at as usize,
 		);
 		let good_mask_wearing = util::generate_outcome_age_cache(
@@ -84,6 +84,15 @@ impl PolicyStage {
 			util::apply_odds_to_pr(raw.gmask_10, good_mask_wearing_or),
 			util::apply_odds_to_pr(raw.gmask_90, good_mask_wearing_or),
 		);
+		//println!(
+		//	"mask_wearing {:?}: {:?}",
+		//	raw.stage,
+		//	mask_wearing
+		//		.iter()
+		//		.map(|x| format!("{:.0}%", x * 100.0))
+		//		.collect::<Vec<String>>()
+		//		.join(" ")
+		//);
 		PolicyStage {
 			// There must be a better syntax for this.
 			stage: raw.stage,
@@ -99,7 +108,7 @@ impl PolicyStage {
 			track_isolate: raw.track_isolate,
 			isolate_effect: isolate_effect,
 			iso_chance: raw.iso_chance,
-			mask_wearning: mask_wearing,
+			mask_wearing,
 			good_mask_prop: good_mask_wearing,
 			bad_mask_effect_or,
 			good_mask_effect_or,
@@ -229,12 +238,12 @@ impl Policy {
 
 	pub fn get_mask_effect_or(self: &Self, agent: &Agent) -> f64 {
 		let age = agent.person_type.age;
-		let age_mask_wearning = self.current_stage.mask_wearning[age as usize];
-		if agent.mask_prop >= age_mask_wearning {
+		let age_mask_wearing = self.current_stage.mask_wearing[age as usize];
+		if agent.mask_prop >= age_mask_wearing {
 			return 1.0;
 		}
 		let age_good_mask_wearning = self.current_stage.good_mask_prop[age as usize];
-		if agent.mask_prop / age_mask_wearning >= age_good_mask_wearning {
+		if agent.mask_prop / age_mask_wearing >= age_good_mask_wearning {
 			return self.current_stage.bad_mask_effect_or;
 		}
 		self.current_stage.good_mask_effect_or
