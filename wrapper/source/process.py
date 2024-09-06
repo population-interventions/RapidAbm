@@ -253,7 +253,7 @@ def GetDrawStats(draw, modelData, r0Path, unmitPath, batchPath, batchMap, compar
 	return out, batchData
 
 
-def GetRunSummary(modelName, scratchDir):
+def GetRunSummary(modelName, scratchDir, ignoreBroken):
 	print("GetRunSummary")
 	modelData = util.LoadJson('{}/{}/batch_config'.format(scratchDir, modelName))
 	specPath = modelData['specs']['specPath']
@@ -280,7 +280,9 @@ def GetRunSummary(modelName, scratchDir):
 	if len(brokenRuns.keys()) > 0:
 		print("Broken runs:", ",".join(str(k) for k in brokenRuns.keys()))
 		print("Files", brokenRuns)
-		return False
+		if ignoreBroken is not True:
+			return False
+		runList = util.ListRemove(runList, list(brokenRuns.keys()))
 	
 	drawData = []
 	batchData = []
