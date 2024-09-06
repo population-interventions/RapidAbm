@@ -981,6 +981,12 @@ def IndexValueDiff(df, processStrata, diffType='sub'):
 	return dfRel
 
 
+def SetNamesInIndex(df, indexName, toSet):
+	index = df.index.to_frame()
+	index[indexName] = toSet
+	df.index = pd.MultiIndex.from_frame(index)
+	return df
+
 def SafeIndexToFrame(index):
 	if isinstance(index, pd.MultiIndex):
 		return index.to_frame(index=False)
