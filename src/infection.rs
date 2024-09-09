@@ -227,7 +227,7 @@ impl InfectionType {
 		day: i32,
 		rng: &mut StdRng,
 	) -> Infection {
-		let mut symptomatic_chance = self.asymptomatic_chance[reciever.person_type.age as usize];
+		let mut symptomatic_chance = 1.0 - self.asymptomatic_chance[reciever.person_type.age as usize];
 		let mut hosp_chance = self.hosp_chance[reciever.person_type.age as usize];
 		let mut fatal_chance = self.fataly_chance[reciever.person_type.age as usize];
 		let mut infectivity_mult = self.infectivity_het_dist.draw(rng);

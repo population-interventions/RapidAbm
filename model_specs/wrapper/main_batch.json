@@ -424,7 +424,8 @@
 					"Policy" : {"scenario" : "policy"},
 					"Masking" : {"scenario" : "mask"}
 				},
-				"metric" : "dead"
+				"metric" : "dead",
+				"prettySigFigs" : [1, 2]
 			},
 			"full_lockdown" : {
 				"rows" : {
@@ -436,7 +437,8 @@
 					"Policy" : {"scenario" : "policy"},
 					"Masking" : {"scenario" : "mask"}
 				},
-				"metric" : "stage_4"
+				"metric" : "stage_4",
+				"prettySigFigs" : [1, 2]
 			},
 			"days_ago_test" : {
 				"rows" : {"Flu wane OR per 100" : {"tertile" : "vaccine/0/wane_or_100_fatality", "num_format" : ":.2f"}},
