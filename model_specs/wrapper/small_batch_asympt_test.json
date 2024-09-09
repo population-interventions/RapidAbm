@@ -1,0 +1,97 @@
+{
+	"hpc_time" : "4:00:00",
+	"hpc_time_post" : "1:00:00",
+	"hpc_memory" : "12000",
+	"base_model" : "small_flu",
+	"minimum_r0" : 1.2,
+	"maximum_r0" : 10,
+	"minimum_pdr" : 0.003,
+	"maximum_pdr" : 0.072,
+	"dimensions" : {
+		"policy" : {
+			"elim" : {"policy_params" : {"policy_file" : "data/flu/moderate_elim_looser.csv"}},
+			"supress" : {"policy_params" : {"policy_file" : "data/flu/supress_looser.csv"}}
+		},
+		"mask" : {
+			"low_mask" : {}
+		},
+		"vac_time" : {
+			"early_vac" : {"vaccine_params" : {"vaccine_schedule" : "data/flu/vaccine_schedule_early"}}
+		},
+		"vac_uptake" : {
+			"low_vac" : {"vaccine_params" : {"vaccine_schedule|append" : "_low.csv"}}
+		},
+		"flu_vaccine" : {
+			"enabled" : {},
+			"disabled" : {"vaccine_params" : {"disable_per_vaccine" : [true, false]}}
+		},
+		"asymptomatic" : {
+			"high" : {"disease_params" : {"disease_variants" : ["data/flu/disease_high_asymt.csv"]}},
+			"low" : {"disease_params" : {"disease_variants" : ["data/flu/disease.csv"]}}
+		}
+	},
+	"output" : {
+		"results_processing" : true,
+		"post_processing" : {
+			"asympt_40" : {
+				"points" : ["disease/0/asymptomatic_risk_10", "disease/0/asymptomatic_risk_90"],
+				"method" : "logOdds",
+				"prop" : 0.25
+			}
+		},
+		"heatmaps" : {
+			"full" : {
+				"rows" : {
+					"Flu vaccine" : {"scenario" : "flu_vaccine"},
+					"Bespole time" : {"scenario" : "vac_time"},
+					"Bespoke uptake" : {"scenario" : "vac_uptake"}
+				},
+				"columns" : {
+					"Asymptomatic" : {"scenario" : "asymptomatic"},
+					"Policy" : {"scenario" : "policy"},
+					"Masking" : {"scenario" : "mask"}
+				},
+				"metric" : "dead",
+				"prettySigFigs" : [1, 2]
+			},
+			"full_lockdown" : {
+				"rows" : {
+					"Flu vaccine" : {"scenario" : "flu_vaccine"},
+					"Bespole time" : {"scenario" : "vac_time"},
+					"Bespoke uptake" : {"scenario" : "vac_uptake"}
+				},
+				"columns" : {
+					"Asymptomatic" : {"scenario" : "asymptomatic"},
+					"Policy" : {"scenario" : "policy"},
+					"Masking" : {"scenario" : "mask"}
+				},
+				"metric" : "stage_4",
+				"prettySigFigs" : [1, 2]
+			}
+		},
+		"comparisons" : {
+			"int" : {
+				"index" : "flu_vaccine",
+				"base" : "disabled",
+				"intervention" : "enabled",
+				"ratios" : [
+					"peak_concurrent_prop",
+					"finished",
+					"hosp",
+					"dead"
+				],
+				"deltas" : [
+					"peak_concurrent_prop",
+					"finished",
+					"hosp",
+					"dead",
+					"stage_1",
+					"stage_2",
+					"stage_3",
+					"stage_4",
+					"stage_5"
+				]
+			}
+		}
+	}
+}
