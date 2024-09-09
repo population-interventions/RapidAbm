@@ -64,7 +64,7 @@ def GetFixedCategoryDrawFilter(dfData, spec):
 			dfCategory[catFilter] = outStr.format(bottomBreak, topBreak, catPercent)
 	
 	return dfCategory
-	
+
 
 def MakeHeatmap(dfData, name, conf):
 	params = util.DictMerge(conf['rows'], conf['columns'])
@@ -98,14 +98,20 @@ def MakeHeatmap(dfData, name, conf):
 		dfBau = util.FilterOnIndexLevel(dfFiltered, conf['compare_strata']['name'], conf['compare_strata']['bau']).mean()
 		dfInt = util.FilterOnIndexLevel(dfFiltered, conf['compare_strata']['name'], conf['compare_strata']['int']).mean()
 		dfResult = dfInt - dfBau
+		if util.Opt(conf, ['compare_strata', 'negate']):
+			dfResult = dfResult * -1
 	else:
 		dfResult = dfFiltered
 		if isinstance(dfResult, pd.DataFrame):
 			dfResult = dfResult.mean()
+	
+	if util.OptExists(conf, 'mult'):
+		dfResult = dfResult * util.Opt(conf, 'mult')
 	dfResult = dfResult.groupby(util.ListRemove(dfResult.index.names, 0)).mean()
 	for row in conf['columns'].keys():
 		dfResult = dfResult.unstack(row)
 	dfResult = util.AddColLevel(dfResult, 'metric', conf['metric'], toTopLevel=True).fillna('No Draws')
+	
 	print('name:', name)
 	#with pd.option_context('display.max_rows', None, 'display.max_columns', None):
 	print(dfResult)
@@ -142,6 +148,18 @@ def ProcessDrawFile(modelName, scratchDir, resultsPath):
 		dfData = PostProcess(dfData, name, conf)
 	
 	for name, conf in util.Opt(modelData, ['output', 'heatmaps'], {}).items():
+		multAppend = ""
+		if util.OptExists(conf, 'mult'):
+			multAppend = '_mult{}'.format(util.Opt(conf, 'mult'))
+		fileName = '{}/heatmaps/{}_{}{}'.format(resultsPath, name, conf['metric'], multAppend)
 		heatmap = MakeHeatmap(dfData, name, conf)
-		util.OutputToFile(heatmap, '{}/heatmaps/{}_{}'.format(resultsPath, name, conf['metric']))
+		util.OutputToFile(heatmap, fileName)
+		if util.OptExists(conf, 'prettySigFigs'):
+			if isinstance(util.Opt(conf, 'prettySigFigs'), list):
+				for figs in util.Opt(conf, 'prettySigFigs'):
+					pretty = util.PrettyRoundDf(heatmap, figs)
+					util.OutputToFile(pretty, fileName)
+			else:
+				pretty = util.PrettyRoundDf(heatmap, util.Opt(conf, 'prettySigFigs'))
+				util.OutputToFile(pretty, fileName)
 

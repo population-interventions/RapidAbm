@@ -39,22 +39,80 @@
 			}
 		},
 		"heatmaps" : {
-			"table_9" : {
+			"table_9_low" : {
 				"rows" : {"Flu wane OR per 100" : {"tertile" : "vaccine/0/wane_or_100_fatality", "num_format" : ":.2f"}},
-				"columns" : {"Pop VE vs. Death" : {"tertile" : "vaccine/0/pop_fatality_protect", "num_percent" : true, "num_format" : ":.1f"}},
+				"columns" : {"Flu PVE vs. Death" : {"tertile" : "vaccine/0/pop_fatality_protect", "num_percent" : true, "num_format" : ":.1f"}},
 				"metric" : "dead",
+				"prettySigFigs" : [1, 2],
+				"mult" : 0.025,
 				"compare_strata" : {
 					"name" : "flu_vaccine",
+					"negate" : true,
 					"bau" : "disabled",
 					"int" : "enabled"
 				}
 			},
-			"table_10" : {
+			"table_10_low" : {
 				"rows" : {"Flu wane OR per 100" : {"tertile" : "vaccine/0/wane_or_100_fatality", "num_format" : ":.2f"}},
-				"columns" : {"Pop VE vs. Death" : {"tertile" : "vaccine/0/pop_fatality_protect", "num_percent" : true, "num_format" : ":.1f"}},
+				"columns" : {"Flu PVE vs. Death" : {"tertile" : "vaccine/0/pop_fatality_protect", "num_percent" : true, "num_format" : ":.1f"}},
 				"metric" : "stage_4",
+				"prettySigFigs" : [1, 2],
+				"mult" : 0.025,
 				"compare_strata" : {
 					"name" : "flu_vaccine",
+					"negate" : true,
+					"bau" : "disabled",
+					"int" : "enabled"
+				}
+			},
+			"table_9_med" : {
+				"rows" : {"Flu wane OR per 100" : {"tertile" : "vaccine/0/wane_or_100_fatality", "num_format" : ":.2f"}},
+				"columns" : {"Flu PVE vs. Death" : {"tertile" : "vaccine/0/pop_fatality_protect", "num_percent" : true, "num_format" : ":.1f"}},
+				"metric" : "dead",
+				"prettySigFigs" : [1, 2],
+				"mult" : 0.05,
+				"compare_strata" : {
+					"name" : "flu_vaccine",
+					"negate" : true,
+					"bau" : "disabled",
+					"int" : "enabled"
+				}
+			},
+			"table_10_med" : {
+				"rows" : {"Flu wane OR per 100" : {"tertile" : "vaccine/0/wane_or_100_fatality", "num_format" : ":.2f"}},
+				"columns" : {"Flu PVE vs. Death" : {"tertile" : "vaccine/0/pop_fatality_protect", "num_percent" : true, "num_format" : ":.1f"}},
+				"metric" : "stage_4",
+				"prettySigFigs" : [1, 2],
+				"mult" : 0.05,
+				"compare_strata" : {
+					"name" : "flu_vaccine",
+					"negate" : true,
+					"bau" : "disabled",
+					"int" : "enabled"
+				}
+			},
+			"table_9_high" : {
+				"rows" : {"Flu wane OR per 100" : {"tertile" : "vaccine/0/wane_or_100_fatality", "num_format" : ":.2f"}},
+				"columns" : {"Flu PVE vs. Death" : {"tertile" : "vaccine/0/pop_fatality_protect", "num_percent" : true, "num_format" : ":.1f"}},
+				"metric" : "dead",
+				"prettySigFigs" : [1, 2],
+				"mult" : 0.1,
+				"compare_strata" : {
+					"name" : "flu_vaccine",
+					"negate" : true,
+					"bau" : "disabled",
+					"int" : "enabled"
+				}
+			},
+			"table_10_high" : {
+				"rows" : {"Flu wane OR per 100" : {"tertile" : "vaccine/0/wane_or_100_fatality", "num_format" : ":.2f"}},
+				"columns" : {"Flu PVE vs. Death" : {"tertile" : "vaccine/0/pop_fatality_protect", "num_percent" : true, "num_format" : ":.1f"}},
+				"metric" : "stage_4",
+				"prettySigFigs" : [1, 2],
+				"mult" : 0.1,
+				"compare_strata" : {
+					"name" : "flu_vaccine",
+					"negate" : true,
 					"bau" : "disabled",
 					"int" : "enabled"
 				}
@@ -63,11 +121,14 @@
 				"rows" : {"Flu wane OR per 100" : {"tertile" : "vaccine/0/wane_or_100_fatality", "num_format" : ":.2f"}},
 				"columns" : {
 					"r0" : {"tertile" : "r0", "num_format" : ":.2f"},
-					"Pop VE vs. Death" : {"tertile" : "vaccine/0/pop_fatality_protect", "num_percent" : true, "num_format" : ":.1f"}
+					"Flu PVE vs. Death" : {"tertile" : "vaccine/0/pop_fatality_protect", "num_percent" : true, "num_format" : ":.1f"}
 				},
 				"metric" : "dead",
+				"prettySigFigs" : [1, 2],
+				"mult" : 0.05,
 				"compare_strata" : {
 					"name" : "flu_vaccine",
+					"negate" : true,
 					"bau" : "disabled",
 					"int" : "enabled"
 				}
@@ -76,37 +137,14 @@
 				"rows" : {"Flu wane OR per 100" : {"tertile" : "vaccine/0/wane_or_100_fatality", "num_format" : ":.2f"}},
 				"columns" : {
 					"r0" : {"tertile" : "r0", "num_format" : ":.2f"},
-					"Pop VE vs. Death" : {"tertile" : "vaccine/0/pop_fatality_protect", "num_percent" : true, "num_format" : ":.1f"}
+					"Flu PVE vs. Death" : {"tertile" : "vaccine/0/pop_fatality_protect", "num_percent" : true, "num_format" : ":.1f"}
 				},
 				"metric" : "stage_4",
+				"prettySigFigs" : [1, 2],
+				"mult" : 0.05,
 				"compare_strata" : {
 					"name" : "flu_vaccine",
-					"bau" : "disabled",
-					"int" : "enabled"
-				}
-			},
-			"table_19b" : {
-				"rows" : {"Flu wane OR per 100" : {"tertile" : "vaccine/0/wane_or_100_fatality", "num_format" : ":.2f"}},
-				"columns" : {
-					"Policy" : {"scenario" : "policy"},
-					"Pop VE vs. Death" : {"tertile" : "vaccine/0/pop_fatality_protect", "num_percent" : true, "num_format" : ":.1f"}
-				},
-				"metric" : "dead",
-				"compare_strata" : {
-					"name" : "flu_vaccine",
-					"bau" : "disabled",
-					"int" : "enabled"
-				}
-			},
-			"table_20b" : {
-				"rows" : {"Flu wane OR per 100" : {"tertile" : "vaccine/0/wane_or_100_fatality", "num_format" : ":.2f"}},
-				"columns" : {
-					"Policy" : {"scenario" : "policy"},
-					"Pop VE vs. Death" : {"tertile" : "vaccine/0/pop_fatality_protect", "num_percent" : true, "num_format" : ":.1f"}
-				},
-				"metric" : "stage_4",
-				"compare_strata" : {
-					"name" : "flu_vaccine",
+					"negate" : true,
 					"bau" : "disabled",
 					"int" : "enabled"
 				}
@@ -116,11 +154,14 @@
 				"rows" : {"Flu wane OR per 100" : {"tertile" : "vaccine/0/wane_or_100_fatality", "num_format" : ":.2f"}},
 				"columns" : {
 					"Pop Death Rate" : {"fixedCategory" : "PDR", "slices": [0.003, 0.012, 0.032, 0.052, 0.072], "num_percent" : true, "num_format" : ":.1f"},
-					"Pop VE vs. Death" : {"tertile" : "vaccine/0/pop_fatality_protect", "num_percent" : true, "num_format" : ":.1f"}
+					"Flu PVE vs. Death" : {"tertile" : "vaccine/0/pop_fatality_protect", "num_percent" : true, "num_format" : ":.1f"}
 				},
 				"metric" : "dead",
+				"prettySigFigs" : [1, 2],
+				"mult" : 0.05,
 				"compare_strata" : {
 					"name" : "flu_vaccine",
+					"negate" : true,
 					"bau" : "disabled",
 					"int" : "enabled"
 				}
@@ -129,11 +170,14 @@
 				"rows" : {"Flu wane OR per 100" : {"tertile" : "vaccine/0/wane_or_100_fatality", "num_format" : ":.2f"}},
 				"columns" : {
 					"Pop Death Rate" : {"fixedCategory" : "PDR", "slices": [0.003, 0.012, 0.032, 0.052, 0.072], "num_percent" : true, "num_format" : ":.1f"},
-					"Pop VE vs. Death" : {"tertile" : "vaccine/0/pop_fatality_protect", "num_percent" : true, "num_format" : ":.1f"}
+					"Flu PVE vs. Death" : {"tertile" : "vaccine/0/pop_fatality_protect", "num_percent" : true, "num_format" : ":.1f"}
 				},
 				"metric" : "stage_4",
+				"prettySigFigs" : [1, 2],
+				"mult" : 0.05,
 				"compare_strata" : {
 					"name" : "flu_vaccine",
+					"negate" : true,
 					"bau" : "disabled",
 					"int" : "enabled"
 				}
@@ -143,11 +187,14 @@
 				"rows" : {"Flu wane OR per 100" : {"tertile" : "vaccine/0/wane_or_100_fatality", "num_format" : ":.2f"}},
 				"columns" : {
 					"Incubation period" : {"tertile" : "disease/0/symptomatic_day", "num_format" : ":.1f"},
-					"Pop VE vs. Death" : {"tertile" : "vaccine/0/pop_fatality_protect", "num_percent" : true, "num_format" : ":.1f"}
+					"Flu PVE vs. Death" : {"tertile" : "vaccine/0/pop_fatality_protect", "num_percent" : true, "num_format" : ":.1f"}
 				},
 				"metric" : "dead",
+				"prettySigFigs" : [1, 2],
+				"mult" : 0.05,
 				"compare_strata" : {
 					"name" : "flu_vaccine",
+					"negate" : true,
 					"bau" : "disabled",
 					"int" : "enabled"
 				}
@@ -156,11 +203,14 @@
 				"rows" : {"Flu wane OR per 100" : {"tertile" : "vaccine/0/wane_or_100_fatality", "num_format" : ":.2f"}},
 				"columns" : {
 					"Incubation period" : {"tertile" : "disease/0/symptomatic_day", "num_format" : ":.1f"},
-					"Pop VE vs. Death" : {"tertile" : "vaccine/0/pop_fatality_protect", "num_percent" : true, "num_format" : ":.1f"}
+					"Flu PVE vs. Death" : {"tertile" : "vaccine/0/pop_fatality_protect", "num_percent" : true, "num_format" : ":.1f"}
 				},
 				"metric" : "stage_4",
+				"prettySigFigs" : [1, 2],
+				"mult" : 0.05,
 				"compare_strata" : {
 					"name" : "flu_vaccine",
+					"negate" : true,
 					"bau" : "disabled",
 					"int" : "enabled"
 				}
@@ -170,11 +220,195 @@
 				"rows" : {"Flu wane OR per 100" : {"tertile" : "vaccine/0/wane_or_100_fatality", "num_format" : ":.2f"}},
 				"columns" : {
 					"Asymptomatic at 40" : {"tertile" : "asympt_40", "num_percent" : true, "num_format" : ":.1f"},
-					"Pop VE vs. Death" : {"tertile" : "vaccine/0/pop_fatality_protect", "num_percent" : true, "num_format" : ":.1f"}
+					"Flu PVE vs. Death" : {"tertile" : "vaccine/0/pop_fatality_protect", "num_percent" : true, "num_format" : ":.1f"}
 				},
 				"metric" : "dead",
+				"prettySigFigs" : [1, 2],
+				"mult" : 0.05,
 				"compare_strata" : {
 					"name" : "flu_vaccine",
+					"negate" : true,
+					"bau" : "disabled",
+					"int" : "enabled"
+				}
+			},
+			"table_16" : {
+				"rows" : {"Flu wane OR per 100" : {"tertile" : "vaccine/0/wane_or_100_fatality", "num_format" : ":.2f"}},
+				"columns" : {
+					"Asymptomatic at 40" : {"tertile" : "asympt_40", "num_percent" : true, "num_format" : ":.1f"},
+					"Flu PVE vs. Death" : {"tertile" : "vaccine/0/pop_fatality_protect", "num_percent" : true, "num_format" : ":.1f"}
+				},
+				"metric" : "stage_4",
+				"prettySigFigs" : [1, 2],
+				"mult" : 0.05,
+				"compare_strata" : {
+					"name" : "flu_vaccine",
+					"negate" : true,
+					"bau" : "disabled",
+					"int" : "enabled"
+				}
+			},
+			
+			"table_17" : {
+				"rows" : {"Flu wane OR per 100" : {"tertile" : "vaccine/0/wane_or_100_fatality", "num_format" : ":.2f"}},
+				"columns" : {
+					"IFR" : {"tertile" : "IFR", "num_percent" : true, "num_format" : ":.1f"},
+					"Flu PVE vs. Death" : {"tertile" : "vaccine/0/pop_fatality_protect", "num_percent" : true, "num_format" : ":.1f"}
+				},
+				"metric" : "dead",
+				"prettySigFigs" : [1, 2],
+				"mult" : 0.05,
+				"compare_strata" : {
+					"name" : "flu_vaccine",
+					"negate" : true,
+					"bau" : "disabled",
+					"int" : "enabled"
+				}
+			},
+			"table_18" : {
+				"rows" : {"Flu wane OR per 100" : {"tertile" : "vaccine/0/wane_or_100_fatality", "num_format" : ":.2f"}},
+				"columns" : {
+					"IFR" : {"tertile" : "IFR", "num_percent" : true, "num_format" : ":.1f"},
+					"Flu PVE vs. Death" : {"tertile" : "vaccine/0/pop_fatality_protect", "num_percent" : true, "num_format" : ":.1f"}
+				},
+				"metric" : "stage_4",
+				"prettySigFigs" : [1, 2],
+				"mult" : 0.05,
+				"compare_strata" : {
+					"name" : "flu_vaccine",
+					"negate" : true,
+					"bau" : "disabled",
+					"int" : "enabled"
+				}
+			},
+			
+			"table_19b" : {
+				"rows" : {"Flu wane OR per 100" : {"tertile" : "vaccine/0/wane_or_100_fatality", "num_format" : ":.2f"}},
+				"columns" : {
+					"Policy" : {"scenario" : "policy"},
+					"Flu PVE vs. Death" : {"tertile" : "vaccine/0/pop_fatality_protect", "num_percent" : true, "num_format" : ":.1f"}
+				},
+				"metric" : "dead",
+				"prettySigFigs" : [1, 2],
+				"mult" : 0.05,
+				"compare_strata" : {
+					"name" : "flu_vaccine",
+					"negate" : true,
+					"bau" : "disabled",
+					"int" : "enabled"
+				}
+			},
+			"table_20b" : {
+				"rows" : {"Flu wane OR per 100" : {"tertile" : "vaccine/0/wane_or_100_fatality", "num_format" : ":.2f"}},
+				"columns" : {
+					"Policy" : {"scenario" : "policy"},
+					"Flu PVE vs. Death" : {"tertile" : "vaccine/0/pop_fatality_protect", "num_percent" : true, "num_format" : ":.1f"}
+				},
+				"metric" : "stage_4",
+				"prettySigFigs" : [1, 2],
+				"mult" : 0.05,
+				"compare_strata" : {
+					"name" : "flu_vaccine",
+					"negate" : true,
+					"bau" : "disabled",
+					"int" : "enabled"
+				}
+			},
+			
+			"table_21" : {
+				"rows" : {"Flu wane OR per 100" : {"tertile" : "vaccine/0/wane_or_100_fatality", "num_format" : ":.2f"}},
+				"columns" : {
+					"Masking" : {"scenario" : "mask"},
+					"Flu PVE vs. Death" : {"tertile" : "vaccine/0/pop_fatality_protect", "num_percent" : true, "num_format" : ":.1f"}
+				},
+				"metric" : "dead",
+				"prettySigFigs" : [1, 2],
+				"mult" : 0.05,
+				"compare_strata" : {
+					"name" : "flu_vaccine",
+					"negate" : true,
+					"bau" : "disabled",
+					"int" : "enabled"
+				}
+			},
+			"table_22" : {
+				"rows" : {"Flu wane OR per 100" : {"tertile" : "vaccine/0/wane_or_100_fatality", "num_format" : ":.2f"}},
+				"columns" : {
+					"Masking" : {"scenario" : "mask"},
+					"Flu PVE vs. Death" : {"tertile" : "vaccine/0/pop_fatality_protect", "num_percent" : true, "num_format" : ":.1f"}
+				},
+				"metric" : "stage_4",
+				"prettySigFigs" : [1, 2],
+				"mult" : 0.05,
+				"compare_strata" : {
+					"name" : "flu_vaccine",
+					"negate" : true,
+					"bau" : "disabled",
+					"int" : "enabled"
+				}
+			},
+			
+			"table_23" : {
+				"rows" : {"Flu wane OR per 100" : {"tertile" : "vaccine/0/wane_or_100_fatality", "num_format" : ":.2f"}},
+				"columns" : {
+					"Bespoke time" : {"scenario" : "vac_time"},
+					"Flu PVE vs. Death" : {"tertile" : "vaccine/0/pop_fatality_protect", "num_percent" : true, "num_format" : ":.1f"}
+				},
+				"metric" : "dead",
+				"prettySigFigs" : [1, 2],
+				"mult" : 0.05,
+				"compare_strata" : {
+					"name" : "flu_vaccine",
+					"negate" : true,
+					"bau" : "disabled",
+					"int" : "enabled"
+				}
+			},
+			"table_24" : {
+				"rows" : {"Flu wane OR per 100" : {"tertile" : "vaccine/0/wane_or_100_fatality", "num_format" : ":.2f"}},
+				"columns" : {
+					"Bespoke time" : {"scenario" : "vac_time"},
+					"Flu PVE vs. Death" : {"tertile" : "vaccine/0/pop_fatality_protect", "num_percent" : true, "num_format" : ":.1f"}
+				},
+				"metric" : "stage_4",
+				"prettySigFigs" : [1, 2],
+				"mult" : 0.05,
+				"compare_strata" : {
+					"name" : "flu_vaccine",
+					"negate" : true,
+					"bau" : "disabled",
+					"int" : "enabled"
+				}
+			},
+			
+			"table_25" : {
+				"rows" : {"Flu wane OR per 100" : {"tertile" : "vaccine/0/wane_or_100_fatality", "num_format" : ":.2f"}},
+				"columns" : {
+					"Bespoke VE vs Death" :{"tertile" : "vaccine/1/pop_fatality_protect", "num_percent" : true, "num_format" : ":.1f"},
+					"Flu PVE vs. Death" : {"tertile" : "vaccine/0/pop_fatality_protect", "num_percent" : true, "num_format" : ":.1f"}
+				},
+				"metric" : "dead",
+				"prettySigFigs" : [1, 2],
+				"mult" : 0.05,
+				"compare_strata" : {
+					"name" : "flu_vaccine",
+					"negate" : true,
+					"bau" : "disabled",
+					"int" : "enabled"
+				}
+			},
+			"table_26" : {
+				"rows" : {"Flu wane OR per 100" : {"tertile" : "vaccine/0/wane_or_100_fatality", "num_format" : ":.2f"}},
+				"columns" : {
+					"Bespoke PVE vs Death" :{"tertile" : "vaccine/1/pop_fatality_protect", "num_percent" : true, "num_format" : ":.1f"},
+					"Flu PVE vs. Death" : {"tertile" : "vaccine/0/pop_fatality_protect", "num_percent" : true, "num_format" : ":.1f"}
+				},
+				"metric" : "stage_4",
+				"prettySigFigs" : [1, 2],
+				"mult" : 0.05,
+				"compare_strata" : {
+					"name" : "flu_vaccine",
+					"negate" : true,
 					"bau" : "disabled",
 					"int" : "enabled"
 				}
@@ -208,8 +442,11 @@
 				"rows" : {"Flu wane OR per 100" : {"tertile" : "vaccine/0/wane_or_100_fatality", "num_format" : ":.2f"}},
 				"columns" : {"Flu vac started X days before pandemic" : {"tertile" : "vac_schedule/0/offset", "num_format" : ":.0f"}},
 				"metric" : "dead",
+				"prettySigFigs" : [1, 2],
+				"mult" : 0.05,
 				"compare_strata" : {
 					"name" : "flu_vaccine",
+					"negate" : true,
 					"bau" : "disabled",
 					"int" : "enabled"
 				}
