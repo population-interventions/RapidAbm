@@ -44,7 +44,7 @@
 				"columns" : {"Flu PVE vs. Death" : {"tertile" : "vaccine/0/pop_fatality_protect", "num_percent" : true, "num_format" : ":.1f"}},
 				"metric" : "dead",
 				"prettySigFigs" : [1, 2],
-				"mult" : 0.025,
+				"mult" : 0.015425,
 				"compare_strata" : {
 					"name" : "flu_vaccine",
 					"negate" : true,
@@ -57,7 +57,7 @@
 				"columns" : {"Flu PVE vs. Death" : {"tertile" : "vaccine/0/pop_fatality_protect", "num_percent" : true, "num_format" : ":.1f"}},
 				"metric" : "stage_4",
 				"prettySigFigs" : [1, 2],
-				"mult" : 0.025,
+				"mult" : 0.015425,
 				"compare_strata" : {
 					"name" : "flu_vaccine",
 					"negate" : true,
@@ -70,7 +70,7 @@
 				"columns" : {"Flu PVE vs. Death" : {"tertile" : "vaccine/0/pop_fatality_protect", "num_percent" : true, "num_format" : ":.1f"}},
 				"metric" : "dead",
 				"prettySigFigs" : [1, 2],
-				"mult" : 0.05,
+				"mult" : 0.03085,
 				"compare_strata" : {
 					"name" : "flu_vaccine",
 					"negate" : true,
@@ -83,7 +83,7 @@
 				"columns" : {"Flu PVE vs. Death" : {"tertile" : "vaccine/0/pop_fatality_protect", "num_percent" : true, "num_format" : ":.1f"}},
 				"metric" : "stage_4",
 				"prettySigFigs" : [1, 2],
-				"mult" : 0.05,
+				"mult" : 0.03085,
 				"compare_strata" : {
 					"name" : "flu_vaccine",
 					"negate" : true,
@@ -96,7 +96,7 @@
 				"columns" : {"Flu PVE vs. Death" : {"tertile" : "vaccine/0/pop_fatality_protect", "num_percent" : true, "num_format" : ":.1f"}},
 				"metric" : "dead",
 				"prettySigFigs" : [1, 2],
-				"mult" : 0.1,
+				"mult" : 0.0617,
 				"compare_strata" : {
 					"name" : "flu_vaccine",
 					"negate" : true,
@@ -109,7 +109,7 @@
 				"columns" : {"Flu PVE vs. Death" : {"tertile" : "vaccine/0/pop_fatality_protect", "num_percent" : true, "num_format" : ":.1f"}},
 				"metric" : "stage_4",
 				"prettySigFigs" : [1, 2],
-				"mult" : 0.1,
+				"mult" : 0.0617,
 				"compare_strata" : {
 					"name" : "flu_vaccine",
 					"negate" : true,
@@ -125,7 +125,7 @@
 				},
 				"metric" : "dead",
 				"prettySigFigs" : [1, 2],
-				"mult" : 0.05,
+				"mult" : 0.03085,
 				"compare_strata" : {
 					"name" : "flu_vaccine",
 					"negate" : true,
@@ -141,7 +141,7 @@
 				},
 				"metric" : "stage_4",
 				"prettySigFigs" : [1, 2],
-				"mult" : 0.05,
+				"mult" : 0.03085,
 				"compare_strata" : {
 					"name" : "flu_vaccine",
 					"negate" : true,
@@ -158,7 +158,7 @@
 				},
 				"metric" : "dead",
 				"prettySigFigs" : [1, 2],
-				"mult" : 0.05,
+				"mult" : 0.03085,
 				"compare_strata" : {
 					"name" : "flu_vaccine",
 					"negate" : true,
@@ -174,7 +174,7 @@
 				},
 				"metric" : "stage_4",
 				"prettySigFigs" : [1, 2],
-				"mult" : 0.05,
+				"mult" : 0.03085,
 				"compare_strata" : {
 					"name" : "flu_vaccine",
 					"negate" : true,
@@ -191,7 +191,7 @@
 				},
 				"metric" : "dead",
 				"prettySigFigs" : [1, 2],
-				"mult" : 0.05,
+				"mult" : 0.03085,
 				"compare_strata" : {
 					"name" : "flu_vaccine",
 					"negate" : true,
@@ -207,7 +207,7 @@
 				},
 				"metric" : "stage_4",
 				"prettySigFigs" : [1, 2],
-				"mult" : 0.05,
+				"mult" : 0.03085,
 				"compare_strata" : {
 					"name" : "flu_vaccine",
 					"negate" : true,
@@ -224,7 +224,7 @@
 				},
 				"metric" : "dead",
 				"prettySigFigs" : [1, 2],
-				"mult" : 0.05,
+				"mult" : 0.03085,
 				"compare_strata" : {
 					"name" : "flu_vaccine",
 					"negate" : true,
@@ -240,7 +240,7 @@
 				},
 				"metric" : "stage_4",
 				"prettySigFigs" : [1, 2],
-				"mult" : 0.05,
+				"mult" : 0.03085,
 				"compare_strata" : {
 					"name" : "flu_vaccine",
 					"negate" : true,
@@ -257,7 +257,7 @@
 				},
 				"metric" : "dead",
 				"prettySigFigs" : [1, 2],
-				"mult" : 0.05,
+				"mult" : 0.03085,
 				"compare_strata" : {
 					"name" : "flu_vaccine",
 					"negate" : true,
@@ -273,7 +273,7 @@
 				},
 				"metric" : "stage_4",
 				"prettySigFigs" : [1, 2],
-				"mult" : 0.05,
+				"mult" : 0.03085,
 				"compare_strata" : {
 					"name" : "flu_vaccine",
 					"negate" : true,
@@ -290,7 +290,7 @@
 				},
 				"metric" : "dead",
 				"prettySigFigs" : [1, 2],
-				"mult" : 0.05,
+				"mult" : 0.03085,
 				"compare_strata" : {
 					"name" : "flu_vaccine",
 					"negate" : true,
@@ -306,7 +306,7 @@
 				},
 				"metric" : "stage_4",
 				"prettySigFigs" : [1, 2],
-				"mult" : 0.05,
+				"mult" : 0.03085,
 				"compare_strata" : {
 					"name" : "flu_vaccine",
 					"negate" : true,
@@ -323,7 +323,7 @@
 				},
 				"metric" : "dead",
 				"prettySigFigs" : [1, 2],
-				"mult" : 0.05,
+				"mult" : 0.03085,
 				"compare_strata" : {
 					"name" : "flu_vaccine",
 					"negate" : true,
@@ -339,7 +339,7 @@
 				},
 				"metric" : "stage_4",
 				"prettySigFigs" : [1, 2],
-				"mult" : 0.05,
+				"mult" : 0.03085,
 				"compare_strata" : {
 					"name" : "flu_vaccine",
 					"negate" : true,
@@ -356,7 +356,7 @@
 				},
 				"metric" : "dead",
 				"prettySigFigs" : [1, 2],
-				"mult" : 0.05,
+				"mult" : 0.03085,
 				"compare_strata" : {
 					"name" : "flu_vaccine",
 					"negate" : true,
@@ -372,7 +372,7 @@
 				},
 				"metric" : "stage_4",
 				"prettySigFigs" : [1, 2],
-				"mult" : 0.05,
+				"mult" : 0.03085,
 				"compare_strata" : {
 					"name" : "flu_vaccine",
 					"negate" : true,
@@ -389,7 +389,7 @@
 				},
 				"metric" : "dead",
 				"prettySigFigs" : [1, 2],
-				"mult" : 0.05,
+				"mult" : 0.03085,
 				"compare_strata" : {
 					"name" : "flu_vaccine",
 					"negate" : true,
@@ -405,7 +405,7 @@
 				},
 				"metric" : "stage_4",
 				"prettySigFigs" : [1, 2],
-				"mult" : 0.05,
+				"mult" : 0.03085,
 				"compare_strata" : {
 					"name" : "flu_vaccine",
 					"negate" : true,
@@ -425,7 +425,7 @@
 					"Masking" : {"scenario" : "mask"}
 				},
 				"metric" : "dead",
-				"prettySigFigs" : [1, 2]
+				"prettySigFigs" : [1, 2, 3]
 			},
 			"full_lockdown" : {
 				"rows" : {
@@ -438,14 +438,14 @@
 					"Masking" : {"scenario" : "mask"}
 				},
 				"metric" : "stage_4",
-				"prettySigFigs" : [1, 2]
+				"prettySigFigs" : [1, 2, 3]
 			},
 			"days_ago_test" : {
 				"rows" : {"Flu wane OR per 100" : {"tertile" : "vaccine/0/wane_or_100_fatality", "num_format" : ":.2f"}},
 				"columns" : {"Flu vac started X days before pandemic" : {"tertile" : "vac_schedule/0/offset", "num_format" : ":.0f"}},
 				"metric" : "dead",
 				"prettySigFigs" : [1, 2],
-				"mult" : 0.05,
+				"mult" : 0.03085,
 				"compare_strata" : {
 					"name" : "flu_vaccine",
 					"negate" : true,

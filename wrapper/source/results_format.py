@@ -41,9 +41,9 @@ def GetFixedCategoryDrawFilter(dfData, spec):
 	num_format = util.Opt(spec, 'num_format', '')
 	num_percent = util.Opt(spec, 'num_percent')
 	if num_percent:
-		outStr = '{' + num_format + '}% to {' + num_format + '}% ({:.0f}%)'
+		outStr = '{' + num_format + '}% to {' + num_format + '}% ({:.2f}%)'
 	else:
-		outStr = '{' + num_format + '} to {' + num_format + '} ({:.0f}%)'
+		outStr = '{' + num_format + '} to {' + num_format + '} ({:.2f}%)'
 	
 	dfParam = util.KeepIfIndexContains(dfData, 'draw')
 	dfParam = util.FilterOutIndexLevel(dfParam, 'metric', spec['fixedCategory'])
