@@ -2,6 +2,8 @@
 	"draw_index" : 32,
 	"fixed_draws" : true,
 	"sim_days" : 7,
+	"memory" : 40000,
+	"time" : "60:00:00",
 	"global_params" : {
 		"parameter_file" : "data/flu/sim_parameters.csv"
 	},
