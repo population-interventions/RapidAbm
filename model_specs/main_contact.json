@@ -11,7 +11,7 @@
 		"world_width" : 2196,
 		"world_height" : 2196,
 		"gather_location_count" : 60000,
-		"work_location_count" : 360000,
+		"work_location_count" : 300000,
 		"essential_location_count" : 60000,
 		"school_location_count" : 80000
 	},
