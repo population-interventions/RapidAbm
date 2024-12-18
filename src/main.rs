@@ -37,7 +37,7 @@ extern crate structmap_derive;
 extern crate pprof;
 
 pub const MAX_AGE: f64 = 100.0;
-pub const MAKE_CONTACT_MATRIX: bool = true;
+pub const MAKE_CONTACT_MATRIX: bool = false;
 
 fn run_model(model_spec: &String, model_spec_path: &String, draw_index: &Option<u64>, output_dir: &String) {
 	println!("Start");
