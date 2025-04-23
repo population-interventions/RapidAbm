@@ -1,0 +1,4 @@
+work_type,place_essential,place_school,place_work,place_gather
+Essential,0.8,0.02,0.08,0.1
+Student,0,1,0,0
+Worker,0.1,0.025,0.575,0.3

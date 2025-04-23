@@ -1,0 +1,17 @@
+parameter,mean,std,min,max,distribution,cov_matrix,cov_row
+infectivity,0,0,0.2,0.8,LogOddsUniform,,
+disease,0,0,0.2286,0.967,LogOddsUniform,,
+disease_prot_chance,1,0,0,0,Fixed,,
+post_immunity_days,0,0,0,0,Fixed,,
+wane_delay,0,0,0,0,Fixed,,
+symptomatic,0,0,0.1515,0.4385,LogOddsUniform,data/flu/covariance/bespoke_vac.csv,0
+hosp,0,0,0.2808,0.6906,LogOddsUniform,data/flu/covariance/bespoke_vac.csv,1
+fatality,0,0,0.3902,0.8309,LogOddsUniform,data/flu/covariance/bespoke_vac.csv,2
+immunity_ramp_days,14,0,0,0,Fixed,,
+infectivity_wane,0,0,0.000512933,0.013862944,Uniform,data/flu/covariance/bespoke_vac.csv,3
+disease_wane,0,0,0.000512933,0.013862944,Uniform,data/flu/covariance/bespoke_vac.csv,3
+symptomatic_wane,0,0,0.000512933,0.013862944,Uniform,data/flu/covariance/bespoke_vac.csv,3
+hosp_wane,0,0,0.000512933,0.013862944,Uniform,data/flu/covariance/bespoke_vac.csv,3
+fatality_wane,0,0,0.000512933,0.013862944,Uniform,data/flu/covariance/bespoke_vac.csv,3
+escape_factor,1,0,0,0,Fixed,,
+base_protection,-1,0,0,0,Fixed,,
