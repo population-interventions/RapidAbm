@@ -20,7 +20,7 @@ use input;
 
 use MAKE_CONTACT_MATRIX;
 
-#[derive(FromMap, Debug, Deserialize, Clone)]
+#[derive(FromMap, Debug, Deserialize, Serialize, Clone)]
 #[serde(deny_unknown_fields)]
 pub struct GlobalParameters {
 	pub(crate) isolation_effect: f64,

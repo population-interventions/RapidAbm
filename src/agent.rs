@@ -164,7 +164,7 @@ impl Agent {
 		world.add_agent_to_cache(&agent);
 		if let Some(disease_id) = prev_infection_id {
 			if let Some(disease_day) = prev_infection_day {
-				agent.init_with_prev_infection(world, fake_observer, infection_selector, disease_id, disease_day, rng);
+				agent.init_with_prev_infection(world, fake_observer, infection_selector, disease_id, disease_day, rng)?;
 			}
 		}
 		Ok(agent)

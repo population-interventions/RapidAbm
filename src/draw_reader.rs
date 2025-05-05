@@ -18,7 +18,7 @@ use simulation::{self, GlobalParameters};
 use util;
 use vaccine::VaccineWave;
 
-#[derive(Default, Debug, Deserialize, Clone)]
+#[derive(Default, Debug, Deserialize, Serialize, Clone)]
 #[serde(deny_unknown_fields)]
 pub struct PolicyParameters {
 	pub(crate) stage: u32,
@@ -62,7 +62,7 @@ pub struct WorkScheduleRow {
 	pub(crate) spread_odds: f64,
 }
 
-#[derive(FromMap, Debug, Deserialize, Clone)]
+#[derive(FromMap, Debug, Deserialize, Serialize, Clone)]
 #[serde(deny_unknown_fields)]
 pub struct DiseaseParameters {
 	pub(crate) symptomatic_time: f64,
@@ -158,6 +158,23 @@ pub struct ParameterRow {
 	cov_row: Option<u32>,
 }
 
+pub trait FieldCount {
+	fn field_count() -> usize;
+}
+
+impl<T> FieldCount for T
+where
+	T: Default + Serialize,
+{
+	fn field_count() -> usize {
+		let default_instance = T::default();
+		match serde_json::to_value(default_instance).unwrap() {
+			serde_json::Value::Object(map) => map.len(),
+			_ => panic!("Expected struct to serialize to an object"),
+		}
+	}
+}
+
 fn get_percentile(
 	cov_set: &mut CovMatrixSet,
 	record: &ParameterRow,
@@ -209,6 +226,10 @@ fn read_disease_files_table(
 			let value = read_row_value(&record, &config.disease.disease_percentile, cov_set, rng)?;
 			map.insert(record.parameter, value);
 		}
+		if (&map).len() != DiseaseParameters::field_count() {
+			println!("{:?}", map);
+			return error::error("Incorrect field count in disease file");
+		}
 		let mut dis = DiseaseParameters::from_genericmap(map);
 		if dis.has_default() {
 			println!("{:?}", dis);
@@ -219,7 +240,7 @@ fn read_disease_files_table(
 			if let Some(base) = base {
 				// Subsequent diseases are read as multipliers, mostly on the odds scale, to apply to the base diease.
 				// This is after the random values for the base disease have been drawn.
-				dis.symptomatic_time           = base.symptomatic_time      * dis.symptomatic_time;
+				dis.symptomatic_time            = base.symptomatic_time      * dis.symptomatic_time;
 				dis.infectious_post_sympt       = base.infectious_post_sympt * dis.infectious_post_sympt;
 				dis.hosp_days                   = base.hosp_days             * dis.hosp_days;
 				dis.icu_days                    = base.icu_days              * dis.icu_days;
@@ -256,6 +277,10 @@ fn read_sim_parameters(
 		let record: ParameterRow = result?;
 		let value = read_row_value(&record, &sim_config.global.param_percentile, cov_set, rng)?;
 		map.insert(record.parameter, value);
+	}
+	if (&map).len() != GlobalParameters::field_count() {
+		println!("{:?}", map);
+		return error::error("Incorrect field count in simulation parameter file");
 	}
 	let dis = GlobalParameters::from_genericmap(map);
 	if dis.has_default() {
@@ -360,6 +385,7 @@ fn read_number_from_map(key: &str, err_string: &str, map: &BTreeMap<String, Valu
 	Ok(value)
 }
 
+const ODDS_RATIO_PARAM_COUNT: usize = 10;
 fn process_odds_ratio_protection_file(map: BTreeMap<String, Value>) -> Result<ProtectionParameters, Box<dyn Error>> {
 	let fatality = read_number_from_map("fatality", "Cannot read fatality from protection file", &map)?;
 	let infectivity = read_number_from_map("infectivity", "infectivity not found", &map)?;
@@ -413,6 +439,14 @@ fn read_protection_files(
 			let record: ParameterRow = result?;
 			let value = read_row_value(&record, force_percentile, cov_set, rng)?;
 			map.insert(record.parameter, value);
+		}
+		if *file_type == ProtFileType::Direct && (&map).len() != ProtectionParameters::field_count() {
+			println!("{:?}", map);
+			return error::error("Incorrect field count in protection file");
+		}
+		if *file_type == ProtFileType::OddsRatioMethod && (&map).len() != ODDS_RATIO_PARAM_COUNT {
+			println!("{:?}", map);
+			return error::error("Incorrect field count in protection file");
 		}
 		let mut dis = match file_type {
 			ProtFileType::Direct => ProtectionParameters::from_genericmap(map),

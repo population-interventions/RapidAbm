@@ -13,7 +13,7 @@ pub enum ProtFileType {
 	OddsRatioMethod,
 }
 
-#[derive(FromMap, Debug, Deserialize, Clone)]
+#[derive(FromMap, Debug, Deserialize, Serialize, Clone)]
 #[serde(deny_unknown_fields)]
 pub struct ProtectionParameters {
 	pub(crate) infectivity: f64,
