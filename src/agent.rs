@@ -355,7 +355,7 @@ impl Agent {
 		obs: &mut Observer,
 		disease_id: u32,
 		day: u32,
-	) -> Result<bool, Box<dyn Error>>  {
+	) -> Result<bool, Box<dyn Error>> {
 		if self.infection.is_some() || self.dead {
 			return Ok(false);
 		}
