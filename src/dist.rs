@@ -320,6 +320,14 @@ pub fn draw_normal(mean: f64, std: f64, lower: f64, upper: f64, rng: &mut StdRng
 	Ok(result)
 }
 
+pub fn draw_log_normal(mean: f64, std: f64, lower: f64, upper: f64, rng: &mut StdRng) -> Result<f64, Box<dyn Error>> {
+	if std <= 0.0 {
+		return Ok(mean);
+	}
+	let dist = DistType::get_log_normal_parameters(mean, std, lower, upper)?;
+	Ok(dist.draw(rng))
+}
+
 pub fn beta(mean: f64, std: f64, lower: f64, upper: f64, rng: &mut StdRng) -> Result<f64, Box<dyn Error>> {
 	let mean = (mean - lower) / (upper - lower);
 	let std = std / (upper - lower);

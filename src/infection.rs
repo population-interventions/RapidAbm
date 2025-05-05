@@ -50,6 +50,7 @@ pub struct InfectionType {
 	pub infectious_period: f64,
 	pub infectious_peak_prop: f64,
 	pub notice_time: f64,
+	pub notice_time_het_std: f64,
 	pub peak_strength: f64,
 	pub infectivity_het_dist: dist::DistType,
 	pub hosp_admit_time_prop: f64,
@@ -106,7 +107,7 @@ impl InfectionSelector {
 		opt_obs: Option<&mut Observer>,
 		default_disease_id: u32,
 		day: i32,
-	) -> Infection {
+	) -> Result<Infection, Box<dyn Error>> {
 		let mut disease_type_id = if let Some(source_agent) = &source {
 			if let Some(source_infection) = &source_agent.borrow().infection {
 				source_infection.disease_type_id
@@ -134,6 +135,7 @@ impl InfectionSelector {
 			output.push(OutEntry::new("disease", id, "peak_strength", disease.peak_strength));
 			output.push(OutEntry::new("disease", id, "start_day", disease.non_infectious_period));
 			output.push(OutEntry::new("disease", id, "symptomatic_day", disease.notice_time));
+			output.push(OutEntry::new("disease", id, "symptomatic_day_het", disease.notice_time_het_std));
 			output.push(OutEntry::new("disease", id, "sympt_to_end",
 				disease.non_infectious_period + disease.infectious_period - disease.notice_time
 			));
@@ -178,6 +180,7 @@ impl InfectionType {
 			infectious_period: (infectious_end - non_infectious_period),
 			infectious_peak_prop: parameters.infectious_peak_prop,
 			notice_time: parameters.symptomatic_time,
+			notice_time_het_std: parameters.symptomatic_time_het_std,
 			peak_strength: config.disease.infectivity_mult * draw_params.global.infectivity_draw * parameters.peak_infectivity,
 			infectivity_het_dist: dist::DistType::get_distribution(
 				dist::InputDistType::LogNormal,
@@ -226,7 +229,7 @@ impl InfectionType {
 		opt_obs: Option<&mut Observer>,
 		day: i32,
 		rng: &mut StdRng,
-	) -> Infection {
+	) -> Result<Infection, Box<dyn Error>> {
 		let mut symptomatic_chance = 1.0 - self.asymptomatic_chance[reciever.person_type.age as usize];
 		let mut hosp_chance = self.hosp_chance[reciever.person_type.age as usize];
 		let mut fatal_chance = self.fataly_chance[reciever.person_type.age as usize];
@@ -276,7 +279,7 @@ impl InfectionType {
 		}
 
 		let notice_day = if dist::with_probability(notice_chance, rng) {
-			Some(dist::random_round(self.notice_time, rng) as u32)
+			Some(dist::random_round(dist::draw_log_normal(self.notice_time, self.notice_time_het_std, self.notice_time*0.01, self.notice_time*100.0, rng)?, rng) as u32)
 		} else {
 			None
 		};
@@ -327,7 +330,7 @@ impl InfectionType {
 		} else {
 			None
 		};
-		Infection {
+		Ok(Infection {
 			non_infectious_period: self.non_infectious_period,
 			peak_strength: peak_strength,
 			peak_day: peak_day,
@@ -348,7 +351,7 @@ impl InfectionType {
 			post_immunity: Protection::new(&self.post_immunity_params, day, prev_prot, Some(max_days), rng),
 			disease_type_id: self.disease_type_id,
 			escape_factor: self.escape_factor,
-		}
+		})
 	}
 }
 

@@ -226,7 +226,7 @@ impl Simulation {
 				Some(&mut self.observer),
 				day as i32,
 				&mut self.rng,
-			);
+			)?;
 			if have_incursion
 				&& agent.give_incursion_infection(
 					&mut world,
@@ -234,7 +234,7 @@ impl Simulation {
 					&mut self.observer,
 					self.config.disease.default_disease_id.unwrap_or(0),
 					day,
-				) {
+				)? {
 				have_incursion = false;
 			}
 		}

@@ -1,5 +1,6 @@
 parameter,mean,std,min,max,distribution,cov_matrix,cov_row
 symptomatic_time,3.9,2.7,0.75,14,LogNormal,,
+symptomatic_time_het_std,1.4,0,0,0,Fixed,,
 infectious_start_prop,0,0,0.05,0.5,Uniform,,
 infectious_post_sympt,0,0,2,14,LogUniform,,
 infectious_peak_prop,0,0,0.1,0.4,LogUniform,,

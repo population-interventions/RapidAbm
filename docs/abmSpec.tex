@@ -145,6 +145,7 @@ This documentation defines additional types on top of the inbuilt basic types. N
 \begin{xltabular}{\linewidth}{| l | l | X |} \hline
 	Type & Basic Type & Description \\ \hline 
 	$\textbf{integer}$ & $\textbf{number}$ & A whole number.\\ \hline
+	$\mathbb{R}_{\geq 0}$ & $\textbf{number}$ & A non-negative number.\\ \hline
 	$\textbf{frac}$ & $\textbf{number}$ & A number between zero and one inclusive.\\ \hline
 	$\textbf{option}$ & $\textbf{string}$ & A string that takes a prescribed set of values.\\ \hline
 	$\textbf{path[csv]}$ & $\textbf{string}$ & Path to a \path{.csv}. \\ \hline
@@ -344,6 +345,7 @@ Each disease file in  has the following rows, and is formatted as in Section \re
 \begin{xltabular}{\linewidth}{| l | l | X |} \hline
 	Row Name & Type & Description \\ \hline 
 	\path{symptomatic_time} & $\textbf{number}$ & $S = \text{\path{symptomatic_time}}$. This is a behavioural factor since it ties into noticing and tracing. It also acts as a foundation for the other disease parameters. \\ \hline
+	\path{symptomatic_time_het_std} & $\mathbb{R}_{\geq 0}$ & Each new infection draws its symptomatic time from a log normal distribution with mean $S$ and standard deviation \path{symptomatic_time_het_std}. This draw has no impact on the other disease progression parameters, as they are still derived from the global \path{symptomatic_time} draw. \\ \hline
 	\path{infectious_post_sympt} & $\textbf{number}$ & $C = S + \text{\path{infectious_post_sympt}}$. How long agents remain infectious beyond presenting symptoms. \\ \hline
 	\path{infectious_start_prop} & $\textbf{frac}$ & $A = S \times (1 - \text{\path{infectious_start_prop}})$. How much pre-symptomatic time is spent infectious. \\ \hline
 	\path{infectious_peak_prop} & $\textbf{frac}$ & $B = A + (C - A) * \text{\path{infectious_peak_prop}}$. This may or may not be greater than $S$. \\ \hline

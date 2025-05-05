@@ -66,6 +66,7 @@ pub struct WorkScheduleRow {
 #[serde(deny_unknown_fields)]
 pub struct DiseaseParameters {
 	pub(crate) symptomatic_time: f64,
+	pub(crate) symptomatic_time_het_std: f64,
 	pub(crate) infectious_post_sympt: f64,
 	pub(crate) infectious_peak_prop: f64,
 	pub(crate) infectious_start_prop: f64,
@@ -91,6 +92,7 @@ pub struct DiseaseParameters {
 impl DiseaseParameters {
 	pub fn has_default(self: &Self) -> bool {
 		self.symptomatic_time == -100.0
+			|| self.symptomatic_time_het_std == -100.0
 			|| self.infectious_post_sympt == -100.0
 			|| self.infectious_peak_prop == -100.0
 			|| self.infectious_start_prop == -100.0
@@ -118,6 +120,7 @@ impl Default for DiseaseParameters {
 	fn default() -> Self {
 		DiseaseParameters {
 			symptomatic_time: -100.0,
+			symptomatic_time_het_std: -100.0,
 			infectious_post_sympt: -100.0,
 			infectious_peak_prop: -100.0,
 			infectious_start_prop: -100.0,
@@ -208,6 +211,7 @@ fn read_disease_files_table(
 		}
 		let mut dis = DiseaseParameters::from_genericmap(map);
 		if dis.has_default() {
+			println!("{:?}", dis);
 			return error::error("Missing row in disease file");
 		}
 		if dis.base_disease >= 0.0 {

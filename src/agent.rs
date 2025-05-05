@@ -273,7 +273,7 @@ impl Agent {
 						None,
 						config.disease.default_disease_id.or(Some(0)).unwrap(),
 						0,
-					);
+					)?;
 				}
 				infections_remaining -= 1;
 				if infections_remaining <= 0 {
@@ -293,9 +293,10 @@ impl Agent {
 		opt_obs: Option<&mut Observer>,
 		default_disease_id: u32,
 		day: i32,
-	) {
-		self.infection = Some(infection_selector.new_infection(source, &self, opt_obs, default_disease_id, day));
+	) -> Result<(), Box<dyn Error>> {
+		self.infection = Some(infection_selector.new_infection(source, &self, opt_obs, default_disease_id, day)?);
 		world.update_infection_caches(self);
+		Ok(())
 	}
 
 	pub fn progress_infection(self: &mut Self, world: &mut World, observer: &mut Observer, traces_remaining: &mut u32, rng: &mut StdRng) {
@@ -340,10 +341,11 @@ impl Agent {
 		disease_id: u32,
 		disease_day: i32,
 		rng: &mut StdRng,
-	) {
+	) -> Result<(), Box<dyn Error>> {
 		let mut traces = 0;
-		self.set_new_infection(world, infection_selector, None, None, disease_id, disease_day - 1);
+		self.set_new_infection(world, infection_selector, None, None, disease_id, disease_day - 1)?;
 		self.progress_infection(world, fake_observer, &mut traces, rng);
+		Ok(())
 	}
 
 	pub fn give_incursion_infection(
@@ -353,12 +355,12 @@ impl Agent {
 		obs: &mut Observer,
 		disease_id: u32,
 		day: u32,
-	) -> bool {
+	) -> Result<bool, Box<dyn Error>>  {
 		if self.infection.is_some() || self.dead {
-			return false;
+			return Ok(false);
 		}
-		self.set_new_infection(world, infection_selector, None, Some(obs), disease_id, day as i32);
-		true
+		self.set_new_infection(world, infection_selector, None, Some(obs), disease_id, day as i32)?;
+		Ok(true)
 	}
 
 	pub fn update_move(self: &mut Self, world: &mut World, policy: &Policy, week_day: u32, rng: &mut StdRng) {
@@ -481,15 +483,16 @@ impl Agent {
 		opt_obs: Option<&mut Observer>,
 		day: i32,
 		rng: &mut StdRng,
-	) {
+	) -> Result<(), Box<dyn Error>> {
 		if self.infection.is_some() || self.dead {
-			return;
+			return Ok(());
 		}
 		//let others_here = world.get_other_agents_at_location(&self.location, self.agent_id).unwrap();
 		let infector_id_opt = self.do_i_get_infected(world, day, rng);
 		if let Some(infector_id) = infector_id_opt {
 			let infector = world.agents_ordered.get(infector_id as usize);
-			self.set_new_infection(world, infection_selector, infector.cloned(), opt_obs, 0, day);
+			self.set_new_infection(world, infection_selector, infector.cloned(), opt_obs, 0, day)?;
 		}
+		Ok(())
 	}
 }
