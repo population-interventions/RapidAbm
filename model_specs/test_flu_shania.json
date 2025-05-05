@@ -3,7 +3,7 @@
 	"fixed_draws" : true,
 	"sim_days" : 30,
 	"global_params" : {
-		"parameter_file" : "data/flu/sim_parameters.csv"
+		"parameter_file" : "data/disease_x/sim_parameters.csv"
 	},
 	"world_params" : {
 		"world_width" : 70,
@@ -21,32 +21,30 @@
 		"family_generator" : "Victoria",
 		"agent_count" : 6681,
 		"agent_speed" : 1,
-		"population_file" : "data/flu/pop.csv",
-		"workplace_matrix_file" : "data/flu/workplace_matrix.csv",
+		"population_file" : "data/disease_x/pop.csv",
+		"workplace_matrix_file" : "data/disease_x/workplace_matrix.csv",
 		"work_radius" : 25.0,
-		"work_schedule_file" : "data/flu/work_schedule.csv"
+		"work_schedule_file" : "data/disease_x/work_schedule.csv"
 	},
 	"disease_params" : {
 		"default_disease_id" : 0,
 		"infectivity_mult" : 0.2291715818248698,
 		"hosp_admit_time_prop": 0.8,
 		"disease_variants" : [
-			"data/flu/disease.csv"
+			"data/disease_x/disease.csv"
 		],
 		"post_disease_prot" : [
-			["data/flu/post_infection_immunity.csv", "Direct"]
+			["data/disease_x/post_infection_immunity.csv", "Direct"]
 		]
 	},
 	"vaccine_params" : {
-		"vaccine_schedule" : "data/flu/vaccine_schedule.csv",
-		"schedule_offsets" : "data/flu/schedule_offsets.csv",
+		"vaccine_schedule" : "data/disease_x/vaccine_schedule.csv",
 		"vaccine_prot" : [
-			["data/flu/flu_vaccine.csv", "Direct"],
-			["data/flu/bespoke_vaccine.csv", "Direct"]
+			["data/disease_x/bespoke_vaccine.csv", "Direct"]
 		]
 	},
 	"policy_params" : {
-		"policy_file" : "data/flu/moderate_elim_looser.csv"
+		"policy_file" : "data/disease_x/mitigation.csv"
 	},
 	"contact_tracing" : {
 		"daily_trace_limit" : 50,
