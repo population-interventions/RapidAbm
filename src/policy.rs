@@ -5,7 +5,8 @@ use agent::{Agent, WorkType};
 use draw_reader::{DrawParams, PolicyParameters};
 use infection::InfectStatus;
 use observer::Observer;
-use simulation::{GlobalParameters, SimConfig};
+use param_readers::global_params::GlobalParameters;
+use simulation::SimConfig;
 
 use dist;
 use util;

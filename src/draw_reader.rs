@@ -1,24 +1,20 @@
-use rand::{rngs::StdRng, seq::SliceRandom, RngCore, SeedableRng};
-use std::collections::{BTreeMap, HashMap};
-use std::{self, convert::TryInto, error::Error, path::Path, path::PathBuf};
+use rand::{rngs::StdRng, RngCore, SeedableRng};
+use std::collections::BTreeMap;
+use std::{convert::TryInto, error::Error};
 
 use csv;
 use serde::{Deserialize, Serialize};
-use serde_json;
-use structmap::FromMap;
-use structmap_derive::FromMap;
 
 use cov_matrix::CovMatrixSet;
 use dist;
 use error;
 use param_readers::disease_params::DiseaseParameters;
-use param_readers::field_count::FieldCount;
+use param_readers::global_params::GlobalParameters;
 use param_readers::param_row::ParameterRow;
 use param_readers::protection_params::ProtectionParameters;
 use param_readers::track_params::TrackParameters;
 use policy;
-use simulation::{self, GlobalParameters};
-use util;
+use simulation;
 use vaccine::VaccineWave;
 
 #[derive(Default, Debug, Deserialize, Serialize, Clone)]
@@ -63,31 +59,6 @@ pub struct WorkScheduleRow {
 	pub(crate) gather: f64,
 	pub(crate) gather_odds: f64,
 	pub(crate) spread_odds: f64,
-}
-
-fn read_sim_parameters(
-	sim_config: &simulation::SimConfig,
-	cov_set: &mut CovMatrixSet,
-	rng: &mut StdRng,
-) -> Result<GlobalParameters, Box<dyn Error>> {
-	println!("Reading sim parameters file: {:?}", &*sim_config.global.parameter_file);
-	let rdr = csv::Reader::from_path(&*sim_config.global.parameter_file);
-	let mut map = structmap::GenericMap::new();
-	for result in rdr?.deserialize() {
-		let record: ParameterRow = result?;
-		let value = record.read_row_value(&sim_config.global.param_percentile, cov_set, rng)?;
-		map.insert(record.parameter, value);
-	}
-	if (&map).len() != GlobalParameters::field_count() {
-		println!("{:?}", map);
-		return error::error("Incorrect field count in simulation parameter file");
-	}
-	let dis = GlobalParameters::from_genericmap(map);
-	if dis.has_default() {
-		println!("{:?}", dis);
-		return error::error("Missing row in simulation parameter file");
-	}
-	Ok(dis)
 }
 
 fn read_policy_file(config: &simulation::SimConfig) -> Result<Vec<PolicyParameters>, Box<dyn Error>> {
@@ -176,15 +147,6 @@ fn read_vaccine_scheule_offests_file(config: &simulation::SimConfig, rng: &mut S
 	}
 }
 
-fn read_number_from_map(key: &str, err_string: &str, map: &BTreeMap<String, structmap::value::Value>) -> Result<f64, Box<dyn Error>> {
-	let value = map
-		.get(key)
-		.ok_or(error::raw_error(&err_string))?
-		.f64()
-		.ok_or(error::raw_error(&err_string))?;
-	Ok(value)
-}
-
 fn read_vaccine_waves(config: &simulation::SimConfig) -> Result<Vec<VaccineWave>, Box<dyn Error>> {
 	println!("Reading vaccine waves file: {:?}", &*config.vaccine.vaccine_schedule);
 	let rdr = csv::Reader::from_path(&*config.vaccine.vaccine_schedule);
@@ -230,7 +192,7 @@ impl DrawParams {
 			vaccine_schedule_offsets: read_vaccine_scheule_offests_file(&config, &mut StdRng::seed_from_u64(master_rng.next_u64()))?,
 			policy: read_policy_file(&config)?,
 			work_schedule: read_work_schedule_file(&config)?,
-			global: read_sim_parameters(&config, &mut cov_set, &mut StdRng::seed_from_u64(master_rng.next_u64()))?,
+			global: GlobalParameters::read_and_draw(&config, &mut cov_set, &mut StdRng::seed_from_u64(master_rng.next_u64()))?,
 			track: TrackParameters::read_and_draw(&config, &mut cov_set, &mut StdRng::seed_from_u64(master_rng.next_u64()))?,
 		})
 	}

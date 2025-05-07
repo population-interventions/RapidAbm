@@ -20,44 +20,6 @@ use input;
 
 use MAKE_CONTACT_MATRIX;
 
-#[derive(FromMap, Debug, Deserialize, Serialize, Clone)]
-#[serde(deny_unknown_fields)]
-pub struct GlobalParameters {
-	pub(crate) isolation_effect: f64,
-	pub(crate) bad_mask_effect_or: f64,
-	pub(crate) good_mask_effect_or: f64,
-	pub(crate) infectivity_draw: f64,
-	pub(crate) max_house_spread: f64,
-	pub(crate) incursion_probability: f64,
-	pub(crate) start_week_day: f64,
-}
-
-impl GlobalParameters {
-	pub fn has_default(self: &Self) -> bool {
-		self.isolation_effect == -100.0
-			|| self.bad_mask_effect_or == -100.0
-			|| self.good_mask_effect_or == -100.0
-			|| self.infectivity_draw == -100.0
-			|| self.max_house_spread == -100.0
-			|| self.incursion_probability == -100.0
-			|| self.start_week_day == -100.0
-	}
-}
-
-impl Default for GlobalParameters {
-	fn default() -> Self {
-		GlobalParameters {
-			isolation_effect: -100.0,
-			bad_mask_effect_or: -100.0,
-			good_mask_effect_or: -100.0,
-			infectivity_draw: -100.0,
-			max_house_spread: -100.0,
-			incursion_probability: -100.0,
-			start_week_day: -100.0,
-		}
-	}
-}
-
 #[derive(PartialEq, Debug, Clone, Serialize, Deserialize)]
 pub enum FamilyGenerator {
 	Victoria,
