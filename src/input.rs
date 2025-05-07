@@ -11,35 +11,25 @@ use structmap_derive::FromMap;
 use agent;
 use dist;
 use error;
-use protection::ProtFileType;
+use param_readers::protection_params::ProtFileType;
 use simulation;
 
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct TrackConfig {
-	pub(crate) daily_trace_limit: f64,
-	pub(crate) daily_trace_limit_std: f64,
-	pub(crate) asymptomatic_track_mult: f64,
-	pub(crate) notice_chance: f64,
-	pub(crate) asymptomatic_notice_mult: f64,
-	pub(crate) track_chance: f64,
-	pub(crate) track_from_notice_chance: f64,
-	pub(crate) track_from_notice_delay: u32,
+	pub(crate) track_file: Box<PathBuf>,
 	pub(crate) track_attempts: u32,
+	pub(crate) track_from_notice_delay: u32,
+	pub(crate) param_percentile: Option<f64>,
 }
 
 impl Default for TrackConfig {
 	fn default() -> Self {
 		TrackConfig {
-			daily_trace_limit: 50.0,
-			daily_trace_limit_std: 3.0,
-			asymptomatic_track_mult: 0.5,
-			notice_chance: 0.2,
-			asymptomatic_notice_mult: 0.5,
-			track_from_notice_chance: 0.5,
-			track_from_notice_delay: 0,
+			track_file: Box::new(PathBuf::from("data/test/track_parameters.csv")),
 			track_attempts: 3,
-			track_chance: 0.8,
+			track_from_notice_delay: 0,
+			param_percentile: None,
 		}
 	}
 }

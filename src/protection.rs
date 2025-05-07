@@ -4,112 +4,25 @@ use structmap::FromMap;
 use structmap_derive::FromMap;
 
 use dist;
-use observer::OutEntry;
+use param_readers::protection_params::ProtectionParameters;
 use util;
 
-#[derive(PartialEq, Debug, Clone, Serialize, Deserialize)]
-pub enum ProtFileType {
-	Direct,
-	OddsRatioMethod,
+pub struct Protection {
+	pub start_day: i32,
+	pub disease_prot: bool,
+	pub immunity_days: u32,
+	pub ramp_up_days: u32,
+	pub wane_start: i32,
+	pub params: ProtectionParameters,
 }
 
-#[derive(FromMap, Debug, Deserialize, Serialize, Clone)]
-#[serde(deny_unknown_fields)]
-pub struct ProtectionParameters {
-	pub(crate) infectivity: f64,
-	pub(crate) infectivity_wane: f64,
-	pub(crate) post_immunity_days: f64,
-	pub(crate) disease: f64,
-	pub(crate) disease_wane: f64,
-	pub(crate) disease_prot_chance: f64,
-	pub(crate) symptomatic: f64,
-	pub(crate) symptomatic_wane: f64,
-	pub(crate) hosp: f64,
-	pub(crate) hosp_wane: f64,
-	pub(crate) fatality: f64,
-	pub(crate) fatality_wane: f64,
-	pub(crate) immunity_ramp_days: f64,
-	pub(crate) wane_delay: f64,
-	pub(crate) escape_factor: f64,
-	pub(crate) base_protection: f64,
-}
-
-impl ProtectionParameters {
-	pub fn has_default(self: &Self) -> bool {
-		self.infectivity == -100.0
-			|| self.infectivity_wane == -100.0
-			|| self.disease == -100.0
-			|| self.disease_wane == -100.0
-			|| self.disease_prot_chance == -100.0
-			|| self.symptomatic == -100.0
-			|| self.symptomatic_wane == -100.0
-			|| self.hosp == -100.0
-			|| self.hosp_wane == -100.0
-			|| self.fatality == -100.0
-			|| self.fatality_wane == -100.0
-			|| self.immunity_ramp_days == -100.0
-			|| self.wane_delay == -100.0
-			|| self.escape_factor == -100.0
-			|| self.base_protection == -100.0
-	}
-
-	#[cfg_attr(rustfmt, rustfmt_skip)]
-	pub fn write_init_state(self: &Self, name: &str, id: i32) -> Vec<OutEntry> {
-		let mut output = Vec::<OutEntry>::new();
-		output.push(OutEntry::new(name, id, "infectivity", util::ln_odds_to_pr(self.infectivity)));
-		output.push(OutEntry::new(name, id, "post_immunity_days", self.post_immunity_days));
-		output.push(OutEntry::new(name, id, "disease", util::ln_odds_to_pr(self.disease)));
-		output.push(OutEntry::new(name, id, "disease_prot_chance", self.disease_prot_chance));
-		output.push(OutEntry::new(name, id, "symptomatic", util::ln_odds_to_pr(self.symptomatic)));
-		output.push(OutEntry::new(name, id, "hosp", util::ln_odds_to_pr(self.hosp)));
-		output.push(OutEntry::new(name, id, "fatality", util::ln_odds_to_pr(self.fatality)));
-		output.push(OutEntry::new(name, id, "hosp_to_death_odds", self.hosp.exp() / self.fatality.exp()));
-		output.push(OutEntry::new(name, id, "pop_fatality_protect",
-			1.0 - self.disease_prot_chance * (1.0 - util::ln_odds_to_pr(self.fatality))
-			* (1.0 - util::ln_odds_to_pr(self.disease))));
-		output.push(OutEntry::new(name, id, "wane_or_100_fatality",
-				f64::exp(self.fatality_wane * -100.0)));
-		output.push(OutEntry::new(name, id, "wane_delay", self.wane_delay));
-		output.push(OutEntry::new(name, id, "immunity_ramp_days", self.immunity_ramp_days));
-		output.push(OutEntry::new(name, id, "infectivity_wane_ln_odds", self.infectivity_wane));
-		output.push(OutEntry::new(name, id, "disease_wane_ln_odds", self.disease_wane));
-		output.push(OutEntry::new(name, id, "symptomatic_wane_ln_odds", self.symptomatic_wane));
-		output.push(OutEntry::new(name, id, "hosp_wane_ln_odds", self.hosp_wane));
-		output.push(OutEntry::new(name, id, "fatality_wane_ln_odds", self.fatality_wane));
-		output
-	}
-}
-
-impl Default for ProtectionParameters {
-	fn default() -> Self {
-		ProtectionParameters {
-			infectivity: -100.0,
-			infectivity_wane: -100.0,
-			post_immunity_days: -100.0,
-			disease: -100.0,
-			disease_wane: -100.0,
-			disease_prot_chance: -100.0,
-			symptomatic: -100.0,
-			symptomatic_wane: -100.0,
-			hosp: -100.0,
-			hosp_wane: -100.0,
-			fatality: -100.0,
-			fatality_wane: -100.0,
-			wane_delay: -100.0,
-			immunity_ramp_days: -100.0,
-			escape_factor: -100.0,
-			base_protection: -100.0,
-		}
-	}
-}
-
-impl ProtectionParameters {
+impl Protection {
 	fn from_other_with_prot(
 		parameters: &ProtectionParameters,
 		day: i32,
 		mut disease_prot: bool,
 		prev_protection: Option<&Protection>,
-	) -> (Self, bool) {
+	) -> (ProtectionParameters, bool) {
 		let mut params = parameters.clone();
 		if !disease_prot {
 			if let Some(prev_prot) = prev_protection {
@@ -124,18 +37,7 @@ impl ProtectionParameters {
 		}
 		(params, disease_prot)
 	}
-}
 
-pub struct Protection {
-	pub start_day: i32,
-	pub disease_prot: bool,
-	pub immunity_days: u32,
-	pub ramp_up_days: u32,
-	pub wane_start: i32,
-	pub params: ProtectionParameters,
-}
-
-impl Protection {
 	pub fn new(
 		parameters: &ProtectionParameters,
 		day: i32,
@@ -144,7 +46,7 @@ impl Protection {
 		rng: &mut StdRng,
 	) -> Self {
 		let disease_prot_draw = dist::with_probability(parameters.disease_prot_chance, rng);
-		let (params, disease_prot) = ProtectionParameters::from_other_with_prot(&parameters, day, disease_prot_draw, prev_prot);
+		let (params, disease_prot) = Self::from_other_with_prot(&parameters, day, disease_prot_draw, prev_prot);
 		let ramp_up_days = dist::random_round(params.immunity_ramp_days, rng) as u32;
 		let immunity_days = disease_duration.unwrap_or(0) + dist::random_round(params.post_immunity_days, rng) as u32;
 		let wane_delay = dist::random_round(params.wane_delay, rng);

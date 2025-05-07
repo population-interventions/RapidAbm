@@ -4,10 +4,12 @@ use std::{cell::RefCell, error::Error, rc::Rc};
 use crate::MAX_AGE;
 use agent::Agent;
 use dist;
-use draw_reader::{DiseaseParameters, DrawParams};
+use draw_reader::DrawParams;
 use input;
 use observer::{self, Observer, OutEntry};
-use protection::{Protection, ProtectionParameters};
+use param_readers::disease_params::DiseaseParameters;
+use param_readers::protection_params::ProtectionParameters;
+use protection::Protection;
 use simulation::SimConfig;
 use util;
 use world::World;
@@ -195,13 +197,13 @@ impl InfectionType {
 				false
 			},
 			hosp_admit_time_prop: config.disease.hosp_admit_time_prop,
-			asymptomatic_track_mult: config.track.asymptomatic_track_mult,
-			notice_chance: config.track.notice_chance,
-			asymptomatic_notice_mult: config.track.asymptomatic_notice_mult,
-			track_from_notice_chance: config.track.track_from_notice_chance,
+			asymptomatic_track_mult: draw_params.track.asymptomatic_track_mult,
+			notice_chance: draw_params.track.notice_chance,
+			asymptomatic_notice_mult: draw_params.track.asymptomatic_notice_mult,
+			track_from_notice_chance: draw_params.track.track_from_notice_chance,
 			track_from_notice_delay: config.track.track_from_notice_delay,
 			track_attempts: config.track.track_attempts,
-			track_chance: config.track.track_chance,
+			track_chance: draw_params.track.track_chance,
 			hosp_duration: parameters.hosp_days,
 			icu_duration: parameters.icu_days,
 			post_immunity_params: protection_params.clone(),

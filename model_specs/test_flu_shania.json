@@ -47,14 +47,8 @@
 		"policy_file" : "data/disease_x/mitigation.csv"
 	},
 	"contact_tracing" : {
-		"daily_trace_limit" : 50,
-		"daily_trace_limit_std" : 3,
-		"notice_chance": 0.2,
-		"asymptomatic_notice_mult": 0.5,
-		"track_chance": 0.8,
-		"asymptomatic_track_mult": 0.5,
+		"track_file" : "data/disease_x/track_params.csv",
 		"track_attempts": 3,
-		"track_from_notice_chance": 0.5,
 		"track_from_notice_delay": 1
 	},
 	"output" : {

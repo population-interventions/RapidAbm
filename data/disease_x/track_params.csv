@@ -1,0 +1,8 @@
+parameter,mean,std,min,max,distribution,cov_matrix,cov_row
+daily_trace_limit,350,120,50,800,Normal,,
+daily_trace_limit_std,50,0,0,0,Fixed,,
+notice_chance,0.2,0,0,0,Fixed,,
+asymptomatic_notice_mult,0,0,0,0,Fixed,,
+track_chance,0.8,0,0,0,Fixed,,
+asymptomatic_track_mult,0.5,0,0,0,Fixed,,
+track_from_notice_chance,0.5,0,0,0,Fixed,,

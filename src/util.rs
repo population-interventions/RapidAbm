@@ -1,6 +1,7 @@
 use crate::MAX_AGE;
 use error;
-use std::{cmp::Ord, error::Error, fmt};
+use std::collections::BTreeMap;
+use std::{cmp::Ord, error::Error};
 
 pub fn pr_to_ln_odds(value: f64) -> f64 {
 	f64::ln(value / (1.0 - value))
@@ -84,4 +85,13 @@ pub fn generate_adult_outcome_age_cache(base: f64, at_20: f64, at_100: f64, to_z
 		//print!("{:?}, {:?}\n", age, chance[age]);
 	}
 	chance
+}
+
+pub fn read_number_from_map(key: &str, err_string: &str, map: &BTreeMap<String, structmap::value::Value>) -> Result<f64, Box<dyn Error>> {
+	let value = map
+		.get(key)
+		.ok_or(error::raw_error(&err_string))?
+		.f64()
+		.ok_or(error::raw_error(&err_string))?;
+	Ok(value)
 }

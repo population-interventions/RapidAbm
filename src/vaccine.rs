@@ -5,7 +5,8 @@ use std::error::Error;
 use draw_reader::DrawParams;
 use family::Person;
 use observer::OutEntry;
-use protection::{Protection, ProtectionParameters};
+use param_readers::protection_params::ProtectionParameters;
+use protection::Protection;
 use simulation::SimConfig;
 
 use dist;

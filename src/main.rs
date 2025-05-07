@@ -8,6 +8,7 @@ mod fancy_output;
 mod infection;
 mod input;
 mod observer;
+mod param_readers;
 mod policy;
 mod profile;
 mod protection;

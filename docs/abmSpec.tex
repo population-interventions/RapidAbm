@@ -120,7 +120,7 @@
 \author{Tim Wilson}
 
 \begin{document}
-
+	
 \maketitle
 
 \tableofcontents
@@ -214,11 +214,12 @@ Each covariance matrix is drawn from once per run. This allows many parameters t
 \subsection{Global Parameters}\label{conf:parameter_file}
 The table \path{global_params} has the following keys.
 \begin{xltabular}{\linewidth}{| l | l | X |} \hline
+	Name & Type &Description \\ \hline
 	\path{parameter_file} & $\textbf{path[csv]}$ & A file for drawing global parameters. \\ \hline
 	\path{incursion_mult*} & $\textbf{frac}$ & A multiplier on the incursion probability, used to disable incursions by model generators for $R_0$ estimation. Defaults to $1$. \\ \hline
 	\path{param_percentile*} & $\textbf{frac}$ & Percentile to use for global parameter draws. \\ \hline
 \end{xltabular}
-The \path{parameter_file} has with rows formatted as in Section \ref{sec:inputFile}.
+The \path{parameter_file} is a drawable parameter file with rows as follows, as per Section \ref{sec:inputFile}.
 \begin{xltabular}{\linewidth}{| l | l | X |} \hline
 	Row Name & Type &Description \\ \hline
 	\path{isolation_effect} & $\textbf{frac}$ & A global multiplier on the effectiveness of isolation. The infectivity of an isolating agent is reduced by this fraction. \\ \hline
@@ -341,7 +342,7 @@ The factors are applied such that the area of the infectivity profile is scaled 
 
 A resistance factor is something like a vaccine or previous infection, as it also reduces disease duration. A direct infectivity factor scales the peak, and can factors such as isolation and masks. As such, the direct infectivity factor of an agent can change during disease progression, while resistance must be set at the start.
 
-Each disease file in  has the following rows, and is formatted as in Section \ref{sec:inputFile}.
+Each disease file has is a drawable parameter file with the following rows, as per Section \ref{sec:inputFile}.
 \begin{xltabular}{\linewidth}{| l | l | X |} \hline
 	Row Name & Type & Description \\ \hline 
 	\path{symptomatic_time} & $\textbf{number}$ & $S = \text{\path{symptomatic_time}}$. This is a behavioural factor since it ties into noticing and tracing. It also acts as a foundation for the other disease parameters. \\ \hline
@@ -404,7 +405,7 @@ Each agent's individual vaccine schedule is determined in full during model init
 
 \subsubsection{Protection Types}\label{conf:prot_params}
 
-Protection parameters are defined in the \path{vaccine.vaccine_prot} and \path{disease.post_disease_prot} lists, which both have the same format. These are row-indexed files with the standard format described in Section \ref{sec:inputFile}. The rows are defined below.
+Protection parameters are defined in the \path{vaccine.vaccine_prot} and \path{disease.post_disease_prot} lists, which both have the same format. These are drawable parameter files, as per Section \ref{sec:inputFile}. The rows are defined below.
 \begin{xltabular}{\linewidth}{| l | l | X |} \hline
 	Row Name & Type & Description \\ \hline 
 	\path{disease_prot_chance} & $\textbf{frac}$ & Probability that the protection confers any reduction in the chance of being infected. \\ \hline
@@ -446,7 +447,7 @@ Immune escape is implemented as follows. For anything the protection can protect
 
 Each disease and source of protection has an \path{escape_factor}, denote it $d$ and $p$ respectively. Let the escape factor, $f$, of the disease-protection interaction be
 \begin{align*}
-    f= 
+	f= 
 	\begin{cases}
 		\frac{d}{p},& \text{if } d\geq p\\
 		1,              & \text{otherwise}.
@@ -467,19 +468,24 @@ The disease parameter is then multiplied by $(1 - m)$, and this is repeated for 
 
 The case noticing and tracking parameters are set in the \path{contact_tracing} table of the model specification. Many of these could be put in a parameter file so that they can be drawn with uncertainty.
 \begin{xltabular}{\linewidth}{| l | l | X |} \hline
-	Name & Type & Description \\ \hline 
+	Parameter & Type & Description \\ \hline 
+	\path{track_file}  & $\textbf{path[csv]}$ & The number of days it takes of being noticed to turn into a tracked case. Set this ti zero to remove the delay. \\ \hline
+	\path{track_from_notice_delay}  & $\textbf{integer}$ & A file for drawing contact tracking and tracing parameters. \\ \hline
+	\path{param_percentile*} & $\textbf{frac}$ & Percentile to use for tracking and tracing parameter draws. \\ \hline
+	\path{track_attempts} & $\textbf{integer}$ & The number of tracking attempts that can be made on a case before the case is lost. This is essentially the number of days since becoming traceable that the case remains traceable. \\ \hline
+\end{xltabular}
+The \path{track_file} is a drawable parameter file with the following rows, as per Section \ref{sec:inputFile}.
+\begin{xltabular}{\linewidth}{| l | l | X |} \hline
+	Row Name & Type & Description \\ \hline 
 	\path{notice_chance} & $\textbf{frac}$ & The base chance that a case will notice that they are sick, and act on it. \\ \hline
 	\path{asymptomatic_notice_mult} & $\textbf{frac}$ & Asymptomatic cases apply their multiplier to the chance of noticing their own case. \\ \hline
 	\path{track_from_notice_chance} & $\textbf{frac}$ & The chance that a noticed case will track themselves. \\ \hline
-	\path{track_from_notice_delay}  & $\textbf{integer}$ & The number of days it takes of being noticed to turn into a tracked case. Set this ti zero to remove the delay. \\ \hline
 	
 	\path{daily_trace_limit} & $\textbf{number}$ & The mean maximum number of cases that will be tracked via contact tracing per day. \\ \hline
 	\path{daily_trace_limit_std} & $\textbf{number}$ & The standard deviation of \path{daily_trace_limit}, drawn daily. \\ \hline
 	\path{track_chance} & $\textbf{frac}$ & The probability that any given eligible case will be contact traced. \\ \hline
 	\path{asymptomatic_track_mult} & $\textbf{frac}$ & A multiplier on \path{track_chance} for asymptomatic cases. \\ \hline
-	\path{track_attempts} & $\textbf{integer}$ & The number of tracking attempts that can be made on a case before the case is lost. This is essentially the number of days since becoming traceable that the case remains traceable. \\ \hline
 \end{xltabular}
-
 Contact tracing and behaviour works by giving each infected agent one of the following states.
 \begin{xltabular}{\linewidth}{| l  | X |} \hline
 	State Name & Description \\ \hline 
@@ -535,7 +541,7 @@ The \path{policy_file} defines public health measures for each stage of restrict
 	Column Name & Type & Description \\ \hline 
 	\path{stage} & $\textbf{integer}$ & The stage ID of the row. This must start at zero and increment by one for subsequent rows. \\ \hline 
 	\path{min_days} & $\textbf{integer}$ & The minimum number of days spend in the stage before dropping back down to a lower stage. \\ \hline
-	 
+	
 	\path{up_hosp*} & $\textbf{integer}$ & If there are more current hospitalisations than this, go to the next stage. \\ \hline
 	\path{down_hosp*} & $\textbf{integer}$ & If there are fewer current hospitalisations than this, go to the previous stage. \\ \hline
 	
@@ -605,5 +611,5 @@ Different models take different amounts of time and space to run.
 \subsection{Family Generation}\label{sec:familyGen}
 
 Perhaps Shania could write this up?
-
+	
 \end{document}

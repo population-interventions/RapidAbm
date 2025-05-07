@@ -185,10 +185,10 @@ impl Simulation {
 
 		self.agents.shuffle(&mut self.rng);
 		let mut traces_remaining = dist::draw_normal_integer(
-			self.config.track.daily_trace_limit * self.policy.get_trace_mult(),
-			self.config.track.daily_trace_limit_std * self.policy.get_trace_mult(),
+			self.draw_params.track.daily_trace_limit * self.policy.get_trace_mult(),
+			self.draw_params.track.daily_trace_limit_std * self.policy.get_trace_mult(),
 			0.0,
-			(self.config.track.daily_trace_limit * self.policy.get_trace_mult() * 2.0),
+			(self.draw_params.track.daily_trace_limit * self.policy.get_trace_mult() * 2.0),
 			&mut self.rng,
 		)? as u32;
 		#[cfg(feature = "profile")]
