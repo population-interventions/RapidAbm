@@ -485,6 +485,7 @@ The \path{track_file} is a drawable parameter file with the following rows, as p
 	\path{daily_trace_limit_std} & $\textbf{number}$ & The standard deviation of \path{daily_trace_limit}, drawn daily. \\ \hline
 	\path{track_chance} & $\textbf{frac}$ & The probability that any given eligible case will be contact traced. \\ \hline
 	\path{asymptomatic_track_mult} & $\textbf{frac}$ & A multiplier on \path{track_chance} for asymptomatic cases. \\ \hline
+	\path{pervasive_track_chance} & $\textbf{frac}$ & The percentage of cases that are tracked each day due to large scale population-level random testing. \\ \hline
 \end{xltabular}
 Contact tracing and behaviour works by giving each infected agent one of the following states.
 \begin{xltabular}{\linewidth}{| l  | X |} \hline

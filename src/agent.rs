@@ -164,7 +164,7 @@ impl Agent {
 		world.add_agent_to_cache(&agent);
 		if let Some(disease_id) = prev_infection_id {
 			if let Some(disease_day) = prev_infection_day {
-				agent.init_with_prev_infection(world, fake_observer, infection_selector, disease_id, disease_day, rng)?;
+				agent.init_with_prev_infection(draw_params, world, fake_observer, infection_selector, disease_id, disease_day, rng)?;
 			}
 		}
 		Ok(agent)
@@ -299,7 +299,7 @@ impl Agent {
 		Ok(())
 	}
 
-	pub fn progress_infection(self: &mut Self, world: &mut World, observer: &mut Observer, traces_remaining: &mut u32, rng: &mut StdRng) {
+	pub fn progress_infection(self: &mut Self, draw_params: &DrawParams, world: &mut World, observer: &mut Observer, traces_remaining: &mut u32, rng: &mut StdRng) {
 		let mut had_infection = false;
 		// It would be nice to have progress_disease return Option(Infection)
 		// in a nice way, rather than this hack.
@@ -309,6 +309,7 @@ impl Agent {
 				self.home_id,
 				self.person_type.age,
 				self.previous_infection.is_none(),
+				draw_params,
 				world,
 				observer,
 				traces_remaining,
@@ -335,6 +336,7 @@ impl Agent {
 
 	pub fn init_with_prev_infection(
 		self: &mut Self,
+		draw_params: &DrawParams,
 		world: &mut World,
 		fake_observer: &mut Observer,
 		infection_selector: &mut InfectionSelector,
@@ -344,7 +346,7 @@ impl Agent {
 	) -> Result<(), Box<dyn Error>> {
 		let mut traces = 0;
 		self.set_new_infection(world, infection_selector, None, None, disease_id, disease_day - 1)?;
-		self.progress_infection(world, fake_observer, &mut traces, rng);
+		self.progress_infection(draw_params, world, fake_observer, &mut traces, rng);
 		Ok(())
 	}
 

@@ -22,6 +22,7 @@ pub struct TrackParameters {
 	pub(crate) asymptomatic_notice_mult: f64,
 	pub(crate) track_chance: f64,
 	pub(crate) track_from_notice_chance: f64,
+	pub(crate) pervasive_track_chance: f64,
 }
 
 impl Default for TrackParameters {
@@ -34,6 +35,7 @@ impl Default for TrackParameters {
 			asymptomatic_notice_mult: -100.0,
 			track_chance: -100.0,
 			track_from_notice_chance: -100.0,
+			pervasive_track_chance: -100.0,
 		}
 	}
 }
@@ -46,7 +48,7 @@ impl TrackParameters {
 			|| self.notice_chance == -100.0
 			|| self.asymptomatic_notice_mult == -100.0
 			|| self.track_chance == -100.0
-			|| self.track_from_notice_chance == -100.0
+			|| self.pervasive_track_chance == -100.0
 	}
 
 	pub fn read_and_draw(

@@ -372,6 +372,7 @@ impl Infection {
 		host_home_id: u32,
 		host_age: u32,
 		host_first_infection: bool,
+		draw_params: &DrawParams,
 		world: &World,
 		observer: &mut Observer,
 		traces_remaining: &mut u32,
@@ -408,6 +409,11 @@ impl Infection {
 				if track_day <= self.days {
 					self.status = InfectStatus::Tracked;
 				}
+			}
+		}
+		if self.status < InfectStatus::Tracked {
+			if dist::with_probability(draw_params.track.pervasive_track_chance, rng) {
+				self.status = InfectStatus::Tracked;
 			}
 		}
 		if self.status < InfectStatus::Tracked && self.track_attempts_remaining > 0 {
