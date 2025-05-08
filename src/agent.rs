@@ -6,7 +6,7 @@ use std::{cell::RefCell, error::Error, rc::Rc};
 use draw_reader::DrawParams;
 use infection::{Infection, InfectionSelector};
 use observer::Observer;
-use policy::Policy;
+use policy::{Policy, PolicyStage};
 use profile::Profiler;
 use protection::Protection;
 use simulation::SimConfig;
@@ -94,6 +94,7 @@ impl core::fmt::Debug for Agent {
 impl Agent {
 	pub fn init_agent(
 		world: &mut World,
+		stage: &PolicyStage,
 		config: &SimConfig,
 		draw_params: &DrawParams,
 		vaccine_schedule: &mut VaccineRollout,
@@ -164,7 +165,7 @@ impl Agent {
 		world.add_agent_to_cache(&agent);
 		if let Some(disease_id) = prev_infection_id {
 			if let Some(disease_day) = prev_infection_day {
-				agent.init_with_prev_infection(draw_params, world, fake_observer, infection_selector, disease_id, disease_day, rng)?;
+				agent.init_with_prev_infection(draw_params, world, stage, fake_observer, infection_selector, disease_id, disease_day, rng)?;
 			}
 		}
 		Ok(agent)
@@ -210,6 +211,7 @@ impl Agent {
 		config: &SimConfig,
 		draw_params: &DrawParams,
 		world: &mut World,
+		stage: &PolicyStage,
 		vaccine_schedule: &mut VaccineRollout,
 		infection_selector: &mut InfectionSelector,
 		get_random_family: &dyn Fn(&mut StdRng) -> Result<family::Family, Box<dyn Error>>,
@@ -233,6 +235,7 @@ impl Agent {
 				if agent_index < config.agent.agent_count {
 					let agent = Rc::new(RefCell::new(Agent::init_agent(
 						world,
+						stage,
 						config,
 						draw_params,
 						vaccine_schedule,
@@ -268,6 +271,7 @@ impl Agent {
 				if agent_borrow.infection.is_none() {
 					agent_borrow.set_new_infection(
 						world,
+						stage,
 						infection_selector,
 						None,
 						None,
@@ -288,18 +292,26 @@ impl Agent {
 	pub fn set_new_infection(
 		self: &mut Self,
 		world: &mut World,
+		stage: &PolicyStage,
 		infection_selector: &mut InfectionSelector,
 		source: Option<Rc<RefCell<Agent>>>,
 		opt_obs: Option<&mut Observer>,
 		default_disease_id: u32,
 		day: i32,
 	) -> Result<(), Box<dyn Error>> {
-		self.infection = Some(infection_selector.new_infection(source, &self, opt_obs, default_disease_id, day)?);
+		self.infection = Some(infection_selector.new_infection(source, &self, opt_obs, default_disease_id, day, stage)?);
 		world.update_infection_caches(self);
 		Ok(())
 	}
 
-	pub fn progress_infection(self: &mut Self, draw_params: &DrawParams, world: &mut World, observer: &mut Observer, traces_remaining: &mut u32, rng: &mut StdRng) {
+	pub fn progress_infection(
+		self: &mut Self,
+		draw_params: &DrawParams,
+		world: &mut World,
+		observer: &mut Observer,
+		traces_remaining: &mut u32,
+		rng: &mut StdRng,
+	) {
 		let mut had_infection = false;
 		// It would be nice to have progress_disease return Option(Infection)
 		// in a nice way, rather than this hack.
@@ -338,6 +350,7 @@ impl Agent {
 		self: &mut Self,
 		draw_params: &DrawParams,
 		world: &mut World,
+		stage: &PolicyStage,
 		fake_observer: &mut Observer,
 		infection_selector: &mut InfectionSelector,
 		disease_id: u32,
@@ -345,7 +358,7 @@ impl Agent {
 		rng: &mut StdRng,
 	) -> Result<(), Box<dyn Error>> {
 		let mut traces = 0;
-		self.set_new_infection(world, infection_selector, None, None, disease_id, disease_day - 1)?;
+		self.set_new_infection(world, stage, infection_selector, None, None, disease_id, disease_day - 1)?;
 		self.progress_infection(draw_params, world, fake_observer, &mut traces, rng);
 		Ok(())
 	}
@@ -353,6 +366,7 @@ impl Agent {
 	pub fn give_incursion_infection(
 		self: &mut Self,
 		world: &mut World,
+		stage: &PolicyStage,
 		infection_selector: &mut InfectionSelector,
 		obs: &mut Observer,
 		disease_id: u32,
@@ -361,7 +375,7 @@ impl Agent {
 		if self.infection.is_some() || self.dead {
 			return Ok(false);
 		}
-		self.set_new_infection(world, infection_selector, None, Some(obs), disease_id, day as i32)?;
+		self.set_new_infection(world, stage, infection_selector, None, Some(obs), disease_id, day as i32)?;
 		Ok(true)
 	}
 
@@ -481,6 +495,7 @@ impl Agent {
 	pub fn recieve_infections(
 		self: &mut Self,
 		world: &mut World,
+		stage: &PolicyStage,
 		infection_selector: &mut InfectionSelector,
 		opt_obs: Option<&mut Observer>,
 		day: i32,
@@ -493,7 +508,7 @@ impl Agent {
 		let infector_id_opt = self.do_i_get_infected(world, day, rng);
 		if let Some(infector_id) = infector_id_opt {
 			let infector = world.agents_ordered.get(infector_id as usize);
-			self.set_new_infection(world, infection_selector, infector.cloned(), opt_obs, 0, day)?;
+			self.set_new_infection(world, stage, infection_selector, infector.cloned(), opt_obs, 0, day)?;
 		}
 		Ok(())
 	}

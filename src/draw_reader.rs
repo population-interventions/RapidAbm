@@ -29,6 +29,7 @@ pub struct PolicyParameters {
 	pub(crate) tr_up_period: Option<u32>,
 	pub(crate) tr_down_period: Option<u32>,
 	pub(crate) trace_mult: f64,
+	pub(crate) self_track_odds_mult: f64,
 	pub(crate) notice_isolate: f64,
 	pub(crate) track_isolate: f64,
 	pub(crate) iso_chance: f64,

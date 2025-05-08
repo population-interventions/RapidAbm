@@ -9,6 +9,7 @@ use input;
 use observer::{self, Observer, OutEntry};
 use param_readers::disease_params::DiseaseParameters;
 use param_readers::protection_params::ProtectionParameters;
+use policy::PolicyStage;
 use protection::Protection;
 use simulation::SimConfig;
 use util;
@@ -109,6 +110,7 @@ impl InfectionSelector {
 		opt_obs: Option<&mut Observer>,
 		default_disease_id: u32,
 		day: i32,
+		stage: &PolicyStage,
 	) -> Result<Infection, Box<dyn Error>> {
 		let mut disease_type_id = if let Some(source_agent) = &source {
 			if let Some(source_infection) = &source_agent.borrow().infection {
@@ -126,7 +128,7 @@ impl InfectionSelector {
 				}
 			}
 		}
-		self.disease_list[disease_type_id as usize].new_infection(source, reciever, opt_obs, day, &mut self.rng)
+		self.disease_list[disease_type_id as usize].new_infection(source, reciever, opt_obs, day, stage, &mut self.rng)
 	}
 
 	#[cfg_attr(rustfmt, rustfmt_skip)]
@@ -230,6 +232,7 @@ impl InfectionType {
 		reciever: &Agent,
 		opt_obs: Option<&mut Observer>,
 		day: i32,
+		stage: &PolicyStage,
 		rng: &mut StdRng,
 	) -> Result<Infection, Box<dyn Error>> {
 		let mut symptomatic_chance = 1.0 - self.asymptomatic_chance[reciever.person_type.age as usize];
@@ -295,7 +298,8 @@ impl InfectionType {
 			None
 		};
 		let track_day = if let Some(some_notice_day) = notice_day {
-			if dist::with_probability(self.track_from_notice_chance, rng) {
+			let track_chance = util::odds_to_pr(util::pr_to_odds(self.track_from_notice_chance) * stage.self_track_odds_mult);
+			if dist::with_probability(track_chance, rng) {
 				Some(some_notice_day + self.track_from_notice_delay)
 			} else {
 				None

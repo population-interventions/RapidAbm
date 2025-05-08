@@ -552,6 +552,9 @@ The \path{policy_file} defines public health measures for each stage of restrict
 	\path{down_track_new*} & $\textbf{integer}$ & If there are more than this many newly tracked cases in the recent past, go down a stage. \\ \hline
 	\path{tr_down_period*} & $\textbf{integer}$ & The number of days that count as the ``recent past'' for going down a stage. \\ \hline
 	
+	\path{trace_mult} & $\textbf{number}$ & A multiplier to the number of cases that can be tracked per day. \\ \hline
+	\path{self_track_odds_mult} & $\mathbb{R}^+$ & A multiplier to the odds of people who notice their own infection becoming tracked. \\ \hline
+	
 	\path{notice_isolate} & $\textbf{frac}$ & The proportion of people who isolate when they are a noticed case. \\ \hline
 	\path{track_isolate} & $\textbf{frac}$ & The proportion of people who isolated when they are a tracked case. \\ \hline
 	\path{isolate_effect_mult} & $\textbf{frac}$ & The infectivity reduction of isolation. \\ \hline
