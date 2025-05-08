@@ -49,6 +49,7 @@
 	"contact_tracing" : {
 		"track_file" : "data/disease_x/track_params.csv",
 		"track_attempts": 3,
+		"hit_adjust_average_days" : 5,
 		"track_from_notice_delay": 1
 	},
 	"output" : {
