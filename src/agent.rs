@@ -3,6 +3,7 @@ use serde::Deserialize;
 use std::collections::HashMap;
 use std::{cell::RefCell, error::Error, rc::Rc};
 
+use contact_trace::ContactTrace;
 use draw_reader::DrawParams;
 use infection::{Infection, InfectionSelector};
 use observer::Observer;
@@ -97,6 +98,7 @@ impl Agent {
 		stage: &PolicyStage,
 		config: &SimConfig,
 		draw_params: &DrawParams,
+		contact_trace: &mut ContactTrace,
 		vaccine_schedule: &mut VaccineRollout,
 		home_patch: Patch,
 		home_size: f64,
@@ -165,7 +167,16 @@ impl Agent {
 		world.add_agent_to_cache(&agent);
 		if let Some(disease_id) = prev_infection_id {
 			if let Some(disease_day) = prev_infection_day {
-				agent.init_with_prev_infection(draw_params, world, stage, fake_observer, infection_selector, disease_id, disease_day, rng)?;
+				agent.init_with_prev_infection(
+					contact_trace,
+					world,
+					stage,
+					fake_observer,
+					infection_selector,
+					disease_id,
+					disease_day,
+					rng,
+				)?;
 			}
 		}
 		Ok(agent)
@@ -210,6 +221,7 @@ impl Agent {
 	pub fn generate_agents(
 		config: &SimConfig,
 		draw_params: &DrawParams,
+		contact_trace: &mut ContactTrace,
 		world: &mut World,
 		stage: &PolicyStage,
 		vaccine_schedule: &mut VaccineRollout,
@@ -238,6 +250,7 @@ impl Agent {
 						stage,
 						config,
 						draw_params,
+						contact_trace,
 						vaccine_schedule,
 						home_patch.clone(),
 						size,
@@ -295,21 +308,20 @@ impl Agent {
 		stage: &PolicyStage,
 		infection_selector: &mut InfectionSelector,
 		source: Option<Rc<RefCell<Agent>>>,
-		opt_obs: Option<&mut Observer>,
+		mut opt_obs: Option<&mut Observer>,
 		default_disease_id: u32,
 		day: i32,
 	) -> Result<(), Box<dyn Error>> {
-		self.infection = Some(infection_selector.new_infection(source, &self, opt_obs, default_disease_id, day, stage)?);
+		self.infection = Some(infection_selector.new_infection(source, &self, &mut opt_obs, default_disease_id, day, stage)?);
 		world.update_infection_caches(self);
 		Ok(())
 	}
 
 	pub fn progress_infection(
 		self: &mut Self,
-		draw_params: &DrawParams,
+		contact_trace: &mut ContactTrace,
 		world: &mut World,
 		observer: &mut Observer,
-		traces_remaining: &mut u32,
 		rng: &mut StdRng,
 	) {
 		let mut had_infection = false;
@@ -321,10 +333,9 @@ impl Agent {
 				self.home_id,
 				self.person_type.age,
 				self.previous_infection.is_none(),
-				draw_params,
+				contact_trace,
 				world,
 				observer,
-				traces_remaining,
 				rng,
 			)
 		} else {
@@ -348,7 +359,7 @@ impl Agent {
 
 	pub fn init_with_prev_infection(
 		self: &mut Self,
-		draw_params: &DrawParams,
+		contact_trace: &mut ContactTrace,
 		world: &mut World,
 		stage: &PolicyStage,
 		fake_observer: &mut Observer,
@@ -357,9 +368,8 @@ impl Agent {
 		disease_day: i32,
 		rng: &mut StdRng,
 	) -> Result<(), Box<dyn Error>> {
-		let mut traces = 0;
 		self.set_new_infection(world, stage, infection_selector, None, None, disease_id, disease_day - 1)?;
-		self.progress_infection(draw_params, world, fake_observer, &mut traces, rng);
+		self.progress_infection(contact_trace, world, fake_observer, rng);
 		Ok(())
 	}
 
@@ -439,7 +449,7 @@ impl Agent {
 		self.vaccination = self.future_vaccines.pop();
 	}
 
-	fn do_i_get_infected(self: &mut Self, world: &mut World, day: i32, rng: &mut StdRng) -> Option<u32> {
+	fn do_i_get_infected(self: &mut Self, world: &mut World, opt_obs: &mut Option<&mut Observer>, day: i32, rng: &mut StdRng) -> Option<u32> {
 		if self.public_contact_mult > 0.0 {
 			let others_here = world.get_infected_agent_ids_at_location(&self.patch);
 			if let Some(others_iter) = others_here {
@@ -459,7 +469,14 @@ impl Agent {
 								infect_chance = infect_chance * self.public_contact_mult * other_borrowed.public_contact_mult;
 								infect_chance = util::apply_odds_to_pr(infect_chance, self.mask_or * other_borrowed.mask_or);
 							};
-							if dist::with_probability(infect_chance, rng) {
+
+							let transmission = dist::with_probability(infect_chance, rng);
+							if  (self.home_id != other_borrowed.home_id) {
+								if let Some(observer) = opt_obs {
+									observer.community_contact_event(self.person_type.age, transmission);
+								}
+							}
+							if transmission {
 								return Some(*other_id);
 							}
 						} else {
@@ -497,7 +514,7 @@ impl Agent {
 		world: &mut World,
 		stage: &PolicyStage,
 		infection_selector: &mut InfectionSelector,
-		opt_obs: Option<&mut Observer>,
+		mut opt_obs: Option<&mut Observer>,
 		day: i32,
 		rng: &mut StdRng,
 	) -> Result<(), Box<dyn Error>> {
@@ -505,7 +522,7 @@ impl Agent {
 			return Ok(());
 		}
 		//let others_here = world.get_other_agents_at_location(&self.location, self.agent_id).unwrap();
-		let infector_id_opt = self.do_i_get_infected(world, day, rng);
+		let infector_id_opt = self.do_i_get_infected(world, &mut opt_obs, day, rng);
 		if let Some(infector_id) = infector_id_opt {
 			let infector = world.agents_ordered.get(infector_id as usize);
 			self.set_new_infection(world, stage, infection_selector, infector.cloned(), opt_obs, 0, day)?;

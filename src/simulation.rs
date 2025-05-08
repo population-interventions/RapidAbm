@@ -5,6 +5,7 @@ use structmap::FromMap;
 use structmap_derive::FromMap;
 
 use agent::Agent;
+use contact_trace::ContactTrace;
 use draw_reader::DrawParams;
 use family::Family;
 use fancy_output::Gif;
@@ -67,6 +68,7 @@ pub struct Simulation {
 	pub(crate) agents: Vec<Rc<RefCell<Agent>>>,
 	pub(crate) rng: StdRng,
 	pub(crate) config: SimConfig,
+	pub(crate) contact_trace: ContactTrace,
 	pub(crate) draw_params: DrawParams,
 	pub(crate) infection_selector: InfectionSelector,
 	pub(crate) vaccine_schedule: VaccineRollout,
@@ -80,6 +82,7 @@ impl Simulation {
 		let infection_rng = StdRng::seed_from_u64(master_rng.next_u64());
 		let vaccine_rng = StdRng::seed_from_u64(master_rng.next_u64());
 		let policy_rng = StdRng::seed_from_u64(master_rng.next_u64());
+		let trace_rng = StdRng::seed_from_u64(master_rng.next_u64());
 
 		let draw_params = DrawParams::new(&config, &mut master_rng)?;
 		let world = Rc::new(RefCell::new(World::init_world(&config, world_rng)?));
@@ -88,11 +91,13 @@ impl Simulation {
 		let mut infection_selector = InfectionSelector::new(&config, &draw_params, infection_rng)?;
 		let mut vaccine_schedule = VaccineRollout::new(&config, &draw_params, vaccine_rng)?;
 		let policy = Policy::new(&config, &draw_params, policy_rng)?;
+		let mut contact_trace = ContactTrace::new(&config, &draw_params, trace_rng)?;
 		print!("Policy Initialized\n");
 
 		let (agents, agents_ordered) = Agent::generate_agents(
 			&config,
 			&draw_params,
+			&mut contact_trace,
 			&mut world.borrow_mut(),
 			&policy.current_stage,
 			&mut vaccine_schedule,
@@ -124,6 +129,7 @@ impl Simulation {
 			observer: Observer::new(&config, &agents, &policy),
 			agents: agents,
 			config: config,
+			contact_trace: contact_trace,
 			draw_params: draw_params,
 			infection_selector: infection_selector,
 			vaccine_schedule: vaccine_schedule,
@@ -140,20 +146,13 @@ impl Simulation {
 		self.policy.update_stage(&self.observer);
 		let week_day = (day + (self.draw_params.global.start_week_day.floor() as u32)) % 7;
 
-		let mut instants = Vec::<Instant>::new();
 		#[cfg(feature = "profile")]
 		{
 			profiler.reset_instant(0);
 		}
 
 		self.agents.shuffle(&mut self.rng);
-		let mut traces_remaining = dist::draw_normal_integer(
-			self.draw_params.track.daily_trace_limit * self.policy.get_trace_mult(),
-			self.draw_params.track.daily_trace_limit_std * self.policy.get_trace_mult(),
-			0.0,
-			(self.draw_params.track.daily_trace_limit * self.policy.get_trace_mult() * 2.0),
-			&mut self.rng,
-		)? as u32;
+		self.contact_trace.reset_daily_races_remaining(&self.policy, &self.observer)?;
 		#[cfg(feature = "profile")]
 		{
 			profiler.add_record(0, "tracking");
@@ -174,10 +173,9 @@ impl Simulation {
 			agent_mut.update_move(&mut world, &self.policy, week_day, &mut self.rng);
 			agent_mut.update_vaccine(&(day as i32));
 			agent_mut.progress_infection(
-				&self.draw_params,
+				&mut self.contact_trace,
 				&mut world,
 				&mut self.observer,
-				&mut traces_remaining,
 				&mut self.rng,
 			);
 		}
@@ -230,13 +228,15 @@ impl Simulation {
 
 		let observer_status = self.observer.get_current_status();
 		print!(
-			"Stage, Track: {}, {}, HIRD: {}, {}, {}, {}\n",
+			"Stage, Track: {}, {}, HIRD: {}, {}, {}, {}, {}, {}\n",
 			self.policy.current_stage_index,
 			observer_status.cur_tracked,
 			observer_status.cur_healthy,
 			observer_status.cur_infected,
 			observer_status.cur_recovered,
-			observer_status.cur_dead
+			observer_status.cur_dead,
+			observer_status.new_community_contact,
+			observer_status.new_community_infected,
 		);
 		Ok(())
 	}

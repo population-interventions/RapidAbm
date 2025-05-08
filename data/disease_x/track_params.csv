@@ -1,5 +1,5 @@
 parameter,mean,std,min,max,distribution,cov_matrix,cov_row
-daily_trace_limit,350,120,50,800,Normal,,
+daily_trace_limit,3000,120,50,8000,Normal,,
 daily_trace_limit_std,50,0,0,0,Fixed,,
 notice_chance,0.2,0,0,0,Fixed,,
 asymptomatic_notice_mult,0,0,0,0,Fixed,,

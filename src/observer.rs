@@ -28,6 +28,8 @@ pub struct DayData {
 	pub cur_tracked: u32,
 	pub cur_hosp: u32,
 	pub cur_icu: u32,
+	pub new_community_contact: u32,
+	pub new_community_infected: u32,
 	pub new_infected: u32,
 	pub new_symptomatic: u32,
 	pub new_recovered: u32,
@@ -40,6 +42,8 @@ pub struct DayData {
 	pub new_first_hosp: u32,
 	pub new_first_dead: u32,
 	pub new_first_recovered: u32,
+	pub agg_community_contact: u32,
+	pub agg_community_infected: u32,
 	pub agg_infected: u32,
 	pub agg_symptomatic: u32,
 	pub agg_recovered: u32,
@@ -157,6 +161,8 @@ impl DayData {
 	}
 
 	pub fn increment_aggregates(self: &mut Self, previous: &Self) {
+		self.agg_community_contact = previous.agg_community_contact + self.new_community_contact;
+		self.agg_community_infected = previous.agg_community_infected + self.new_community_infected;
 		self.agg_infected = previous.agg_infected + self.new_infected;
 		self.agg_symptomatic = previous.agg_symptomatic + self.new_symptomatic;
 		self.agg_recovered = previous.agg_recovered + self.new_recovered;
@@ -347,6 +353,13 @@ impl<'a> Observer {
 		}
 	}
 
+	pub fn community_contact_event(self: &mut Self, age: u32, transmit_infection: bool) {
+		self.events_today.new_community_contact += 1;
+		if transmit_infection {
+			self.events_today.new_community_infected += 1;
+		}
+	}
+
 	pub fn infection_end_event(self: &mut Self, age: u32, died: bool, is_first: bool) {
 		if died {
 			self.events_today.new_dead += 1;
@@ -426,6 +439,10 @@ impl<'a> Observer {
 
 	pub fn get_current_status(self: &Self) -> &DayData {
 		&self.daily_data.last().unwrap()
+	}
+
+	pub fn get_previous_status(self: &Self, days_ago: usize) -> Option<&DayData> {
+		self.daily_data.get(self.daily_data.len().wrapping_sub(days_ago + 1))
 	}
 
 	pub fn get_file_writer(file: &Box<path::PathBuf>, config: &SimConfig) -> Result<csv::Writer<fs::File>, Box<dyn Error>> {

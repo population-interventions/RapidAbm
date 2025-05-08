@@ -3,6 +3,7 @@ use std::{cell::RefCell, error::Error, rc::Rc};
 
 use crate::MAX_AGE;
 use agent::Agent;
+use contact_trace::ContactTrace;
 use dist;
 use draw_reader::DrawParams;
 use input;
@@ -107,7 +108,7 @@ impl InfectionSelector {
 		self: &mut Self,
 		source: Option<Rc<RefCell<Agent>>>,
 		reciever: &Agent,
-		opt_obs: Option<&mut Observer>,
+		opt_obs: &mut Option<&mut Observer>,
 		default_disease_id: u32,
 		day: i32,
 		stage: &PolicyStage,
@@ -230,7 +231,7 @@ impl InfectionType {
 		self: &Self,
 		source: Option<Rc<RefCell<Agent>>>,
 		reciever: &Agent,
-		opt_obs: Option<&mut Observer>,
+		opt_obs: &mut Option<&mut Observer>,
 		day: i32,
 		stage: &PolicyStage,
 		rng: &mut StdRng,
@@ -376,10 +377,9 @@ impl Infection {
 		host_home_id: u32,
 		host_age: u32,
 		host_first_infection: bool,
-		draw_params: &DrawParams,
+		contact_trace: &mut ContactTrace,
 		world: &World,
 		observer: &mut Observer,
-		traces_remaining: &mut u32,
 		rng: &mut StdRng,
 	) -> bool {
 		self.days += 1;
@@ -416,7 +416,7 @@ impl Infection {
 			}
 		}
 		if self.status < InfectStatus::Tracked {
-			if dist::with_probability(draw_params.track.pervasive_track_chance, rng) {
+			if dist::with_probability(contact_trace.pervasive_track_chance, rng) {
 				self.status = InfectStatus::Tracked;
 			}
 		}
@@ -444,9 +444,9 @@ impl Infection {
 					self.track_attempts_remaining -= 1;
 					// Use up a trace attempt even if there are no global traces remaining, so that
 					// cases that are not tracked promptly are lost.
-					if dist::with_probability(self.track_chance, rng) && *traces_remaining > 0 {
+					if contact_trace.daily_traces_remaining() && dist::with_probability(self.track_chance, rng) {
 						self.status = InfectStatus::Tracked;
-						*traces_remaining -= 1;
+						contact_trace.use_daily_trace();
 					}
 				}
 			}

@@ -21,6 +21,7 @@ pub struct TrackConfig {
 	pub(crate) track_attempts: u32,
 	pub(crate) track_from_notice_delay: u32,
 	pub(crate) param_percentile: Option<f64>,
+	pub(crate) hit_adjust_average_days: u32,
 }
 
 impl Default for TrackConfig {
@@ -29,6 +30,7 @@ impl Default for TrackConfig {
 			track_file: Box::new(PathBuf::from("data/test/track_parameters.csv")),
 			track_attempts: 3,
 			track_from_notice_delay: 0,
+			hit_adjust_average_days: 7,
 			param_percentile: None,
 		}
 	}

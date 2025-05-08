@@ -473,6 +473,7 @@ The case noticing and tracking parameters are set in the \path{contact_tracing} 
 	\path{track_from_notice_delay}  & $\textbf{integer}$ & A file for drawing contact tracking and tracing parameters. \\ \hline
 	\path{param_percentile*} & $\textbf{frac}$ & Percentile to use for tracking and tracing parameter draws. \\ \hline
 	\path{track_attempts} & $\textbf{integer}$ & The number of tracking attempts that can be made on a case before the case is lost. This is essentially the number of days since becoming traceable that the case remains traceable. \\ \hline
+	\path{hit_adjust_average_days} & $\textbf{integer}$ & The number of previous days that are averaged over to determine the average number of contacts that result in infection. \\ \hline
 \end{xltabular}
 The \path{track_file} is a drawable parameter file with the following rows, as per Section \ref{sec:inputFile}.
 \begin{xltabular}{\linewidth}{| l | l | X |} \hline
@@ -481,13 +482,13 @@ The \path{track_file} is a drawable parameter file with the following rows, as p
 	\path{asymptomatic_notice_mult} & $\textbf{frac}$ & Asymptomatic cases apply their multiplier to the chance of noticing their own case. \\ \hline
 	\path{track_from_notice_chance} & $\textbf{frac}$ & The chance that a noticed case will track themselves. \\ \hline
 	
-	\path{daily_trace_limit} & $\textbf{number}$ & The mean maximum number of cases that will be tracked via contact tracing per day. \\ \hline
+	\path{daily_trace_limit} & $\textbf{number}$ & The mean daily number of calls to contacts of tracked cases. \\ \hline
 	\path{daily_trace_limit_std} & $\textbf{number}$ & The standard deviation of \path{daily_trace_limit}, drawn daily. \\ \hline
 	\path{track_chance} & $\textbf{frac}$ & The probability that any given eligible case will be contact traced. \\ \hline
 	\path{asymptomatic_track_mult} & $\textbf{frac}$ & A multiplier on \path{track_chance} for asymptomatic cases. \\ \hline
 	\path{pervasive_track_chance} & $\textbf{frac}$ & The percentage of cases that are tracked each day due to large scale population-level random testing. \\ \hline
 \end{xltabular}
-Contact tracing and behaviour works by giving each infected agent one of the following states.
+Each infected agent one of the following states.
 \begin{xltabular}{\linewidth}{| l  | X |} \hline
 	State Name & Description \\ \hline 
 	\path{Unknown} & The agent behaves exactly as if they are not infected. \\ \hline
@@ -502,7 +503,13 @@ Agents become \path{Noticed} on \path{disease.symptomatic_time} with probability
 
 Agents can become \path{Tracked} in one of two ways. The first way is for a \path{Noticed} case to convert to \path{Tracked} on day \path{disease.symptomatic_time} plus \path{track_from_notice_delay}, with probability \path{track_from_notice_chance}. The second way involves contact tracing.
 
-Each day, the model sets \path{global_traces_remaining} by drawing a normal distribution with \path{daily_trace_limit} and \path{daily_trace_limit_std}. Each agent has an \path{agent_state} and starts with zero \path{agent_attempts}. The following happens each day for each infected non-\path{Tracked} agent, in a random order.
+Each day, the model determines a number of un-tracked cases that may become tracked via contact tracing, as follows.
+\begin{enumerate}
+	\item Draw a number of simulated contact trace attempts from a normal distribution with mean \path{daily_trace_limit} and standard deviation \path{daily_trace_limit_std}.
+	\item Determine the proportion of contacts that result in infection by averaging over the counts from the last \path{hit_adjust_average_days} days.
+	\item Multiply the two values above to determine the number of cases to find via contact tracing today, which is \path{global_traces_remaining} in the algorithm below.
+\end{enumerate}
+Each agent has an \path{agent_state} and starts with zero \path{track_attempts}. The following happens each day for each infected non-\path{Tracked} agent, in a random order.
 
 \begin{algorithmic}
 	\If{\path{infector_state} $\geq$ \path{Tracked} \textbf{and} \path{my_attempts} $<$ \path{track_attempts}} 

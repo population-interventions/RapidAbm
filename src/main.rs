@@ -1,4 +1,5 @@
 mod agent;
+mod contact_trace;
 mod cov_matrix;
 mod dist;
 mod draw_reader;
