@@ -1,5 +1,5 @@
 {
-	"base_model" : "small_flu",
+	"base_model" : "small_x",
 	"iterationsPerGuess" : 1,
 	"proximityWeightScale" : 1.8,
 	"guessRandomRange" : 0.005,

@@ -1,0 +1,9 @@
+{
+	"base_model" : "small_flu",
+	"iterationsPerGuess" : 1,
+	"proximityWeightScale" : 1.8,
+	"guessRandomRange" : 0.005,
+	"logScale" : false,
+	"iterations" : 600,
+	"target" : 2.5
+}

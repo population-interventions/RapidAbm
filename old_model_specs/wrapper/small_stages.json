@@ -1,0 +1,81 @@
+{
+	"hpc_time" : "8:00",
+	"hpc_memory" : "12000",
+	"base_model" : "small_flu",
+	"minimum_r0" : 1.2,
+	"base_batch_model" : "r_eff",
+	"skip_unmitigated" : true,
+	"dimensions" : {
+		"params" : {
+			"default" : {"policy_params" : {"policy_file" : "data/flu/moderate_elim_tight_stages.csv"}},
+			"looser" : {"policy_params" : {"policy_file" : "data/flu/moderate_elim_looser.csv"}}
+		},
+		"stage" : {
+			"s0" : {"policy_params" : {"fixed_stage" : 0}},
+			"s1" : {"policy_params" : {"fixed_stage" : 1}},
+			"s2" : {"policy_params" : {"fixed_stage" : 2}},
+			"s3" : {"policy_params" : {"fixed_stage" : 3}},
+			"s4" : {"policy_params" : {"fixed_stage" : 4}},
+			"s5" : {"policy_params" : {"fixed_stage" : 5}}
+		}
+	},
+	"output" : {
+		"comparisons" : {
+			"base_to_s1" : {
+				"index" : "stage",
+				"base" : "s0",
+				"intervention" : "s1",
+				"ratios" : [
+					"r_eff"
+				],
+				"deltas" : [
+					"r_eff"
+				]
+			},
+			"base_to_s2" : {
+				"index" : "stage",
+				"base" : "s0",
+				"intervention" : "s2",
+				"ratios" : [
+					"r_eff"
+				],
+				"deltas" : [
+					"r_eff"
+				]
+			},
+			"base_to_s3" : {
+				"index" : "stage",
+				"base" : "s0",
+				"intervention" : "s3",
+				"ratios" : [
+					"r_eff"
+				],
+				"deltas" : [
+					"r_eff"
+				]
+			},
+			"base_to_s4" : {
+				"index" : "stage",
+				"base" : "s0",
+				"intervention" : "s4",
+				"ratios" : [
+					"r_eff"
+				],
+				"deltas" : [
+					"r_eff"
+				]
+			},
+			"base_to_s5" : {
+				"index" : "stage",
+				"base" : "s0",
+				"intervention" : "s5",
+				"ratios" : [
+					"r_eff"
+				],
+				"deltas" : [
+					"r_eff"
+				]
+			}
+		}
+	}
+}

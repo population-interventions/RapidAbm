@@ -1,0 +1,2 @@
+These model specs are for the influenza vaccine model produced and run in August 2024.
+They would need a few updates to their data files to run.

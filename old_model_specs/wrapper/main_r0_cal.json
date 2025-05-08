@@ -1,0 +1,11 @@
+{
+	"hpc_time" : "16:00:00",
+	"hpc_memory" : "10000",
+	"base_model" : "big_flu",
+	"iterationsPerGuess" : 1,
+	"proximityWeightScale" : 1.8,
+	"guessRandomRange" : 0.005,
+	"logScale" : false,
+	"iterations" : 600,
+	"target" : 2.5
+}
