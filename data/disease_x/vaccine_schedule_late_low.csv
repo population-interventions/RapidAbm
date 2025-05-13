@@ -1,3 +1,3 @@
 start_day,end_day,min_age,max_age,uptake,vaccine_id,need_prev_vac,need_prev_wave,disease_id,offset_id
-300,500,16,60,0.35,1,,,,
-300,500,60,110,0.65,1,,,,
+300,500,16,60,0.35,0,,,,
+300,500,60,110,0.65,0,,,,

@@ -157,6 +157,9 @@ impl VaccineRollout {
 							running_vac_id = Some(vaccine_id);
 							running_vac_day = Some(day);
 							running_wave_id = wave_id;
+							if vaccine_id as usize >= self.vaccine_types.len() {
+								return error::error("Vaccine ID found in schedule exceeds the number of vaccines.");
+							}
 							future_vaccines.push(Protection::from_vaccine(
 								&self.vaccine_types.get(vaccine_id as usize).unwrap(),
 								day,
@@ -173,6 +176,9 @@ impl VaccineRollout {
 
 		if let Some(vaccine_id) = past_vac_id {
 			if let Some(day) = past_vac_day {
+				if vaccine_id as usize >= self.vaccine_types.len() {
+					return error::error("Previous vaccine ID found in schedule exceeds the number of vaccines.");
+				}
 				previous_vaccine = Some(Protection::from_vaccine(
 					&self.vaccine_types.get(vaccine_id as usize).unwrap(),
 					day,

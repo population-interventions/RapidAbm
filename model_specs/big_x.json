@@ -38,7 +38,7 @@
 		]
 	},
 	"vaccine_params" : {
-		"vaccine_schedule" : "data/disease_x/vaccine_schedule.csv",
+		"vaccine_schedule" : "data/disease_x/vaccine_schedule_early_low.csv",
 		"vaccine_prot" : [
 			["data/disease_x/bespoke_vaccine.csv", "Direct"]
 		]
