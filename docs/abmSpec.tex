@@ -474,6 +474,9 @@ The case noticing and tracking parameters are set in the \path{contact_tracing} 
 	\path{param_percentile*} & $\textbf{frac}$ & Percentile to use for tracking and tracing parameter draws. \\ \hline
 	\path{track_attempts} & $\textbf{integer}$ & The number of tracking attempts that can be made on a case before the case is lost. This is essentially the number of days since becoming traceable that the case remains traceable. \\ \hline
 	\path{hit_adjust_average_days} & $\textbf{integer}$ & The number of previous days that are averaged over to determine the average number of contacts that result in infection. \\ \hline
+	\path{notice_chance_mult*} & $\textbf{number}$ & Multiplies notice chance, defaults to $1$. Used by calibration systems. \\ \hline
+	\path{disable_contact_tracing*} & $\textbf{bool}$ & Disables contact tracing. Tracking from noticing is unaffected. Defaults to \path{false}. \\ \hline
+	
 \end{xltabular}
 The \path{track_file} is a drawable parameter file with the following rows, as per Section \ref{sec:inputFile}.
 \begin{xltabular}{\linewidth}{| l | l | X |} \hline

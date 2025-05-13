@@ -201,7 +201,7 @@ impl InfectionType {
 			},
 			hosp_admit_time_prop: config.disease.hosp_admit_time_prop,
 			asymptomatic_track_mult: draw_params.track.asymptomatic_track_mult,
-			notice_chance: draw_params.track.notice_chance,
+			notice_chance: draw_params.track.notice_chance * config.track.notice_chance_mult,
 			asymptomatic_notice_mult: draw_params.track.asymptomatic_notice_mult,
 			track_from_notice_chance: draw_params.track.track_from_notice_chance,
 			track_from_notice_delay: config.track.track_from_notice_delay,

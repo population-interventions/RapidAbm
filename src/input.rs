@@ -14,6 +14,10 @@ use error;
 use param_readers::protection_params::ProtFileType;
 use simulation;
 
+fn f64_one() -> f64 {
+	1.0
+}
+
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct TrackConfig {
@@ -22,6 +26,10 @@ pub struct TrackConfig {
 	pub(crate) track_from_notice_delay: u32,
 	pub(crate) param_percentile: Option<f64>,
 	pub(crate) hit_adjust_average_days: u32,
+	#[serde(default)]
+	pub(crate) disable_contact_tracing: bool,
+	#[serde(default = "f64_one")]
+	pub(crate) notice_chance_mult: f64,
 }
 
 impl Default for TrackConfig {
@@ -32,6 +40,8 @@ impl Default for TrackConfig {
 			track_from_notice_delay: 0,
 			hit_adjust_average_days: 7,
 			param_percentile: None,
+			disable_contact_tracing: false,
+			notice_chance_mult: 1.0,
 		}
 	}
 }
@@ -246,10 +256,6 @@ pub struct WorkerDistribution {
 	pub place_school: f64,
 	pub place_work: f64,
 	pub place_gather: f64,
-}
-
-fn f64_one() -> f64 {
-	1.0
 }
 
 #[derive(Debug, Serialize, Deserialize)]
