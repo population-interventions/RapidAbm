@@ -1,5 +1,5 @@
 #!/bin/bash
-#SBATCH --partition cascade
+#SBATCH --partition sapphire,cascade
 #SBATCH -A punim1497
 #SBATCH --time 0:02:00 
 #SBATCH --cpus-per-task=4
