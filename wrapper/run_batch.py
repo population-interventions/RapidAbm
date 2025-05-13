@@ -6,7 +6,7 @@ import source.include.utilities as util
 import source.abm as abm
 import source.indexFilter as indexFilter
 
-modelName = sys.argv[1] if len(sys.argv) > 1 else 'generate_init'
+modelName = sys.argv[1] if len(sys.argv) > 1 else 'small_batch'
 scratchDir = sys.argv[2] if len(sys.argv) > 2 else 'C:/Dev/Repos/ABM/scratch'
 baseIndex = int(sys.argv[3]) if len(sys.argv) > 3 else 7
 
