@@ -278,6 +278,8 @@ The rows of \path{population_file} set age-specific parameters from ages 0 to 10
 	\path{move_mean} & $\textbf{number}$ & Mean of draw for chance of moving per day. \\ \hline
 	\path{move_std} & $\textbf{number}$ & Standard deviation of the above. \\ \hline
 	\path{work_radius_mult} & $\textbf{number}$ & Multiplier for work radius. \\ \hline
+	\path{death_halys_undisc} & $\textbf{number}$ & How many future HALYs to lose if an agent of this age dies. \\ \hline
+	\path{death_halys_discount} & $\textbf{number}$ & Discounted \path{death_halys_undisc}. \\ \hline
 \end{xltabular}
 
 The workplace matrix determines the proportion of each type of worker that works at each type of work location. Note that gather locations are locations where all agents tend to congregate. These represent places such as shopping centres. The workplace matrix file has the following form, and all rows must sum to 1.
