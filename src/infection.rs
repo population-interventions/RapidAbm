@@ -60,6 +60,11 @@ pub struct InfectionType {
 	pub hosp_admit_time_prop: f64,
 	pub hosp_duration: f64,
 	pub icu_duration: f64,
+	pub sympt_haly_cost_per_day: f64,
+	pub hosp_haly_cost_per_day: f64,
+	pub icu_haly_cost_per_day: f64,
+	pub hosp_haly_cost_base: f64,
+	pub icu_haly_cost_base: f64,
 	pub track_attempts: u32,
 	pub track_chance: f64,
 	pub asymptomatic_track_mult: f64,
@@ -209,6 +214,11 @@ impl InfectionType {
 			track_chance: draw_params.track.track_chance,
 			hosp_duration: parameters.hosp_days,
 			icu_duration: parameters.icu_days,
+			sympt_haly_cost_per_day: parameters.sympt_haly_cost_per_day,
+			hosp_haly_cost_per_day: parameters.hosp_haly_cost_per_day,
+			icu_haly_cost_per_day: parameters.icu_haly_cost_per_day,
+			hosp_haly_cost_base: parameters.hosp_haly_cost_base,
+			icu_haly_cost_base: parameters.icu_haly_cost_base,
 			post_immunity_params: protection_params.clone(),
 			asymptomatic_chance: util::generate_outcome_age_cache(
 				parameters.asymptomatic_prop,
@@ -258,9 +268,6 @@ impl InfectionType {
 		}
 
 		let is_symptomatic = dist::with_probability(symptomatic_chance, rng);
-		if let Some(observer) = opt_obs {
-			observer.infection_event(reciever.person_type.age, is_symptomatic, reciever.previous_infection.is_none());
-		}
 
 		// Infectivity is two triangles in day-infectivity space defined as follows
 		// - Zero until non_infectious_period
@@ -283,18 +290,15 @@ impl InfectionType {
 		if self.only_initial_cases_infect && day > 0 {
 			peak_strength = 0.0;
 		}
-
+		let sympt_day = dist::draw_log_normal(
+			self.notice_time,
+			self.notice_time_het_std,
+			self.notice_time * 0.01,
+			self.notice_time * 100.0,
+			rng,
+		)?;
 		let notice_day = if dist::with_probability(notice_chance, rng) {
-			Some(dist::random_round(
-				dist::draw_log_normal(
-					self.notice_time,
-					self.notice_time_het_std,
-					self.notice_time * 0.01,
-					self.notice_time * 100.0,
-					rng,
-				)?,
-				rng,
-			) as u32)
+			Some(dist::random_round(sympt_day, rng) as u32)
 		} else {
 			None
 		};
@@ -329,7 +333,7 @@ impl InfectionType {
 		};
 
 		let max_days = if let Some(icu) = icu_day {
-			icu + dist::random_round(self.icu_duration, rng) as u32
+			icu + dist::random_round(self.hosp_duration + self.icu_duration, rng) as u32
 		} else if let Some(hosp) = hosp_day {
 			hosp + dist::random_round(self.hosp_duration, rng) as u32
 		} else {
@@ -346,6 +350,28 @@ impl InfectionType {
 		} else {
 			None
 		};
+
+		let haly_loss = if icu_day.is_some() {
+			(self.hosp_haly_cost_base + self.hosp_duration * self.hosp_haly_cost_per_day)
+				+ (self.icu_haly_cost_base + self.icu_duration * self.icu_haly_cost_per_day)
+		} else if hosp_day.is_some() {
+			self.hosp_haly_cost_base + self.hosp_duration * self.hosp_haly_cost_per_day
+		} else if is_symptomatic {
+			(infection_end_day - sympt_day) * self.sympt_haly_cost_per_day
+		} else {
+			0.0
+		};
+
+		// Inform the simulation observer
+		if let Some(observer) = opt_obs {
+			observer.infection_event(
+				reciever.person_type.age,
+				is_symptomatic,
+				haly_loss,
+				reciever.previous_infection.is_none(),
+			);
+		}
+
 		Ok(Infection {
 			non_infectious_period: self.non_infectious_period,
 			peak_strength: peak_strength,

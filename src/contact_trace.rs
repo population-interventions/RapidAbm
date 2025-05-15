@@ -2,9 +2,9 @@ use rand::rngs::StdRng;
 use std::error::Error;
 
 use draw_reader::DrawParams;
+use observer::DayData;
 use observer::Observer;
 use policy::Policy;
-use observer::DayData;
 use simulation::SimConfig;
 
 use dist;

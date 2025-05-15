@@ -228,7 +228,7 @@ impl Default for OutputConfig {
 	}
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, Clone)]
 pub struct Cohort {
 	#[serde(rename = "age")]
 	pub age: u32,

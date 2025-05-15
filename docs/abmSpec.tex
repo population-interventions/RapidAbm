@@ -278,8 +278,6 @@ The rows of \path{population_file} set age-specific parameters from ages 0 to 10
 	\path{move_mean} & $\textbf{number}$ & Mean of draw for chance of moving per day. \\ \hline
 	\path{move_std} & $\textbf{number}$ & Standard deviation of the above. \\ \hline
 	\path{work_radius_mult} & $\textbf{number}$ & Multiplier for work radius. \\ \hline
-	\path{death_halys_undisc} & $\textbf{number}$ & How many future HALYs to lose if an agent of this age dies. \\ \hline
-	\path{death_halys_discount} & $\textbf{number}$ & Discounted \path{death_halys_undisc}. \\ \hline
 \end{xltabular}
 
 The workplace matrix determines the proportion of each type of worker that works at each type of work location. Note that gather locations are locations where all agents tend to congregate. These represent places such as shopping centres. The workplace matrix file has the following form, and all rows must sum to 1.
@@ -362,13 +360,19 @@ Each disease file has is a drawable parameter file with the following rows, as p
 	\path{hosp_risk_at_90} & $\textbf{frac}$ & See above. \\ \hline
 	\path{hosp_days} & $\textbf{number}$ & How many days are spent in hospital. \\ \hline
 	\path{icu_hosp_risk} & $\textbf{frac}$ & The chance of being admitted to ICU given you are in hospital. \\ \hline
-	\path{icu_days} & $\textbf{frac}$ & How many days are spent in ICU on top of being in hospital. \\ \hline
+	\path{icu_days} & $\textbf{frac}$ & How many days are spent in ICU after being in non-ICU hospital. \\ \hline
 	\path{fatality_risk_at_10} & $\textbf{frac}$ & Chance of death for 10 year-olds, extrapolated using the same system as \path{asymptomatic_prop}, but without the base proportion multiplier. \\ \hline
 	\path{fatality_risk_at_90} & $\textbf{frac}$ &  See above. \\ \hline
 	\path{incursion_day} & $\textbf{integer}$ & The day from which the disease becomes available. Incursions are generated with this variant. \\ \hline
 	\path{replacement_chance} & $\textbf{frac}$ & The chance of infection events spontaneously generating this variant (ie person A has Delta and magically infects person B with Epsilon). The old model had this, we might want something more sophisticated. \\ \hline
 	\path{escape_factor} & $\textbf{number}$ & An odds ratio for vaccine and immune escape for all protection parameters. See Section \ref{sec:immune_escape}. \\ \hline
 	\path{base_disease} & $\textbf{integer}$ & The disease ID of the disease to base this disease on. Must be loaded after the base disease. Set to $-1$ to ignore. \\ \hline
+	
+	\path{sympt_haly_cost_per_day} & $\textbf{number}$ & How many HALYs are lost per day of symptomatic infections that does not result in hospitalisation. \\ \hline
+	\path{hosp_haly_cost_per_day} & $\textbf{number}$ & How many HALYs are lost per day of hospitalisation. \\ \hline
+	\path{icu_haly_cost_per_day} & $\textbf{number}$ & How many HALYs are lost per day of ICU. \\ \hline
+	\path{hosp_haly_cost_base} & $\textbf{number}$ & How many HALYs are lost per case that is hospitalised. \\ \hline
+	\path{icu_haly_cost_base} & $\textbf{number}$ & How many HALYs are lost per case in ICU. This is in addition to \path{hosp_haly_cost_base}. \\ \hline
 \end{xltabular}
 Setting \path{base_disease} causes all the non-escape parameters to be interpreted as multipliers for the base disease. Parameters that are usually of type $\textbf{frac}$ are instead read as multiplier on the odds scale for the underlying values in the base disease. 
 

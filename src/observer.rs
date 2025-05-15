@@ -7,6 +7,7 @@ use crate::{input, MAKE_CONTACT_MATRIX, MAX_AGE};
 use agent::Agent;
 use draw_reader::DrawParams;
 use infection::InfectStatus;
+use input::Cohort;
 use policy::Policy;
 use simulation::Simulation;
 use util;
@@ -42,6 +43,7 @@ pub struct DayData {
 	pub new_first_hosp: u32,
 	pub new_first_dead: u32,
 	pub new_first_recovered: u32,
+	pub new_haly_loss: f64,
 	pub agg_community_contact: u32,
 	pub agg_community_infected: u32,
 	pub agg_infected: u32,
@@ -56,6 +58,7 @@ pub struct DayData {
 	pub agg_first_hosp: u32,
 	pub agg_first_dead: u32,
 	pub agg_first_recovered: u32,
+	pub agg_haly_loss: f64,
 }
 
 #[derive(Clone)]
@@ -175,6 +178,7 @@ impl DayData {
 		self.agg_first_hosp = previous.agg_first_hosp + self.new_first_hosp;
 		self.agg_first_dead = previous.agg_first_dead + self.new_first_dead;
 		self.agg_first_recovered = previous.agg_first_recovered + self.new_first_recovered;
+		self.agg_haly_loss = previous.agg_haly_loss + self.new_haly_loss;
 	}
 }
 
@@ -340,8 +344,9 @@ impl<'a> Observer {
 		}
 	}
 
-	pub fn infection_event(self: &mut Self, age: u32, is_symptomatic: bool, is_first: bool) {
+	pub fn infection_event(self: &mut Self, age: u32, is_symptomatic: bool, haly_loss: f64, is_first: bool) {
 		self.events_today.new_infected += 1;
+		self.events_today.new_haly_loss += haly_loss;
 		self.age_aggregates.infected[age as usize] += 1;
 		if is_symptomatic {
 			self.events_today.new_symptomatic += 1;

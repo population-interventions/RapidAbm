@@ -6,6 +6,7 @@ use std::{cell::RefCell, error::Error, rc::Rc};
 use contact_trace::ContactTrace;
 use draw_reader::DrawParams;
 use infection::{Infection, InfectionSelector};
+use input::Cohort;
 use observer::Observer;
 use policy::{Policy, PolicyStage};
 use profile::Profiler;
@@ -224,12 +225,12 @@ impl Agent {
 		contact_trace: &mut ContactTrace,
 		world: &mut World,
 		stage: &PolicyStage,
+		population_structure: &Vec<Cohort>,
 		vaccine_schedule: &mut VaccineRollout,
 		infection_selector: &mut InfectionSelector,
 		get_random_family: &dyn Fn(&mut StdRng) -> Result<family::Family, Box<dyn Error>>,
 		rng: &mut StdRng,
 	) -> Result<(Vec<Rc<RefCell<Agent>>>, Vec<Rc<RefCell<Agent>>>), Box<dyn Error>> {
-		let population_structure = input::get_population_structure(&config.agent.population_file)?;
 		let worker_type_options = Self::generate_worker_type_options(&population_structure);
 
 		let workplace_matrix = input::get_workplace_matrix(&config.agent.workplace_matrix_file)?;
@@ -449,7 +450,13 @@ impl Agent {
 		self.vaccination = self.future_vaccines.pop();
 	}
 
-	fn do_i_get_infected(self: &mut Self, world: &mut World, opt_obs: &mut Option<&mut Observer>, day: i32, rng: &mut StdRng) -> Option<u32> {
+	fn do_i_get_infected(
+		self: &mut Self,
+		world: &mut World,
+		opt_obs: &mut Option<&mut Observer>,
+		day: i32,
+		rng: &mut StdRng,
+	) -> Option<u32> {
 		if self.public_contact_mult > 0.0 {
 			let others_here = world.get_infected_agent_ids_at_location(&self.patch);
 			if let Some(others_iter) = others_here {
@@ -471,7 +478,7 @@ impl Agent {
 							};
 
 							let transmission = dist::with_probability(infect_chance, rng);
-							if  (self.home_id != other_borrowed.home_id) {
+							if (self.home_id != other_borrowed.home_id) {
 								if let Some(observer) = opt_obs {
 									observer.community_contact_event(self.person_type.age, transmission);
 								}

@@ -10,6 +10,7 @@ use draw_reader::DrawParams;
 use family::Family;
 use fancy_output::Gif;
 use infection::InfectionSelector;
+use input::Cohort;
 use observer::Observer;
 use policy::Policy;
 use profile;
@@ -68,6 +69,7 @@ pub struct Simulation {
 	pub(crate) agents: Vec<Rc<RefCell<Agent>>>,
 	pub(crate) rng: StdRng,
 	pub(crate) config: SimConfig,
+	pub(crate) population_structure: Vec<Cohort>,
 	pub(crate) contact_trace: ContactTrace,
 	pub(crate) draw_params: DrawParams,
 	pub(crate) infection_selector: InfectionSelector,
@@ -84,6 +86,7 @@ impl Simulation {
 		let policy_rng = StdRng::seed_from_u64(master_rng.next_u64());
 		let trace_rng = StdRng::seed_from_u64(master_rng.next_u64());
 
+		let population_structure = input::get_population_structure(&config.agent.population_file)?;
 		let draw_params = DrawParams::new(&config, &mut master_rng)?;
 		let world = Rc::new(RefCell::new(World::init_world(&config, world_rng)?));
 		print!("World Initialized\n");
@@ -100,6 +103,7 @@ impl Simulation {
 			&mut contact_trace,
 			&mut world.borrow_mut(),
 			&policy.current_stage,
+			&population_structure,
 			&mut vaccine_schedule,
 			&mut infection_selector,
 			match config.agent.family_generator {
@@ -129,6 +133,7 @@ impl Simulation {
 			observer: Observer::new(&config, &agents, &policy),
 			agents: agents,
 			config: config,
+			population_structure: population_structure,
 			contact_trace: contact_trace,
 			draw_params: draw_params,
 			infection_selector: infection_selector,
@@ -172,12 +177,7 @@ impl Simulation {
 			let mut agent_mut = agent.borrow_mut();
 			agent_mut.update_move(&mut world, &self.policy, week_day, &mut self.rng);
 			agent_mut.update_vaccine(&(day as i32));
-			agent_mut.progress_infection(
-				&mut self.contact_trace,
-				&mut world,
-				&mut self.observer,
-				&mut self.rng,
-			);
+			agent_mut.progress_infection(&mut self.contact_trace, &mut world, &mut self.observer, &mut self.rng);
 		}
 		#[cfg(feature = "profile")]
 		{

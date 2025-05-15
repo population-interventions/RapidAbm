@@ -38,6 +38,11 @@ pub struct DiseaseParameters {
 	pub(crate) replacement_chance: f64,
 	pub(crate) escape_factor: f64,
 	pub(crate) base_disease: f64,
+	pub(crate) sympt_haly_cost_per_day: f64,
+	pub(crate) hosp_haly_cost_per_day: f64,
+	pub(crate) icu_haly_cost_per_day: f64,
+	pub(crate) hosp_haly_cost_base: f64,
+	pub(crate) icu_haly_cost_base: f64,
 }
 
 impl Default for DiseaseParameters {
@@ -65,6 +70,11 @@ impl Default for DiseaseParameters {
 			replacement_chance: -100.0,
 			escape_factor: -100.0,
 			base_disease: -100.0,
+			sympt_haly_cost_per_day: -100.0,
+			hosp_haly_cost_per_day: -100.0,
+			icu_haly_cost_per_day: -100.0,
+			hosp_haly_cost_base: -100.0,
+			icu_haly_cost_base: -100.0,
 		}
 	}
 }
@@ -93,6 +103,11 @@ impl DiseaseParameters {
 			|| self.replacement_chance == -100.0
 			|| self.escape_factor == -100.0
 			|| self.base_disease == -100.0
+			|| self.sympt_haly_cost_per_day == -100.0
+			|| self.hosp_haly_cost_per_day == -100.0
+			|| self.icu_haly_cost_per_day == -100.0
+			|| self.hosp_haly_cost_base == -100.0
+			|| self.icu_haly_cost_base == -100.0
 	}
 
 
