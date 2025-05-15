@@ -33,7 +33,7 @@ def CovertToReffCal(spec):
 	spec['global_params']['incursion_mult'] = 0
 	spec['init_params']['infections'] = math.floor(spec['agent_params']['agent_count'] / 40)
 	spec['contact_tracing']['notice_chance_mult'] = 0
-	spec['vaccine_params']['disable_contact_tracing'] = True
+	spec['contact_tracing']['disable_contact_tracing'] = True
 	spec['output']['output_init_vaccine'] = False
 	return spec
 

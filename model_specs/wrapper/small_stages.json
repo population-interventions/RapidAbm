@@ -6,10 +6,6 @@
 	"base_batch_model" : "r_eff",
 	"skip_unmitigated" : true,
 	"dimensions" : {
-		"params" : {
-			"default" : {"policy_params" : {"policy_file" : "data/flu/moderate_elim_tight_stages.csv"}},
-			"looser" : {"policy_params" : {"policy_file" : "data/flu/moderate_elim_looser.csv"}}
-		},
 		"stage" : {
 			"s0" : {"policy_params" : {"fixed_stage" : 0}},
 			"s1" : {"policy_params" : {"fixed_stage" : 1}},
