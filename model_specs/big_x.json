@@ -1,7 +1,7 @@
 {
 	"draw_index" : 32,
 	"fixed_draws" : true,
-	"sim_days" : 30,
+	"sim_days" : 1095,
 	"global_params" : {
 		"parameter_file" : "data/disease_x/sim_parameters.csv"
 	},
@@ -56,6 +56,7 @@
 		"output_file" : "daily_output.csv",
 		"output_init_vaccine" : true,
 		"output_verbose_init" : true,
+		"age_output_days" : [1094],
 		"output_gif" : false
 	}
 }
