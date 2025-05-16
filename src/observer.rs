@@ -205,7 +205,8 @@ pub struct Observer {
 	daily_data: Vec<DayData>,
 	events_today: DayData,
 	age_aggregates: Box<AgeAggregates>,
-	next_age_out_day: Option<u32>,
+	age_out_days: Vec<u32>,
+	next_age_out_day_index: usize,
 	age_aggregate_outputs: Vec<AgeAggregates>,
 	community_contact: Option<Box<[[f64; MAX_AGE as usize]; MAX_AGE as usize]>>,
 	house_contact: Option<Box<[[f64; MAX_AGE as usize]; MAX_AGE as usize]>>,
@@ -302,17 +303,20 @@ impl<'a> Observer {
 		init_data.stage = policy.current_stage_index;
 		init_data.day = -1;
 		daily_data.push(init_data);
-		let next_age_out_day: Option<u32> = if let Some(out_age_days) = &config.output.age_output_days {
-			out_age_days.get(0).copied()
+		let age_out_days = if let Some(out_age_days) = &config.output.age_output_days {
+			let mut out_age_days = out_age_days.iter().filter(|x| **x < config.sim_days).copied().collect::<Vec<u32>>();
+			out_age_days.push(config.sim_days);
+			out_age_days
 		} else {
-			None
+			Vec::new()
 		};
 		Observer {
 			daily_data: daily_data,
 			events_today: DayData::new(),
 			age_aggregates: Box::new(age_states),
 			age_aggregate_outputs: Vec::new(),
-			next_age_out_day: next_age_out_day,
+			age_out_days: age_out_days,
+			next_age_out_day_index: 0,
 			house_contact: if MAKE_CONTACT_MATRIX {
 				Some(Box::new([[0.0; MAX_AGE as usize]; MAX_AGE as usize]))
 			} else {
@@ -337,7 +341,8 @@ impl<'a> Observer {
 			events_today: DayData::new(),
 			age_aggregates: Box::new(AgeAggregates::new()),
 			age_aggregate_outputs: Vec::new(),
-			next_age_out_day: None,
+			age_out_days: Vec::new(),
+			next_age_out_day_index: 0,
 			house_contact: None,
 			community_contact: None,
 			total_contact: None,
@@ -647,18 +652,11 @@ impl<'a> Observer {
 	}
 
 	fn check_age_output(self: &mut Self, day: u32, config: &SimConfig) {
-		if let Some(next_age_out_day) = self.next_age_out_day {
+		if let Some(&next_age_out_day) = self.age_out_days.get(self.next_age_out_day_index) {
 			if next_age_out_day == day + 1 {
 				self.age_aggregates.day = day + 1;
 				self.age_aggregate_outputs.push(*self.age_aggregates.clone());
-				// Silly code ahead
-				self.next_age_out_day = None;
-				for out_day in config.output.age_output_days.as_ref().unwrap().iter() {
-					if *out_day > next_age_out_day {
-						self.next_age_out_day = Some(*out_day);
-						break;
-					}
-				}
+				self.next_age_out_day_index += 1;
 			}
 		}
 	}

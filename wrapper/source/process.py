@@ -68,7 +68,20 @@ def GetStageAndHospStats(df):
 	output = pd.Series(data)
 	return output
 
-def GetFinalStats(outPath):
+
+def GetAgeAggregation(modelData, name, spec, dfAge):
+	util.FilterOnMultiIndex(dfAge, {'start_day' : spec['start_days']})
+
+
+def ProcessAgeAggregationTypes(modelData, outPath):
+	df = pd.read_csv('{}/age_outputs.csv'.format(outPath), index_col=list(range(2)))
+	aggSeriesList = []
+	for name, spec in util.Opt(modelData, ['output', 'age_aggregation']).items():
+		aggSeriesList.append(GetAgeAggregation(modelData, name, spec, df))
+	return aggSeriesList
+	
+
+def GetFinalStats(modelData, outPath):
 	df = pd.read_csv('{}/daily_output.csv'.format(outPath), index_col=[0])
 	popSize = df['cur_healthy'].iloc[0] + df['cur_infected'].iloc[0]
 	output = pd.Series({
@@ -81,10 +94,12 @@ def GetFinalStats(outPath):
 		'finished' : df['agg_recovered'].iloc[-1] + df['agg_dead'].iloc[-1],
 		'noticed' : df['agg_noticed'].iloc[-1],
 		'tracked' : df['agg_tracked'].iloc[-1],
+		'infected' : df['agg_infected'].iloc[-1],
 		'sympt' : df['agg_symptomatic'].iloc[-1],
 		'hosp' : df['agg_hosp'].iloc[-1],
 		'icu' : df['agg_icu'].iloc[-1],
 		'dead' : df['agg_dead'].iloc[-1],
+		'haly_acute' : df['agg_haly_loss'].iloc[-1],
 		'noticed_IR' : df['agg_noticed'].iloc[-1] / df['agg_infected'].iloc[-1],
 		'tracked_IR' : df['agg_tracked'].iloc[-1] / df['agg_infected'].iloc[-1],
 		'sympt_IR' : df['agg_symptomatic'].iloc[-1] / df['agg_infected'].iloc[-1],
@@ -96,7 +111,10 @@ def GetFinalStats(outPath):
 		'population' : popSize,
 		'stage' : df['stage'].iloc[-1],
 	})
-	output = pd.concat([output, GetStageAndHospStats(df)])
+	outputList = [output, GetStageAndHospStats(df)]
+	if util.OptExists(modelData, ['output', 'age_aggregation']):
+		output = output + ProcessAgeAggregationTypes(modelData, outPath)
+	output = pd.concat(outputList)
 	return output
 
 
@@ -226,7 +244,7 @@ def GetDrawStats(draw, modelData, r0Path, unmitPath, batchPath, batchMap, compar
 		r0Rejected = 0
 	
 	if unmitPath is not False:
-		unmitData = GetFinalStats('{}/{}'.format(unmitPath, draw))
+		unmitData = GetFinalStats(modelData, '{}/{}'.format(unmitPath, draw))
 		searchOffset = util.Opt(modelData, 'r0_search_offset', 10000)
 		maxValue = util.Opt(modelData, 'maximum_pdr')
 		minValue = util.Opt(modelData, 'minimum_pdr')

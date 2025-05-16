@@ -352,8 +352,7 @@ impl InfectionType {
 		};
 
 		let haly_loss = if icu_day.is_some() {
-			(self.icu_haly_cost_base + self.icu_duration * self.icu_haly_cost_per_day)
-			+ (self.hosp_duration * self.hosp_haly_cost_per_day)
+			(self.icu_haly_cost_base + self.icu_duration * self.icu_haly_cost_per_day) + (self.hosp_duration * self.hosp_haly_cost_per_day)
 		} else if hosp_day.is_some() {
 			self.hosp_haly_cost_base + self.hosp_duration * self.hosp_haly_cost_per_day
 		} else if is_symptomatic {

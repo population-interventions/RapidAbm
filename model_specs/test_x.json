@@ -55,7 +55,7 @@
 	"output" : {
 		"output_file" : "daily_output.csv",
 		"output_verbose_init" : true,
-		"age_output_days" : [20],
+		"age_output_days" : [12, 20, 40, 60],
 		"output_gif" : false
 	}
 }
