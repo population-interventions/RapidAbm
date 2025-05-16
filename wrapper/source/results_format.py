@@ -110,11 +110,11 @@ def MakeHeatmap(dfData, name, conf):
 	dfResult = dfResult.groupby(util.ListRemove(dfResult.index.names, 0)).mean()
 	for row in conf['columns'].keys():
 		dfResult = dfResult.unstack(row)
-	dfResult = util.AddColLevel(dfResult, 'metric', conf['metric'], toTopLevel=True).fillna('No Draws')
+	dfResult = util.AddColLevel(dfResult, 'metric', conf['metric'], toTopLevel=True)
 	
 	print('name:', name)
 	#with pd.option_context('display.max_rows', None, 'display.max_columns', None):
-	print(dfResult)
+	print(dfResult.fillna('No Draws'))
 	print('')
 	return dfResult
 
@@ -157,9 +157,9 @@ def ProcessDrawFile(modelName, scratchDir, resultsPath):
 		if util.OptExists(conf, 'prettySigFigs'):
 			if isinstance(util.Opt(conf, 'prettySigFigs'), list):
 				for figs in util.Opt(conf, 'prettySigFigs'):
-					pretty = util.PrettyRoundDf(heatmap, figs)
+					pretty = util.PrettyRoundDf(heatmap, figs).fillna('No Draws')
 					util.OutputToFile(pretty, fileName)
 			else:
-				pretty = util.PrettyRoundDf(heatmap, util.Opt(conf, 'prettySigFigs'))
+				pretty = util.PrettyRoundDf(heatmap, util.Opt(conf, 'prettySigFigs')).fillna('No Draws')
 				util.OutputToFile(pretty, fileName)
 
