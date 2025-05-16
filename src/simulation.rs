@@ -258,6 +258,7 @@ impl Simulation {
 		for day in 0..self.config.sim_days {
 			let timing = self.run_iteration(day, &mut profiler)?;
 			if self.check_end() {
+				self.observer.handle_premature_end(day);
 				break;
 			}
 		}

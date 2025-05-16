@@ -661,6 +661,14 @@ impl<'a> Observer {
 		}
 	}
 
+	pub fn handle_premature_end(self: &mut Self, day: u32) {
+		// Force aggregate age output, if we want it.
+		if self.age_out_days.len() > 0 {
+			self.age_aggregates.day = day + 1;
+			self.age_aggregate_outputs.push(*self.age_aggregates.clone());
+		}
+	}
+
 	pub fn update(self: &mut Self, day: u32, agents: &Vec<Rc<RefCell<Agent>>>, policy: &Policy, config: &SimConfig) {
 		let current_data = get_current_agent_states(agents);
 		let mut day_data = self.events_today.clone().merge_with_cur_data(current_data);
