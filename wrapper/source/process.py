@@ -69,17 +69,35 @@ def GetStageAndHospStats(df):
 	return output
 
 
-def GetAgeAggregation(modelData, name, spec, dfAge):
-	util.FilterOnMultiIndex(dfAge, {'start_day' : spec['start_days']})
+def GetAgeAggregation(modelData, output, name, spec, dfAge):
+	dfAge = util.FilterOnMultiIndex(dfAge, {'start_day' : spec['start_days']}).groupby('outcome').sum().transpose()
+	dfAge.index.name = 'age'
+	dfMult = pd.read_csv('{}/{}'.format(modelData['data_path'], spec['file']), index_col=[0])
+	dfAge.index = dfAge.index.astype(int)
+	dfMult.index = dfMult.index.astype(int)
+	aggOut = (dfAge[spec['metric']].astype(float) * dfMult[spec['column']]).dropna()
+	if len(aggOut) != len(dfAge):
+		print(dfAge[spec['metric']].astype(float))
+		print(dfMult[spec['column']])
+		print(aggOut)
+		raise ValueError('GetAgeAggregation error')
+	outData = {
+		name : aggOut.sum(),
+	}
+	if util.OptExists(spec, 'post_add'):
+		postName = spec['post_add']
+		outData[name + '_plus_' + postName] = outData[name] + output[postName]
+	output = pd.Series(outData)
+	return output
 
 
-def ProcessAgeAggregationTypes(modelData, outPath):
+def ProcessAgeAggregationTypes(modelData, output, outPath):
 	df = pd.read_csv('{}/age_outputs.csv'.format(outPath), index_col=list(range(2)))
 	aggSeriesList = []
 	for name, spec in util.Opt(modelData, ['output', 'age_aggregation']).items():
-		aggSeriesList.append(GetAgeAggregation(modelData, name, spec, df))
+		aggSeriesList.append(GetAgeAggregation(modelData, output, name, spec, df))
 	return aggSeriesList
-	
+
 
 def GetFinalStats(modelData, outPath):
 	df = pd.read_csv('{}/daily_output.csv'.format(outPath), index_col=[0])
@@ -112,9 +130,10 @@ def GetFinalStats(modelData, outPath):
 		'stage' : df['stage'].iloc[-1],
 	})
 	outputList = [output, GetStageAndHospStats(df)]
-	if util.OptExists(modelData, ['output', 'age_aggregation']):
-		output = output + ProcessAgeAggregationTypes(modelData, outPath)
 	output = pd.concat(outputList)
+	if util.OptExists(modelData, ['output', 'age_aggregation']):
+		outputList = [output] + ProcessAgeAggregationTypes(modelData, output, outPath)
+		output = pd.concat(outputList)
 	return output
 
 
@@ -292,6 +311,8 @@ def GetDrawStats(draw, modelData, r0Path, unmitPath, batchPath, batchMap, compar
 def GetRunSummary(modelName, scratchDir, ignoreBroken):
 	print("GetRunSummary")
 	modelData = util.LoadJson('{}/{}/batch_config'.format(scratchDir, modelName))
+	if 'data_path' not in modelData:
+		modelData['data_path'] = '..'
 	specPath = modelData['specs']['specPath']
 	outPath = modelData['specs']['runOutPath']
 	
