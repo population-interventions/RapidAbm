@@ -34,6 +34,20 @@
 				"prop" : 0.25
 			}
 		},
+		"age_aggregation" : {
+			"halys_death_raw" : {
+				"file" : "data/disease_x/post/death_costs",
+				"column" : "death_halys_raw",
+				"start_days" : [0],
+				"metric" : "dead"
+			},
+			"halys_death_discounted" : {
+				"file" : "data/disease_x/post/death_costs",
+				"column" : "death_halys_discount",
+				"start_days" : [0],
+				"metric" : "dead"
+			}
+		},
 		"heatmaps" : {
 			"table_9_low" : {
 				"rows" : {"Flu wane OR per 100" : {"tertile" : "vaccine/0/wane_or_100_fatality", "num_format" : ":.2f"}},

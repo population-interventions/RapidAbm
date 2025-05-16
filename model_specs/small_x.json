@@ -54,7 +54,6 @@
 	},
 	"output" : {
 		"output_file" : "daily_output.csv",
-		"output_init_vaccine" : true,
 		"output_verbose_init" : true,
 		"age_output_days" : [1094],
 		"output_gif" : false
