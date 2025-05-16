@@ -370,9 +370,9 @@ Each disease file has is a drawable parameter file with the following rows, as p
 	
 	\path{sympt_haly_cost_per_day} & $\textbf{number}$ & How many HALYs are lost per day of symptomatic infections that does not result in hospitalisation. \\ \hline
 	\path{hosp_haly_cost_per_day} & $\textbf{number}$ & How many HALYs are lost per day of hospitalisation. \\ \hline
-	\path{icu_haly_cost_per_day} & $\textbf{number}$ & How many HALYs are lost per day of ICU. \\ \hline
-	\path{hosp_haly_cost_base} & $\textbf{number}$ & How many HALYs are lost per case that is hospitalised. \\ \hline
-	\path{icu_haly_cost_base} & $\textbf{number}$ & How many HALYs are lost per case in ICU. This is in addition to \path{hosp_haly_cost_base}. \\ \hline
+	\path{icu_haly_cost_per_day} & $\textbf{number}$ & How many HALYs are lost per day of ICU. Cases in ICU also incur \path{hosp_haly_cost_per_day} when in hospital pre-ICU. \\ \hline
+	\path{hosp_haly_cost_base} & $\textbf{number}$ & How many HALYs are lost per case that is hospitalised, but not sent to ICU. \\ \hline
+	\path{icu_haly_cost_base} & $\textbf{number}$ & How many HALYs are lost per case in ICU. \\ \hline
 \end{xltabular}
 Setting \path{base_disease} causes all the non-escape parameters to be interpreted as multipliers for the base disease. Parameters that are usually of type $\textbf{frac}$ are instead read as multiplier on the odds scale for the underlying values in the base disease. 
 
