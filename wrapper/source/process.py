@@ -137,7 +137,7 @@ def GetFinalStats(modelData, outPath):
 	return output
 
 
-def GetBatchStats(outPath):
+def GetBatchStats(modelData, outPath):
 	df = pd.read_csv('{}/daily_output.csv'.format(outPath), index_col=[0])
 	popSize = df['cur_healthy'].iloc[0] + df['cur_infected'].iloc[0]
 	output = pd.Series({
@@ -152,26 +152,32 @@ def GetBatchStats(outPath):
 		'finished_first' : df['agg_first_recovered'].iloc[-1] + df['agg_first_dead'].iloc[-1],
 		'hosp_first' : df['agg_first_hosp'].iloc[-1],
 		'dead_first' : df['agg_first_dead'].iloc[-1],
+		'infected' : df['agg_infected'].iloc[-1],
 		'noticed' : df['agg_noticed'].iloc[-1],
 		'tracked' : df['agg_tracked'].iloc[-1],
 		'sympt' : df['agg_symptomatic'].iloc[-1],
 		'hosp' : df['agg_hosp'].iloc[-1],
 		'icu' : df['agg_icu'].iloc[-1],
 		'dead' : df['agg_dead'].iloc[-1],
+		'haly_acute' : df['agg_haly_loss'].iloc[-1],
 		'noticed_IR' : df['agg_noticed'].iloc[-1] / df['agg_infected'].iloc[-1],
 		'tracked_IR' : df['agg_tracked'].iloc[-1] / df['agg_infected'].iloc[-1],
 		'sympt_IR' : df['agg_symptomatic'].iloc[-1] / df['agg_infected'].iloc[-1],
 		'hosp_IR' : df['agg_hosp'].iloc[-1] / df['agg_infected'].iloc[-1],
 		'icu_IR' : df['agg_icu'].iloc[-1] / df['agg_infected'].iloc[-1],
 	})
-	output = pd.concat([output, GetStageAndHospStats(df)])
+	outputList = [output, GetStageAndHospStats(df)]
+	output = pd.concat(outputList)
+	if util.OptExists(modelData, ['output', 'age_aggregation']):
+		outputList = [output] + ProcessAgeAggregationTypes(modelData, output, outPath)
+		output = pd.concat(outputList)
 	return output
 
 
-def GetAllBatchStats(batchMap, draw, outPath):
+def GetAllBatchStats(modelData, batchMap, draw, outPath):
 	outList = []
 	for index, point in batchMap.items():
-		out = GetBatchStats('{}/{}/{}'.format(outPath, index, draw))
+		out = GetBatchStats(modelData, '{}/{}/{}'.format(outPath, index, draw))
 		out.name = 'out'
 		for dim, value in point.items():
 			out = util.AddIndexLevel(out, dim, value)
@@ -288,7 +294,7 @@ def GetDrawStats(draw, modelData, r0Path, unmitPath, batchPath, batchMap, compar
 		initData = GetInitStats('{}/{}'.format(unmitPath, draw))
 	
 	if batchMap is not False:
-		batchData = GetAllBatchStats(batchMap, draw, batchPath)
+		batchData = GetAllBatchStats(modelData, batchMap, draw, batchPath)
 		batchData.name = 'draw_{}'.format(draw)
 		if isinstance(batchData.index, pd.MultiIndex):
 			batchData.index = batchData.index.set_names('metric', level=0)
