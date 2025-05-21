@@ -36,6 +36,10 @@ impl ContactTrace {
 		})
 	}
 
+	pub fn pervasive_track(self: &mut Self) -> bool {
+		!self.disable_component && dist::with_probability(self.pervasive_track_chance, &mut self.rng)
+	}
+
 	pub fn daily_traces_remaining(self: &Self) -> bool {
 		!self.disable_component && self.traces_remaining_today > 0
 	}

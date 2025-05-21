@@ -441,7 +441,7 @@ impl Infection {
 			}
 		}
 		if self.status < InfectStatus::Tracked {
-			if dist::with_probability(contact_trace.pervasive_track_chance, rng) {
+			if contact_trace.pervasive_track() {
 				self.status = InfectStatus::Tracked;
 			}
 		}
