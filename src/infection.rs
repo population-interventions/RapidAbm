@@ -471,7 +471,7 @@ impl Infection {
 					// cases that are not tracked promptly are lost.
 					if contact_trace.daily_traces_remaining() && dist::with_probability(self.track_chance, rng) {
 						self.status = InfectStatus::Tracked;
-						contact_trace.use_daily_trace();
+						contact_trace.use_daily_trace(observer);
 					}
 				}
 			}

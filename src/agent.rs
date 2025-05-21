@@ -439,7 +439,7 @@ impl Agent {
 		susceptibility
 	}
 
-	pub fn update_vaccine(self: &mut Self, day: &i32) {
+	pub fn update_vaccine(self: &mut Self, day: &i32, observer: &mut Observer) {
 		if self.future_vaccines.is_empty() {
 			return;
 		}
@@ -448,6 +448,7 @@ impl Agent {
 		}
 		//print!("{:?}, {:?}\n", &self, day);
 		self.vaccination = self.future_vaccines.pop();
+		observer.vaccine_event();
 	}
 
 	fn do_i_get_infected(
@@ -480,7 +481,7 @@ impl Agent {
 							let transmission = dist::with_probability(infect_chance, rng);
 							if (self.home_id != other_borrowed.home_id) {
 								if let Some(observer) = opt_obs {
-									observer.community_contact_event(self.person_type.age, transmission);
+									observer.community_contact_event(transmission);
 								}
 							}
 							if transmission {

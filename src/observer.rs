@@ -44,6 +44,8 @@ pub struct DayData {
 	pub new_first_dead: u32,
 	pub new_first_recovered: u32,
 	pub new_haly_loss: f64,
+	pub new_vaccinated: u32,
+	pub new_healthy_track: f64,
 	pub agg_community_contact: u32,
 	pub agg_community_infected: u32,
 	pub agg_infected: u32,
@@ -59,6 +61,8 @@ pub struct DayData {
 	pub agg_first_dead: u32,
 	pub agg_first_recovered: u32,
 	pub agg_haly_loss: f64,
+	pub agg_vaccinated: u32,
+	pub agg_healthy_track: f64,
 }
 
 #[derive(Clone)]
@@ -179,6 +183,8 @@ impl DayData {
 		self.agg_first_dead = previous.agg_first_dead + self.new_first_dead;
 		self.agg_first_recovered = previous.agg_first_recovered + self.new_first_recovered;
 		self.agg_haly_loss = previous.agg_haly_loss + self.new_haly_loss;
+		self.agg_vaccinated = previous.agg_vaccinated + self.new_vaccinated;
+		self.agg_healthy_track = previous.agg_healthy_track + self.new_healthy_track;
 	}
 }
 
@@ -363,11 +369,19 @@ impl<'a> Observer {
 		}
 	}
 
-	pub fn community_contact_event(self: &mut Self, age: u32, transmit_infection: bool) {
+	pub fn community_contact_event(self: &mut Self, transmit_infection: bool) {
 		self.events_today.new_community_contact += 1;
 		if transmit_infection {
 			self.events_today.new_community_infected += 1;
 		}
+	}
+
+	pub fn healthy_track_event(self: &mut Self, to_add: f64) {
+		self.events_today.new_healthy_track += to_add;
+	}
+
+	pub fn vaccine_event(self: &mut Self) {
+		self.events_today.new_vaccinated += 1;
 	}
 
 	pub fn infection_end_event(self: &mut Self, age: u32, died: bool, is_first: bool) {
@@ -570,6 +584,10 @@ impl<'a> Observer {
 		}
 		let vaccine_states = state.vaccine_schedule.write_init_state();
 		for line in vaccine_states.iter() {
+			writer.serialize(line)?;
+		}
+		let track_states = state.contact_trace.write_init_state();
+		for line in track_states.iter() {
 			writer.serialize(line)?;
 		}
 		Ok(())

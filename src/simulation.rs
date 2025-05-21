@@ -176,7 +176,7 @@ impl Simulation {
 		for agent in &mut self.agents {
 			let mut agent_mut = agent.borrow_mut();
 			agent_mut.update_move(&mut world, &self.policy, week_day, &mut self.rng);
-			agent_mut.update_vaccine(&(day as i32));
+			agent_mut.update_vaccine(&(day as i32), &mut self.observer);
 			agent_mut.progress_infection(&mut self.contact_trace, &mut world, &mut self.observer, &mut self.rng);
 		}
 		#[cfg(feature = "profile")]
@@ -228,7 +228,7 @@ impl Simulation {
 
 		let observer_status = self.observer.get_current_status();
 		print!(
-			"Stage, Track: {}, {}, HIRD: {}, {}, {}, {}, {}, {}\n",
+			"Stage, Track: {}, {}, HIRD: {}, {}, {}, {}, {}, {}, HT: {}\n",
 			self.policy.current_stage_index,
 			observer_status.cur_tracked,
 			observer_status.cur_healthy,
@@ -237,6 +237,7 @@ impl Simulation {
 			observer_status.cur_dead,
 			observer_status.new_community_contact,
 			observer_status.new_community_infected,
+			observer_status.agg_healthy_track,
 		);
 		Ok(())
 	}
