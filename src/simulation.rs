@@ -157,7 +157,7 @@ impl Simulation {
 		}
 
 		self.agents.shuffle(&mut self.rng);
-		self.contact_trace.reset_daily_races_remaining(&self.policy, &self.observer)?;
+		self.contact_trace.reset_daily_traces_remaining(&self.policy, &self.observer)?;
 		#[cfg(feature = "profile")]
 		{
 			profiler.add_record(0, "tracking");

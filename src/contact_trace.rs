@@ -3,9 +3,9 @@ use std::error::Error;
 
 use draw_reader::DrawParams;
 use observer::{Observer, OutEntry};
+use param_readers::track_params::TrackParameters;
 use policy::Policy;
 use simulation::SimConfig;
-use param_readers::track_params::TrackParameters;
 
 use dist;
 
@@ -16,7 +16,7 @@ pub struct ContactTrace {
 	daily_trace_limit_std: f64,
 	hit_adjust_average_days: u32,
 	disable_component: bool,
-	calls_per_case: f64,
+	healthy_calls_per_case: f64,
 	draw_params: TrackParameters,
 	rng: StdRng,
 }
@@ -30,7 +30,7 @@ impl ContactTrace {
 			draw_params: draw_params.track.clone(),
 			hit_adjust_average_days: config.track.hit_adjust_average_days,
 			traces_remaining_today: 0,
-			calls_per_case: 1.0,
+			healthy_calls_per_case: 1.0,
 			disable_component: config.track.disable_contact_tracing,
 			rng: rng,
 		})
@@ -45,11 +45,11 @@ impl ContactTrace {
 	}
 
 	pub fn use_daily_trace(self: &mut Self, observer: &mut Observer) {
-		observer.healthy_track_event(self.calls_per_case);
+		observer.add_healthy_tracks_for_found_case(self.healthy_calls_per_case);
 		self.traces_remaining_today -= 1;
 	}
 
-	pub fn reset_daily_races_remaining(self: &mut Self, policy: &Policy, observer: &Observer) -> Result<(), Box<dyn Error>> {
+	pub fn reset_daily_traces_remaining(self: &mut Self, policy: &Policy, observer: &Observer) -> Result<(), Box<dyn Error>> {
 		let total_calls = dist::draw_normal(
 			self.daily_trace_limit * policy.get_trace_mult(),
 			self.daily_trace_limit_std * policy.get_trace_mult(),
@@ -67,14 +67,9 @@ impl ContactTrace {
 		}
 		let contacts = contacts / (self.hit_adjust_average_days as f64);
 		let infections = infections / (self.hit_adjust_average_days as f64);
-		println!("{}, {}", contacts, infections);
-		let hit_factor = if contacts > total_calls {
-			infections / contacts
-		} else {
-			1.0
-		};
+		let hit_factor = if contacts > total_calls { infections / contacts } else { 1.0 };
 		self.traces_remaining_today = (total_calls * hit_factor).round() as u32;
-		self.calls_per_case = contacts / infections.max(1.0);
+		self.healthy_calls_per_case = (contacts / infections.max(1.0) - 1.0).max(0.0);
 		Ok(())
 	}
 

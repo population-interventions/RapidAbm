@@ -376,7 +376,7 @@ impl<'a> Observer {
 		}
 	}
 
-	pub fn healthy_track_event(self: &mut Self, to_add: f64) {
+	pub fn add_healthy_tracks_for_found_case(self: &mut Self, to_add: f64) {
 		self.events_today.new_healthy_track += to_add;
 	}
 
