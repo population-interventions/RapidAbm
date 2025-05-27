@@ -44,6 +44,18 @@
 				"start_days" : [0],
 				"metric" : "dead",
 				"post_add" : "haly_acute"
+			},
+			"expend_death_raw" : {
+				"file" : "data/disease_x/post/death_costs.csv",
+				"column" : "hexp_undiscounted",
+				"start_days" : [0],
+				"metric" : "dead"
+			},
+			"expend_death_discounted" : {
+				"file" : "data/disease_x/post/death_costs.csv",
+				"column" : "hexp_discounted",
+				"start_days" : [0],
+				"metric" : "dead"
 			}
 		},
 		"heatmaps" : {
