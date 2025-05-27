@@ -1,4 +1,4 @@
-age,death_halys_raw,death_halys_discount,discounted,undiscounted
+age,death_halys_raw,death_halys_discount,hexp_discounted,hexp_undiscounted
 0,19.07435,13.88960587,35678.78088,50586.83231
 1,19.02638,13.8592224,35678.78088,50586.83231
 2,18.89588,13.76926709,36172.86999,51718.60058
