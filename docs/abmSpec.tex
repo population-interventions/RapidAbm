@@ -545,7 +545,7 @@ Agents become \path{Hospitalised} or \path{Icu} when determined by their disease
 The policy parameters are set in the \path{policy_params} table of the model specification.
 \begin{xltabular}{\linewidth}{| l | l | X |} \hline
 	Name & Type & Description \\ \hline 
-	\path{policy_file} & $\textbf{path[csv]}$ & The file containing the different policy levels. \\ \hline
+	\path{policy_progression} & $\textbf{list[day, path[csv]]}$ & A list of file containing the policies and the first day on which the policy is applied. Days must ascend starting from zero. \\ \hline
 	\path{fixed_stage*} & $\textbf{integer}$ & Forces the model to this stage throughout its run. Override \path{min_stage} and \path{max_stage}.   \\ \hline
 	\path{min_stage*} & $\textbf{integer}$ & Set this to set the minimum stage that the model can reach. \\ \hline
 	\path{max_stage*} & $\textbf{integer}$ & Set this to set the maximum stage that the model can reach. \\ \hline
@@ -553,7 +553,7 @@ The policy parameters are set in the \path{policy_params} table of the model spe
 	\path{good_mask_wearing_or*} & $\textbf{number}$ & Odds ratio applied to proportion of mask wearing that uses the good masks. Defaults to $1$, i.e, no change. \\ \hline
 \end{xltabular}
 
-The \path{policy_file} defines public health measures for each stage of restrictions, and defines the requirements for moving between stages. 
+The \path{progression_days} defines public health measures for each stage of restrictions, and defines the requirements for moving between stages. Each file has the following form.
 \begin{xltabular}{\linewidth}{| l | l | X |} \hline
 	Column Name & Type & Description \\ \hline 
 	\path{stage} & $\textbf{integer}$ & The stage ID of the row. This must start at zero and increment by one for subsequent rows. \\ \hline 

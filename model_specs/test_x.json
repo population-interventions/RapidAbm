@@ -44,7 +44,7 @@
 		]
 	},
 	"policy_params" : {
-		"policy_file" : "data/disease_x/mitigation.csv"
+		"policy_progression" : [[0, "data/disease_x/mitigation.csv"]]
 	},
 	"contact_tracing" : {
 		"track_file" : "data/disease_x/track_params.csv",

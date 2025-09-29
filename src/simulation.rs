@@ -148,7 +148,7 @@ impl Simulation {
 
 	fn run_iteration(self: &mut Self, day: u32, profiler: &mut profile::Profiler) -> Result<(), Box<dyn Error>> {
 		let mut world = self.world.borrow_mut();
-		self.policy.update_stage(&self.observer);
+		self.policy.update_stage_and_progression(&self.observer, day);
 		let week_day = (day + (self.draw_params.global.start_week_day.floor() as u32)) % 7;
 
 		#[cfg(feature = "profile")]

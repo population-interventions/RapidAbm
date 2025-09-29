@@ -9,8 +9,8 @@
 	"maximum_pdr" : 0.072,
 	"dimensions" : {
 		"policy" : {
-			"eliminate" : {"policy_params" : {"policy_file" : "data/disease_x/elimination.csv"}},
-			"mitigate" : {"policy_params" : {"policy_file" : "data/disease_x/mitigation.csv"}}
+			"eliminate" : {"policy_params" : {"policy_progression" : [[0, "data/disease_x/elimination.csv"]]}},
+			"mitigate" : {"policy_params" : {"policy_progression" : [[0, "data/disease_x/mitigation.csv"]]}}
 		},
 		"mask" : {
 			"high_mask" : {"policy_params" : {"mask_wearing_or" : 4, "good_mask_wearing_or" : 16}},

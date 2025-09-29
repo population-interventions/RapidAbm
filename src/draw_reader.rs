@@ -1,6 +1,6 @@
 use rand::{rngs::StdRng, RngCore, SeedableRng};
 use std::collections::BTreeMap;
-use std::{convert::TryInto, error::Error};
+use std::{convert::TryInto, error::Error, path::PathBuf};
 
 use csv;
 use serde::{Deserialize, Serialize};
@@ -62,9 +62,9 @@ pub struct WorkScheduleRow {
 	pub(crate) spread_odds: f64,
 }
 
-fn read_policy_file(config: &simulation::SimConfig) -> Result<Vec<PolicyParameters>, Box<dyn Error>> {
-	println!("Reading policy file: {:?}", &*config.policy.policy_file);
-	let rdr = csv::Reader::from_path(&*config.policy.policy_file);
+fn read_policy_file(policy_file: &PathBuf) -> Result<Vec<PolicyParameters>, Box<dyn Error>> {
+	println!("Reading policy file: {:?}", policy_file);
+	let rdr = csv::Reader::from_path(policy_file);
 	let mut rows: Vec<PolicyParameters> = Vec::new();
 	let mut stage = 0;
 	for result in rdr?.deserialize() {
@@ -76,6 +76,26 @@ fn read_policy_file(config: &simulation::SimConfig) -> Result<Vec<PolicyParamete
 		stage += 1;
 	}
 	Ok(rows)
+}
+
+fn read_policy_progression_days(config: &simulation::SimConfig) -> Result<Vec<(u32, Vec<PolicyParameters>)>, Box<dyn Error>> {
+	let mut policy_days: Vec<(u32, Vec<PolicyParameters>)> = Vec::new();
+	let mut last_day: i64 = -1;
+	for (day, policy) in config.policy.policy_progression.iter() {
+		policy_days.push((*day as u32, read_policy_file(&*policy)?));
+		if *day < 0 {
+			return error::error("Policy start day cannot be negative.");
+		} else if last_day < 0 && *day != 0 {
+			return error::error("First policy must start on day zero.");
+		} else if *day <= last_day {
+			return error::error("Policy start days must be listed in strictly ascending order.");
+		}
+		last_day = *day;
+	}
+	if policy_days.len() < 1 {
+		return error::error("Policy progression must contain at least one policy.");
+	}
+	Ok(policy_days)
 }
 
 fn read_work_schedule_file(config: &simulation::SimConfig) -> Result<policy::WorkSchedule, Box<dyn Error>> {
@@ -166,7 +186,7 @@ pub struct DrawParams {
 	pub diseases: Vec<DiseaseParameters>,
 	pub disease_protection: Vec<ProtectionParameters>,
 	pub vaccine_schedule_offsets: Vec<i32>,
-	pub policy: Vec<PolicyParameters>,
+	pub policy_progression: Vec<(u32, Vec<PolicyParameters>)>,
 	pub work_schedule: policy::WorkSchedule,
 	pub global: GlobalParameters,
 	pub track: TrackParameters,
@@ -191,7 +211,7 @@ impl DrawParams {
 				&mut StdRng::seed_from_u64(master_rng.next_u64()),
 			)?,
 			vaccine_schedule_offsets: read_vaccine_scheule_offests_file(&config, &mut StdRng::seed_from_u64(master_rng.next_u64()))?,
-			policy: read_policy_file(&config)?,
+			policy_progression: read_policy_progression_days(&config)?,
 			work_schedule: read_work_schedule_file(&config)?,
 			global: GlobalParameters::read_and_draw(&config, &mut cov_set, &mut StdRng::seed_from_u64(master_rng.next_u64()))?,
 			track: TrackParameters::read_and_draw(&config, &mut cov_set, &mut StdRng::seed_from_u64(master_rng.next_u64()))?,

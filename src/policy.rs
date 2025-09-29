@@ -62,6 +62,7 @@ pub struct Policy {
 	max_stage: Option<u32>,
 	min_stage: Option<u32>,
 	stage_parameters: Vec<PolicyStage>,
+	stage_progression: Vec<(u32, Vec<PolicyStage>)>,
 	work_schedule: WorkSchedule,
 	rng: StdRng,
 }
@@ -135,10 +136,15 @@ impl PolicyStage {
 
 impl Policy {
 	pub fn new(config: &SimConfig, draw_params: &DrawParams, rng: StdRng) -> Result<Self, Box<dyn Error>> {
-		let mut stage_parameters = Vec::new();
-		for raw in draw_params.policy.iter() {
-			stage_parameters.push(PolicyStage::new(&config, &draw_params, &raw, &draw_params.work_schedule));
+		let mut progression = Vec::new();
+		for raw in draw_params.policy_progression.iter() {
+			let mut stage_parameters = Vec::new();
+			for raw_stage in raw.1.iter() {
+				stage_parameters.push(PolicyStage::new(&config, &draw_params, &raw_stage, &draw_params.work_schedule));
+			}
+			progression.push((raw.0, stage_parameters));
 		}
+		progression.reverse(); // So that the last element is the next policy progression to implement
 		let mut max_stage = config.policy.max_stage;
 		let mut min_stage = config.policy.min_stage;
 		if let Some(fixed_stage) = config.policy.fixed_stage {
@@ -146,6 +152,7 @@ impl Policy {
 			min_stage = Some(fixed_stage);
 		}
 		let current_stage_index = util::optional_bounds(config.init.stage, min_stage, max_stage);
+		let stage_parameters = progression.pop().unwrap().1;
 		let policy = Policy {
 			current_stage_index: current_stage_index,
 			current_stage: stage_parameters.get(current_stage_index as usize).unwrap().clone(),
@@ -153,13 +160,19 @@ impl Policy {
 			max_stage: max_stage,
 			min_stage: min_stage,
 			stage_parameters: stage_parameters,
+			stage_progression: progression,
 			work_schedule: draw_params.work_schedule.clone(),
 			rng: rng,
 		};
 		Ok(policy)
 	}
 
-	pub fn update_stage(self: &mut Self, observer: &Observer) {
+	pub fn update_stage_and_progression(self: &mut Self, observer: &Observer, day: u32) {
+		if let Some(last) = self.stage_progression.last() {
+			if day >= last.0 {
+				self.stage_parameters = self.stage_progression.pop().unwrap().1;
+			}
+		}
 		let current_status = observer.get_current_status();
 		let mut stage_direction: i32 = 0;
 		if self.days_in_stage >= self.current_stage.min_days {

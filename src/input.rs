@@ -164,7 +164,7 @@ impl Default for DiseaseConfig {
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct PolicyConfig {
-	pub(crate) policy_file: Box<PathBuf>,
+	pub(crate) policy_progression: Vec<(i64, Box<PathBuf>)>,
 	pub(crate) max_stage: Option<u32>,
 	pub(crate) min_stage: Option<u32>,
 	pub(crate) fixed_stage: Option<u32>,
@@ -175,7 +175,7 @@ pub struct PolicyConfig {
 impl Default for PolicyConfig {
 	fn default() -> Self {
 		PolicyConfig {
-			policy_file: Box::new(PathBuf::from("data/test/policy.csv")),
+			policy_progression: vec![(0, Box::new(PathBuf::from("data/test/policy.csv")))],
 			max_stage: None,
 			min_stage: None,
 			fixed_stage: None,
