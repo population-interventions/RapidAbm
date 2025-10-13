@@ -2,19 +2,19 @@ use rand::rngs::StdRng;
 use std::{cell::RefCell, error::Error, rc::Rc};
 
 use crate::MAX_AGE;
-use agent::Agent;
-use contact_trace::ContactTrace;
-use dist;
-use draw_reader::DrawParams;
-use input;
-use observer::{self, Observer, OutEntry};
-use param_readers::disease_params::DiseaseParameters;
-use param_readers::protection_params::ProtectionParameters;
-use policy::PolicyStage;
-use protection::Protection;
-use simulation::SimConfig;
-use util;
-use world::World;
+use crate::agent::Agent;
+use crate::contact_trace::ContactTrace;
+use crate::dist;
+use crate::draw_reader::DrawParams;
+use crate::input;
+use crate::observer::{self, Observer, OutEntry};
+use crate::param_readers::disease_params::DiseaseParameters;
+use crate::param_readers::protection_params::ProtectionParameters;
+use crate::policy::PolicyStage;
+use crate::protection::Protection;
+use crate::simulation::SimConfig;
+use crate::util;
+use crate::world::World;
 
 #[derive(PartialEq, Eq, PartialOrd, Ord, Clone)]
 pub enum InfectStatus {
@@ -185,7 +185,7 @@ impl InfectionType {
 	) -> Result<InfectionType, Box<dyn Error>> {
 		let non_infectious_period = (1.0 - parameters.infectious_start_prop) * parameters.symptomatic_time;
 		let infectious_end = parameters.symptomatic_time + parameters.infectious_post_sympt;
-		let gen = InfectionType {
+		let generator = InfectionType {
 			non_infectious_period: non_infectious_period,
 			infectious_period: (infectious_end - non_infectious_period),
 			infectious_peak_prop: parameters.infectious_peak_prop,
@@ -234,7 +234,7 @@ impl InfectionType {
 			disease_type_id: disease_type_id,
 			escape_factor: parameters.escape_factor,
 		};
-		Ok(gen)
+		Ok(generator)
 	}
 
 	pub fn new_infection(

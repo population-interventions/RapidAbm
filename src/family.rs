@@ -4,7 +4,7 @@ use std::error::Error;
 use crate::dist::{self, RandomItem};
 use crate::MAX_AGE;
 
-use agent;
+use crate::agent;
 
 #[derive(PartialEq, Debug, Clone)]
 pub enum Sex {
@@ -417,7 +417,7 @@ impl Family {
 mod tests {
 	use super::*;
 	use more_asserts;
-	use observer;
+	use crate::observer;
 	use rand::{rngs::StdRng, SeedableRng};
 	use std::env;
 

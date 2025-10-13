@@ -8,11 +8,11 @@ use serde_json;
 use structmap::FromMap;
 use structmap_derive::FromMap;
 
-use agent;
-use dist;
-use error;
-use param_readers::protection_params::ProtFileType;
-use simulation;
+use crate::agent;
+use crate::dist;
+use crate::error;
+use crate::param_readers::protection_params::ProtFileType;
+use crate::simulation;
 
 fn f64_one() -> f64 {
 	1.0

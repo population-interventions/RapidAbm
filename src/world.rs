@@ -2,13 +2,13 @@ use ahash::{AHasher, RandomState};
 use std::collections::{HashMap, HashSet};
 use std::{cell::RefCell, error::Error, rc::Rc};
 
-use agent::{Agent, WorkType};
-use error;
-use simulation::SimConfig;
+use crate::agent::{Agent, WorkType};
+use crate::error;
+use crate::simulation::SimConfig;
 
 use rand::{rngs::StdRng, Rng};
 
-use MAKE_CONTACT_MATRIX;
+use crate::MAKE_CONTACT_MATRIX;
 
 #[derive(Debug, PartialEq, std::cmp::Eq, Hash, Clone)]
 pub struct Patch {
@@ -238,8 +238,8 @@ impl World {
 	}
 
 	pub fn get_patch_in_square(self: &mut Self, loc: &Patch, max_distance: &f64) -> Patch {
-		let dx = self.rng.gen::<f64>() * 2.0 * max_distance - max_distance;
-		let dy = self.rng.gen::<f64>() * 2.0 * max_distance - max_distance;
+		let dx = self.rng.r#gen::<f64>() * 2.0 * max_distance - max_distance;
+		let dy = self.rng.r#gen::<f64>() * 2.0 * max_distance - max_distance;
 		Patch {
 			x: ((loc.x as f64 + dx) as u32).rem_euclid(self.width),
 			y: ((loc.y as f64 + dy) as u32).rem_euclid(self.height),
@@ -247,8 +247,8 @@ impl World {
 	}
 
 	pub fn move_in_random_direction(self: &mut Self, loc: &Patch, max_distance: &f64) -> Patch {
-		let distance = self.rng.gen::<f64>() * max_distance;
-		let angle = self.rng.gen::<f64>() * std::f64::consts::PI;
+		let distance = self.rng.r#gen::<f64>() * max_distance;
+		let angle = self.rng.r#gen::<f64>() * std::f64::consts::PI;
 		Patch {
 			x: ((loc.x as f64 + 0.5 + distance * angle.cos()) as u32).rem_euclid(self.width),
 			y: ((loc.y as f64 + 0.5 + distance * angle.sin()) as u32).rem_euclid(self.height),
@@ -256,9 +256,9 @@ impl World {
 	}
 
 	pub fn get_random_patch_in_radius(self: &mut Self, loc: &Patch, max_distance: &f64) -> Patch {
-		let draw = self.rng.gen::<f64>();
+		let draw = self.rng.r#gen::<f64>();
 		let distance = draw * draw * max_distance;
-		let angle = self.rng.gen::<f64>() * std::f64::consts::PI;
+		let angle = self.rng.r#gen::<f64>() * std::f64::consts::PI;
 		Patch {
 			x: ((loc.x as f64 + 0.5 + distance * angle.cos()) as u32).rem_euclid(self.width),
 			y: ((loc.y as f64 + 0.5 + distance * angle.sin()) as u32).rem_euclid(self.height),

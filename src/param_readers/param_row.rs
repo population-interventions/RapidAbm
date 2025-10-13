@@ -2,9 +2,9 @@ use rand::rngs::StdRng;
 use serde::Deserialize;
 use std::{error::Error, path::PathBuf};
 
-use cov_matrix::CovMatrixSet;
-use dist;
-use error;
+use crate::cov_matrix::CovMatrixSet;
+use crate::dist;
+use crate::error;
 
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]

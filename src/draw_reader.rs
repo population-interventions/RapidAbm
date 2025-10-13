@@ -5,17 +5,17 @@ use std::{convert::TryInto, error::Error, path::PathBuf};
 use csv;
 use serde::{Deserialize, Serialize};
 
-use cov_matrix::CovMatrixSet;
-use dist;
-use error;
-use param_readers::disease_params::DiseaseParameters;
-use param_readers::global_params::GlobalParameters;
-use param_readers::param_row::ParameterRow;
-use param_readers::protection_params::ProtectionParameters;
-use param_readers::track_params::TrackParameters;
-use policy;
-use simulation;
-use vaccine::VaccineWave;
+use crate::cov_matrix::CovMatrixSet;
+use crate::dist;
+use crate::error;
+use crate::param_readers::disease_params::DiseaseParameters;
+use crate::param_readers::global_params::GlobalParameters;
+use crate::param_readers::param_row::ParameterRow;
+use crate::param_readers::protection_params::ProtectionParameters;
+use crate::param_readers::track_params::TrackParameters;
+use crate::policy;
+use crate::simulation;
+use crate::vaccine::VaccineWave;
 
 #[derive(Default, Debug, Deserialize, Serialize, Clone)]
 #[serde(deny_unknown_fields)]

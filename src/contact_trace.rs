@@ -1,13 +1,13 @@
 use rand::rngs::StdRng;
 use std::error::Error;
 
-use draw_reader::DrawParams;
-use observer::{Observer, OutEntry};
-use param_readers::track_params::TrackParameters;
-use policy::Policy;
-use simulation::SimConfig;
+use crate::draw_reader::DrawParams;
+use crate::observer::{Observer, OutEntry};
+use crate::param_readers::track_params::TrackParameters;
+use crate::policy::Policy;
+use crate::simulation::SimConfig;
 
-use dist;
+use crate::dist;
 
 pub struct ContactTrace {
 	pub pervasive_track_chance: f64,

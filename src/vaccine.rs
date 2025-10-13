@@ -2,16 +2,16 @@ use rand::rngs::StdRng;
 use serde::Deserialize;
 use std::error::Error;
 
-use draw_reader::DrawParams;
-use family::Person;
-use observer::OutEntry;
-use param_readers::protection_params::ProtectionParameters;
-use protection::Protection;
-use simulation::SimConfig;
+use crate::draw_reader::DrawParams;
+use crate::family::Person;
+use crate::observer::OutEntry;
+use crate::param_readers::protection_params::ProtectionParameters;
+use crate::protection::Protection;
+use crate::simulation::SimConfig;
 
-use dist;
-use error;
-use input;
+use crate::dist;
+use crate::error;
+use crate::input;
 
 #[derive(Debug, Deserialize, Clone)]
 #[serde(deny_unknown_fields)]

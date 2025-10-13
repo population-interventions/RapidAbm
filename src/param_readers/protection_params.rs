@@ -8,12 +8,12 @@ use std::path::PathBuf;
 use structmap::FromMap;
 use structmap_derive::FromMap;
 
-use cov_matrix::CovMatrixSet;
-use error;
-use observer::OutEntry;
-use param_readers::field_count::FieldCount;
-use param_readers::param_row::ParameterRow;
-use util;
+use crate::cov_matrix::CovMatrixSet;
+use crate::error;
+use crate::observer::OutEntry;
+use crate::param_readers::field_count::FieldCount;
+use crate::param_readers::param_row::ParameterRow;
+use crate::util;
 
 const ODDS_RATIO_PARAM_COUNT: usize = 10;
 

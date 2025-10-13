@@ -6,11 +6,11 @@ use std::collections::{BTreeMap, HashMap};
 use std::path::PathBuf;
 use std::{error::Error, fmt};
 
-use csv;
-use error;
-use serde::{Deserialize, Serialize};
+use crate::csv;
+use crate::error;
+use crate::serde::{Deserialize, Serialize};
 
-use dist;
+use crate::dist;
 
 pub struct CovMatrixSet {
 	result_cache: HashMap<PathBuf, Vec<f64>>,

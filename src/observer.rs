@@ -4,14 +4,14 @@ use std::error::Error;
 use std::{cell::RefCell, fs, path, rc::Rc};
 
 use crate::{input, MAKE_CONTACT_MATRIX, MAX_AGE};
-use agent::Agent;
-use draw_reader::DrawParams;
-use infection::InfectStatus;
-use input::Cohort;
-use policy::Policy;
-use simulation::Simulation;
-use util;
-use world::World;
+use crate::agent::Agent;
+use crate::draw_reader::DrawParams;
+use crate::infection::InfectStatus;
+use crate::input::Cohort;
+use crate::policy::Policy;
+use crate::simulation::Simulation;
+use crate::util;
+use crate::world::World;
 
 use crate::simulation::SimConfig;
 

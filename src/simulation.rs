@@ -4,23 +4,23 @@ use std::{cell::RefCell, default::Default, error::Error, path::PathBuf, rc::Rc, 
 use structmap::FromMap;
 use structmap_derive::FromMap;
 
-use agent::Agent;
-use contact_trace::ContactTrace;
-use draw_reader::DrawParams;
-use family::Family;
-use fancy_output::Gif;
-use infection::InfectionSelector;
-use input::Cohort;
-use observer::Observer;
-use policy::Policy;
-use profile;
-use vaccine::VaccineRollout;
-use world::World;
+use crate::agent::Agent;
+use crate::contact_trace::ContactTrace;
+use crate::draw_reader::DrawParams;
+use crate::family::Family;
+use crate::fancy_output::Gif;
+use crate::infection::InfectionSelector;
+use crate::input::Cohort;
+use crate::observer::Observer;
+use crate::policy::Policy;
+use crate::profile;
+use crate::vaccine::VaccineRollout;
+use crate::world::World;
 
-use dist;
-use input;
+use crate::dist;
+use crate::input;
 
-use MAKE_CONTACT_MATRIX;
+use crate::MAKE_CONTACT_MATRIX;
 
 #[derive(PartialEq, Debug, Clone, Serialize, Deserialize)]
 pub enum FamilyGenerator {
@@ -273,7 +273,7 @@ impl Simulation {
 mod tests {
 	use super::*;
 	use more_asserts;
-	use observer;
+	use crate::observer;
 	use std::env;
 
 	#[test]

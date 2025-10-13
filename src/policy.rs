@@ -1,15 +1,15 @@
 use rand::rngs::StdRng;
 use std::error::Error;
 
-use agent::{Agent, WorkType};
-use draw_reader::{DrawParams, PolicyParameters};
-use infection::InfectStatus;
-use observer::Observer;
-use param_readers::global_params::GlobalParameters;
-use simulation::SimConfig;
+use crate::agent::{Agent, WorkType};
+use crate::draw_reader::{DrawParams, PolicyParameters};
+use crate::infection::InfectStatus;
+use crate::observer::Observer;
+use crate::param_readers::global_params::GlobalParameters;
+use crate::simulation::SimConfig;
 
-use dist;
-use util;
+use crate::dist;
+use crate::util;
 
 use crate::MAX_AGE;
 

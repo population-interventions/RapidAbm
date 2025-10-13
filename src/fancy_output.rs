@@ -2,7 +2,7 @@ use gif::Repeat;
 use std::fs::File;
 use std::{cell::RefCell, path::PathBuf, rc::Rc};
 
-use agent::Agent;
+use crate::agent::Agent;
 
 pub struct Gif {
 	encoder: gif::Encoder<File>,

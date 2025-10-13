@@ -6,9 +6,9 @@ use serde::{Deserialize, Serialize};
 use statrs::distribution::ContinuousCDF;
 use std::{error::Error, fmt};
 
-use error;
-use family;
-use util;
+use crate::error;
+use crate::family;
+use crate::util;
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct UncertaintySpecifiationError {

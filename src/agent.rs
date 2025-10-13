@@ -1,29 +1,28 @@
 use rand::{rngs::StdRng, seq::SliceRandom};
 use serde::Deserialize;
 use std::collections::HashMap;
-use std::{cell::RefCell, error::Error, rc::Rc};
+use std::{cell::RefCell, error::Error, rc::Rc, hash::Hash, hash::Hasher};
 
-use contact_trace::ContactTrace;
-use draw_reader::DrawParams;
-use infection::{Infection, InfectionSelector};
-use input::Cohort;
-use observer::Observer;
-use policy::{Policy, PolicyStage};
-use profile::Profiler;
-use protection::Protection;
-use simulation::SimConfig;
-use std::hash::{Hash, Hasher};
-use world::{Patch, World};
+use crate::contact_trace::ContactTrace;
+use crate::draw_reader::DrawParams;
+use crate::infection::{Infection, InfectionSelector};
+use crate::input::Cohort;
+use crate::observer::Observer;
+use crate::policy::{Policy, PolicyStage};
+use crate::profile::Profiler;
+use crate::protection::Protection;
+use crate::simulation::SimConfig;
+use crate::world::{Patch, World};
 
-use dist;
-use error;
-use family;
-use input;
-use util;
-use vaccine::VaccineRollout;
+use crate::dist;
+use crate::error;
+use crate::family;
+use crate::input;
+use crate::util;
+use crate::vaccine::VaccineRollout;
 
 use crate::MAX_AGE;
-use MAKE_CONTACT_MATRIX;
+use crate::MAKE_CONTACT_MATRIX;
 
 #[derive(PartialEq, Debug, Clone)]
 pub enum HomeType {

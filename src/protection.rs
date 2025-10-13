@@ -3,9 +3,9 @@ use serde::{Deserialize, Serialize};
 use structmap::FromMap;
 use structmap_derive::FromMap;
 
-use dist;
-use param_readers::protection_params::ProtectionParameters;
-use util;
+use crate::dist;
+use crate::param_readers::protection_params::ProtectionParameters;
+use crate::util;
 
 pub struct Protection {
 	pub start_day: i32,

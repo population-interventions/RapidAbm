@@ -6,12 +6,12 @@ use serde::{Deserialize, Serialize};
 use structmap::FromMap;
 use structmap_derive::FromMap;
 
-use cov_matrix::CovMatrixSet;
-use error;
-use param_readers::field_count::FieldCount;
-use param_readers::param_row::ParameterRow;
-use simulation;
-use util;
+use crate::cov_matrix::CovMatrixSet;
+use crate::error;
+use crate::param_readers::field_count::FieldCount;
+use crate::param_readers::param_row::ParameterRow;
+use crate::simulation;
+use crate::util;
 
 #[derive(FromMap, Debug, Deserialize, Serialize, Clone)]
 #[serde(deny_unknown_fields)]
