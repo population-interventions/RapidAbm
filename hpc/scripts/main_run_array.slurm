@@ -6,7 +6,7 @@
 #SBATCH --job-name="Array"
 
 #module load GCCcore/11.3.0
-#module load Rust/1.78.0
+#module load Rust/1.87.0
 #cd /data/gpfs/projects/punim1497/abm/rapidAbm
 #cargo run --release --target-dir $scratch/$name/build $name ${SLURM_ARRAY_TASK_ID} $scratch/$name/output
 

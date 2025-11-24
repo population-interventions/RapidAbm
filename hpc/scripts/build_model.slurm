@@ -8,7 +8,7 @@
 
 date '+%A %W %Y %X'
 module load GCCcore/11.3.0
-module load Rust/1.78.0
+module load Rust/1.87.0
 cd /data/gpfs/projects/punim1497/abm/rapidAbm
 cargo build --release --target-dir $scratch/build/$name
 date '+%A %W %Y %X'

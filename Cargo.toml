@@ -22,7 +22,7 @@ structmap = "0.1"
 structmap-derive = "0.1"
 
 [target.'cfg(not(target_os = "windows"))'.dependencies]
-pprof = { version = "0.13.0", features = ["flamegraph"] }
+pprof = { version = "0.15.0", features = ["flamegraph"] }
 
 [features]
 _profile_broken = []
