@@ -28,7 +28,7 @@
 	},
 	"disease_params" : {
 		"default_disease_id" : 0,
-		"infectivity_mult" : 0.220854338866988,
+		"infectivity_mult" : 0.20918408304025915,
 		"hosp_admit_time_prop": 0.8,
 		"disease_variants" : [
 			"data/disease_x/disease.csv"

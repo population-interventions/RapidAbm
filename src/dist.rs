@@ -1,7 +1,7 @@
 use nalgebra::{Cholesky, DMatrix};
 use ndarray::{Array1, Array2};
 use rand::{rngs::StdRng, Rng, SeedableRng};
-use rand_distr::{Beta, Distribution, Normal};
+use rand_distr::{Beta, Distribution, Normal, Gamma};
 use serde::{Deserialize, Serialize};
 use statrs::distribution::ContinuousCDF;
 use std::{error::Error, fmt};
@@ -20,6 +20,7 @@ pub enum InputDistType {
 	Beta,
 	Normal,
 	LogNormal,
+	Gamma,
 	Uniform,
 	LogUniform,
 	LogOddsUniform,
@@ -48,6 +49,13 @@ pub enum DistType {
 		log_std: f64,
 		log_lower: Option<f64>,
 		log_upper: f64,
+	},
+	Gamma {
+		dist: Gamma<f64>,
+		shape: f64,
+		scale: f64,
+		lower: Option<f64>,
+		upper: f64,
 	},
 	Uniform {
 		lower: f64,
@@ -78,6 +86,7 @@ impl DistType {
 				upper: upper,
 			},
 			InputDistType::LogNormal => DistType::get_log_normal_parameters(mean, std, lower, upper)?,
+			InputDistType::Gamma => DistType::get_gamma_parameters(mean, std, lower, upper)?,
 			InputDistType::Uniform => DistType::Uniform {
 				lower: lower,
 				upper: upper,
@@ -106,8 +115,28 @@ impl DistType {
 		})
 	}
 
+	fn get_gamma_parameters(mean: f64, std: f64, lower: f64, upper: f64) -> Result<DistType, Box<dyn Error>> {
+		let shape = f64::powi(mean / std, 2);
+		let scale = f64::powi(std, 2) / mean;
+		Ok(DistType::Gamma {
+			dist: Gamma::new(shape, scale)?,
+			shape: shape,
+			scale: scale,
+			upper: upper.ln(),
+			lower: if lower > 0.0 { Some(lower.ln()) } else { None },
+		})
+	}
+
 	fn get_normal_percentile(mean: f64, std: f64, lower: Option<f64>, upper: Option<f64>, percentile: f64) -> Result<f64, Box<dyn Error>> {
 		let dist = statrs::distribution::Normal::new(mean, std)?;
+		let lower_percentile = if let Some(lower) = lower { dist.cdf(lower) } else { 0.0 };
+		let upper_percentile = if let Some(upper) = upper { dist.cdf(upper) } else { 1.0 };
+		let percentile = lower_percentile + (upper_percentile - lower_percentile) * percentile;
+		Ok(dist.inverse_cdf(percentile))
+	}
+
+	fn get_gamma_percentile(shape: f64, scale: f64, lower: Option<f64>, upper: Option<f64>, percentile: f64) -> Result<f64, Box<dyn Error>> {
+		let dist = statrs::distribution::Gamma::new(shape, scale)?;
 		let lower_percentile = if let Some(lower) = lower { dist.cdf(lower) } else { 0.0 };
 		let upper_percentile = if let Some(upper) = upper { dist.cdf(upper) } else { 1.0 };
 		let percentile = lower_percentile + (upper_percentile - lower_percentile) * percentile;
@@ -171,6 +200,13 @@ impl DistType {
 					log_lower,
 					log_upper,
 				} => Ok(DistType::get_normal_percentile(*log_mean, *log_std, *log_lower, Some(*log_upper), *percentile)?.exp()),
+				DistType::Gamma {
+					dist,
+					shape,
+					scale,
+					lower,
+					upper,
+				} => Ok(DistType::get_gamma_percentile(*shape, *scale, *lower, Some(*upper), *percentile)?),
 				DistType::Uniform { lower, upper } => Ok(lower * (1.0 - percentile) + upper * percentile),
 				DistType::LogUniform { log_lower, log_upper } => Ok(f64::exp(*log_lower * (1.0 - percentile) + *log_upper * percentile)),
 				DistType::LogOddsUniform {
@@ -206,6 +242,13 @@ impl DistType {
 				log_lower,
 				log_upper,
 			} => draw_normal_from_dist(log_dist, log_lower.unwrap_or(-1000000000.0), *log_upper, rng).exp(),
+			DistType::Gamma {
+				dist,
+				shape,
+				scale,
+				lower,
+				upper,
+			} => draw_gamma_from_dist(dist, lower.unwrap_or(-1000000000.0), *upper, rng),
 			DistType::Uniform { lower, upper } => draw_uniform(*lower, *upper, rng),
 			DistType::LogUniform { log_lower, log_upper } => f64::exp(draw_uniform(*log_lower, *log_upper, rng)),
 			DistType::LogOddsUniform {
@@ -304,6 +347,14 @@ pub fn draw_normal_integer(mean: f64, std: f64, lower: f64, upper: f64, rng: &mu
 }
 
 pub fn draw_normal_from_dist(dist: &Normal<f64>, lower: f64, upper: f64, rng: &mut StdRng) -> f64 {
+	let mut result = dist.sample(rng);
+	while result < lower || result >= upper {
+		result = dist.sample(rng);
+	}
+	result
+}
+
+pub fn draw_gamma_from_dist(dist: &Gamma<f64>, lower: f64, upper: f64, rng: &mut StdRng) -> f64 {
 	let mut result = dist.sample(rng);
 	while result < lower || result >= upper {
 		result = dist.sample(rng);
