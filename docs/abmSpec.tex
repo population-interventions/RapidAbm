@@ -9,6 +9,7 @@
 \renewcommand{\baselinestretch}{1}
 \usepackage[obeyspaces]{url}
 \usepackage{listings}
+\usepackage{hyperref}
 
 \usepackage[colorinlistoftodos,prependcaption,textsize=small]{todonotes}
 
@@ -126,7 +127,12 @@
 \tableofcontents
 
 \section{Overview}
-This model runs an agent based model to simulate a pandemic.
+This model runs an agent based model to simulate a pandemic. It consists of two components.
+\begin{enumerate}
+	\item A Rust-based ABM.
+	\item A Python-based wrapper.
+\end{enumerate}
+The ABM is optimised to efficiently simulate pandemics, while the wrapper is responsible for setting up the ABM and executing multiple draws. The ABM has a strict configuration file format and only knows how to produce model output for a single run. The wrapper modifies ABM configuration files, controls the seeding of the ABM, and aggregates the output. Both components have specification files.
 
 \subsection{Specification Format}
 The model uses \path{.json} files for model specification and some types of input data. This is a structured data format that can be opened with any text editor. Json  is a very particular format requiring exact syntax. Errors can be found by entering files into an online json checker, found via a search engine.
@@ -153,27 +159,6 @@ This documentation defines additional types on top of the inbuilt basic types. N
 \end{xltabular}
 Later section of this documentation use these types to specify the format of \path{.json} files. It is important that input data has the correct type. Parameters followed by an asterisk (\path{*}) are ``optional'' in the sense that they are not necessarily required, although in some cases the model might require at least or exactly one of a few optional parameters to be set.
 
-\section{Configuration}
-The model is configured by a specification file found in \path{model_specs}. The parameters are as follows.
-
-\begin{xltabular}{\linewidth}{| l | l | X |} \hline
-	Name & Type & Description \\ \hline 
-	\path{draw_index} & $\textbf{integer}$ & The draw identified of the model. This can be overridden with the second command line argument. \\ \hline
-	\path{fixed_draws} & $\textbf{bool}$ & If true, then \path{draw_index} is used to seed the randomness of the model. Otherwise the randomness is seeded from entropy. \\ \hline
-	\path{sim_days} & $\textbf{integer}$ & The number of days that the model is run for. \\ \hline
-	\path{global_params} & $\textbf{table}$ & Global simulation parameters. See Section \ref{conf:parameter_file}. \\ \hline
-	\path{world_params} & $\textbf{table}$ & Configuration for the world size and location density. See Section \ref{conf:world_params}. \\ \hline
-	\path{init_params} & $\textbf{table}$ & Configuration for model initialisation. See Section \ref{conf:init_params}. \\ \hline
-	\path{agent_params} & $\textbf{table}$ & Configuration for agent generation and behaviour. See Section \ref{conf:agent_params}. \\ \hline
-	\path{disease_params} & $\textbf{table}$ & Configuration for diseases. See Section \ref{conf:disease_params}. \\ \hline
-	\path{vaccine_params} & $\textbf{table}$ & Configuration for vaccines and the vaccine rollout. See Section \ref{conf:vaccine_params}. \\ \hline
-	\path{contact_tracing} & $\textbf{table}$ & Configuration of the infection noticing and tracing system. See Section \ref{conf:contact_tracing}. \\ \hline
-	\path{policy_params} & $\textbf{table}$ & Global simulation parameters that should be drawn. See Section \ref{conf:policy_params}. \\ \hline
-	\path{calibration*} & $\textbf{table}$ & Configuration of calibration. See Section \ref{conf:calibration}. \\ \hline
-	\path{output} & $\textbf{table}$ & Configuration of the outputs of the model. See Section \ref{conf:output}. \\ \hline
-	\path{hpc_params*} & $\textbf{table}$ & Configuration that controls how the model runs on the high performance computing cluster. See Section \ref{conf:hpc_params}. \\ \hline
-\end{xltabular}
-
 \subsection{Drawable Parameter Files}\label{sec:inputFile}
 
 Model parameters of type $\textbf{path[csv]}$ refer to standalone csv tables. Many of these files are drawable parameter files, which accepts the following columns.
@@ -193,8 +178,9 @@ The following distribution types are available. Every distribution that uses \pa
 	\path{LogUniform} & A uniform distribution on the log scale. $e^{\text{Uniform}(\ln \text{lower}, \ln \text{upper})}$. \\ \hline
 	\path{LogOddsUniform} & A uniform distribution on the log odds scale. First \path{lower} and \path{upper} are converted from probabilities to log odds, then a value is drawn uniformly between them, then the value is converted back to a probability. \\ \hline
 	\path{Beta} & A beta distribution that is rescaled and shifted to range from \path{lower} to \path{upper}. \\ \hline
-	\path{Normal} & A normal distribution with the specified shape and bounds. \\ \hline
-	\path{LogNormal} & A log normal distribution with the specified shape and bounds. \\ \hline
+	\path{Gamma} & A gamma distribution with the specified mean, standard deviation, and bounds. \\ \hline
+	\path{Normal} & A normal distribution with the specified mean, standard deviation, and bounds. \\ \hline
+	\path{LogNormal} & A log normal distribution with the specified mean, standard deviation, and bounds. These parameters are on the untransformed scale. \\ \hline
 \end{xltabular}
 
 Covariance work as follows.
@@ -209,7 +195,26 @@ Correlations are induced first by the model drawing standard normal distribution
 
 Each covariance matrix is drawn from once per run. This allows many parameters to correlate to a small matrix, but it also means that distinct correlations require distinct matrices. There are many arcane ways make a matrix that isn't positive semi-definite, but they amount to trying to set up logically inconsistent correlations.
 
-\section{Parameter Tables}
+\section{ABM Configuration}
+The ABM is configured by a specification file found in \path{model_specs}. The parameters are as follows.
+
+\begin{xltabular}{\linewidth}{| l | l | X |} \hline
+	Name & Type & Description \\ \hline 
+	\path{draw_index} & $\textbf{integer}$ & The draw identified of the model. This can be overridden with the second command line argument. \\ \hline
+	\path{fixed_draws} & $\textbf{bool}$ & If true, then \path{draw_index} is used to seed the randomness of the model. Otherwise the randomness is seeded from entropy. \\ \hline
+	\path{sim_days} & $\textbf{integer}$ & The number of days that the model is run for. \\ \hline
+	\path{global_params} & $\textbf{table}$ & Global simulation parameters. See Section \ref{conf:parameter_file}. \\ \hline
+	\path{world_params} & $\textbf{table}$ & Configuration for the world size and location density. See Section \ref{conf:world_params}. \\ \hline
+	\path{init_params} & $\textbf{table}$ & Configuration for model initialisation. See Section \ref{conf:init_params}. \\ \hline
+	\path{agent_params} & $\textbf{table}$ & Configuration for agent generation and behaviour. See Section \ref{conf:agent_params}. \\ \hline
+	\path{disease_params} & $\textbf{table}$ & Configuration for diseases. See Section \ref{conf:disease_params}. \\ \hline
+	\path{vaccine_params} & $\textbf{table}$ & Configuration for vaccines and the vaccine rollout. See Section \ref{conf:vaccine_params}. \\ \hline
+	\path{contact_tracing} & $\textbf{table}$ & Configuration of the infection noticing and tracing system. See Section \ref{conf:contact_tracing}. \\ \hline
+	\path{policy_params} & $\textbf{table}$ & Global simulation parameters that should be drawn. See Section \ref{conf:policy_params}. \\ \hline
+	\path{calibration*} & $\textbf{table}$ & Configuration of calibration. See Section \ref{conf:calibration}. \\ \hline
+	\path{output} & $\textbf{table}$ & Configuration of the outputs of the model. See Section \ref{conf:output}. \\ \hline
+	\path{hpc_params*} & $\textbf{table}$ & Configuration that controls how the model runs on the high performance computing cluster. See Section \ref{conf:hpc_params}. \\ \hline
+\end{xltabular}
 
 \subsection{Global Parameters}\label{conf:parameter_file}
 The table \path{global_params} has the following keys.
@@ -618,7 +623,7 @@ Output is specified in the \path{output}. A lot of this is going to be booleans 
 
 \subsection{HPC Parameters}\label{conf:hpc_params}
 
-Different models take different amounts of time and space to run.
+These parameters are only used when the model is run on the HPC without the wrapper. This is done by running \path{simple_array.sh} on the HPC, which invokes \path{hpc/simple_array_run.sh}. This method of running the model is outdated.
 
 \begin{xltabular}{\linewidth}{| l | l | X |} \hline
 	Name & Type & Description \\ \hline 
@@ -631,5 +636,44 @@ Different models take different amounts of time and space to run.
 \subsection{Family Generation}\label{sec:familyGen}
 
 Perhaps Shania could write this up?
-	
+
+\section{Wrapper}
+
+The wrapper is a bundle of files that can be used to set up different types of model runs. Wrapper code is in \path{wrapper} and the specification files are in \path{model_specs/wrapper}.
+
+\subsection{$R_0$ Calibration}
+
+Model calibration is achieved by varying the transmissibility parameter until one is found that, on average, produces the desired $R_0$.
+
+The wrapper provides a calibration system via \path{run_cal_r0.py}. This can be run by running \path{calibrate.sh}, which invokes \path{hpc/calibrate_run.sh}. The wrapper specification takes the following parameters.
+
+\begin{xltabular}{\linewidth}{| l | l | X |} \hline
+	Name & Type & Description \\ \hline 
+	\path{base_model} & $\textbf{string}$ & The name of the ABM model for which to calibrate $R_0$. \\ \hline
+	\path{target} & $\textbf{number}$ & The target $R_0$. \\ \hline
+	\path{iterationsPerGuess} & $\textbf{integer}$ & The number of ABM runs average over for each guess at the transmissibility parameter. A value of $1$ is fine, as there are many infected agents in each ABM. \\ \hline
+	\path{proximityWeightScale} & $\textbf{number}$ & Extra weight that is applied to guess evaluations that end up close to the target. This has the effect of discounting outliers. Set to $0$ to use no extra weight. \\ \hline
+	\path{guessRandomRange} & $\textbf{number}$ & Each guess is varied by plus or minus this amount. This ensures that calibration draws in the vicinity of its best guess, rather than hone in on a solution too early. \\ \hline
+	\path{logScale} & $\textbf{bool}$ & If \path{true}, then the target and outcomes are compared on the long scale. \\ \hline
+	\path{iterations} & $\textbf{integer}$ & How many iterations to run before settling on a final guess. \\ \hline
+\end{xltabular}
+
+The wrapper creates a $R_0$ calibration model by running \path{wrapper/source/spec_gen.CovertToR0Cal} on \path{base_model}. This puts the model in calibration mode, using parameters from Section \ref{conf:calibration}, and disables many model components.
+\begin{itemize}
+	\item Sets $1\%$ of the population to start the model infected.
+	\item Blocks non-initial infections from spreading diseases.
+	\item Causes the model to end after there are no more initial infections.
+	\item Forces the lockdown policy to Stage 0.
+	\item Removes contact tracing, incursions, vaccines, and self-infection noticing.
+\end{itemize}
+The wrapper runs the model many times in series. After each run the $R_0$ is calculated by dividing the infections caused during the run by the number of initial infections. This is used to inform future guesses, and the final $R_0$.
+
+The calibration process keeps track of all $R_0$ evaluations, not just the last one as would a standard simulated annealing, since the parameter uncertainty and stochasticity is still present in the model.
+
+\subsection{Main Model Runs}
+
+\section{Running on the HPC}
+
+
+
 \end{document}
