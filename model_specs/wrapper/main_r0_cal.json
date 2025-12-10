@@ -1,5 +1,5 @@
 {
-	"hpc_time" : "16:00:00",
+	"hpc_time" : "24:00:00",
 	"hpc_memory" : "10000",
 	"base_model" : "big_x",
 	"iterationsPerGuess" : 1,

@@ -8,3 +8,6 @@
 /wrapper/source/__pycache__/*.pyc
 /wrapper/source/include/__pycache__/*.pyc
 /data/bla.txt
+/docs/abmSpec.out
+/flamegraph - Copy.svg
+/flamegraph.svg
