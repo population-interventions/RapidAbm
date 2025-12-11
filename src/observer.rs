@@ -542,6 +542,18 @@ impl<'a> Observer {
 		output.push(OutEntry::new(
 			"global",
 			0,
+			"param_draw",
+			state.config.param_draw as f64,
+		));
+		output.push(OutEntry::new(
+			"global",
+			0,
+			"sim_draw",
+			state.config.param_draw as f64,
+		));
+		output.push(OutEntry::new(
+			"global",
+			0,
 			"isolation_effect",
 			state.draw_params.global.isolation_effect,
 		));

@@ -23,12 +23,19 @@ def RunModel(modelName, specName, scratchDir, index, copiedSpec=False):
 	return indexOutput
 
 
-def RunModelRaw(modelName, specPath, specName, outputPath, scratchDir, index):
+def RunModelRaw(modelName, specPath, specName, outputPath, scratchDir, index, paramDraw=False, simDraw=False):
 	if os.name == 'nt':
 		binPath = '../target/release/rapid_abm.exe'
 	else:
 		binPath = '{}/build/{}/release/rapid_abm'.format(scratchDir, modelName)
-	
-	exitCode = subprocess.check_call([binPath, specName, str(index), outputPath, specPath], cwd='..')
+	if paramDraw is False:
+		paramDraw = index
+	if simDraw is False:
+		simDraw = paramDraw
+	args = [
+		binPath, specName, str(index), outputPath,
+		specPath, str(paramDraw), str(simDraw)]
+	print("args", args)
+	exitCode = subprocess.check_call(args, cwd='..')
 	indexOutput = '{}/{}'.format(outputPath, index)
 	return indexOutput

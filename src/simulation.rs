@@ -30,6 +30,8 @@ pub enum FamilyGenerator {
 
 #[derive(Debug)]
 pub struct SimConfig {
+	pub(crate) param_draw: u64,
+	pub(crate) sim_draw: u64,
 	pub(crate) world: input::WorldConfig,
 	pub(crate) init: input::InitConfig,
 	pub(crate) track: input::TrackConfig,
@@ -47,6 +49,8 @@ pub struct SimConfig {
 impl Default for SimConfig {
 	fn default() -> Self {
 		SimConfig {
+			param_draw: 0,
+			sim_draw: 0,
 			global: input::GlobalConfig::default(),
 			world: input::WorldConfig::default(),
 			init: input::InitConfig::default(),
@@ -79,15 +83,15 @@ pub struct Simulation {
 }
 
 impl Simulation {
-	pub fn init_simulation(config: SimConfig, mut master_rng: StdRng) -> Result<Simulation, Box<dyn Error>> {
-		let world_rng = StdRng::seed_from_u64(master_rng.next_u64());
-		let infection_rng = StdRng::seed_from_u64(master_rng.next_u64());
-		let vaccine_rng = StdRng::seed_from_u64(master_rng.next_u64());
-		let policy_rng = StdRng::seed_from_u64(master_rng.next_u64());
-		let trace_rng = StdRng::seed_from_u64(master_rng.next_u64());
+	pub fn init_simulation(config: SimConfig, mut parameter_rng: StdRng, mut sim_rng: StdRng) -> Result<Simulation, Box<dyn Error>> {
+		let world_rng = StdRng::seed_from_u64(sim_rng.next_u64());
+		let infection_rng = StdRng::seed_from_u64(sim_rng.next_u64());
+		let vaccine_rng = StdRng::seed_from_u64(sim_rng.next_u64());
+		let policy_rng = StdRng::seed_from_u64(sim_rng.next_u64());
+		let trace_rng = StdRng::seed_from_u64(sim_rng.next_u64());
 
 		let population_structure = input::get_population_structure(&config.agent.population_file)?;
-		let draw_params = DrawParams::new(&config, &mut master_rng)?;
+		let draw_params = DrawParams::new(&config, &mut parameter_rng)?;
 		let world = Rc::new(RefCell::new(World::init_world(&config, world_rng)?));
 		print!("World Initialized\n");
 
@@ -110,7 +114,7 @@ impl Simulation {
 				FamilyGenerator::Victoria => &Family::generate_basic_family,
 				FamilyGenerator::Huge => &Family::get_huge_family,
 			},
-			&mut master_rng,
+			&mut sim_rng,
 		)?;
 		world.borrow_mut().set_agents_ordered(agents_ordered);
 		print!("Agents Initialized\n");
@@ -138,7 +142,7 @@ impl Simulation {
 			draw_params: draw_params,
 			infection_selector: infection_selector,
 			vaccine_schedule: vaccine_schedule,
-			rng: master_rng,
+			rng: sim_rng,
 			policy: policy,
 			out_gif: opt_out_gif,
 		};
@@ -290,7 +294,7 @@ mod tests {
 			},
 			..SimConfig::default()
 		};
-		let state = Simulation::init_simulation(test_conf, StdRng::seed_from_u64(0));
+		let state = Simulation::init_simulation(test_conf, StdRng::seed_from_u64(0), StdRng::seed_from_u64(0));
 		match state {
 			Err(err) => {
 				// Ideally I would cast to error::ModelSpecError, but I'm not going to
@@ -320,7 +324,7 @@ mod tests {
 			sim_days: 150,
 			..SimConfig::default()
 		};
-		let state = Simulation::init_simulation(test_conf, StdRng::seed_from_u64(0));
+		let state = Simulation::init_simulation(test_conf, StdRng::seed_from_u64(0), StdRng::seed_from_u64(0));
 		let state = state.unwrap().run_simulation().unwrap();
 
 		let agent_states = observer::get_current_agent_states(&state.agents);
@@ -355,7 +359,7 @@ mod tests {
 			sim_days: 150,
 			..SimConfig::default()
 		};
-		let state = Simulation::init_simulation(test_conf, StdRng::seed_from_u64(0));
+		let state = Simulation::init_simulation(test_conf, StdRng::seed_from_u64(0), StdRng::seed_from_u64(0));
 		let state = state.unwrap().run_simulation().unwrap();
 		let observer_status = state.observer.get_current_status();
 
@@ -391,7 +395,7 @@ mod tests {
 			sim_days: 150,
 			..SimConfig::default()
 		};
-		let state = Simulation::init_simulation(test_conf, StdRng::seed_from_u64(0));
+		let state = Simulation::init_simulation(test_conf, StdRng::seed_from_u64(0), StdRng::seed_from_u64(0));
 		let state = state.unwrap().run_simulation().unwrap();
 		let observer_status = state.observer.get_current_status();
 
@@ -417,7 +421,7 @@ mod tests {
 			sim_days: 150,
 			..SimConfig::default()
 		};
-		let state = Simulation::init_simulation(test_conf, StdRng::seed_from_u64(0));
+		let state = Simulation::init_simulation(test_conf, StdRng::seed_from_u64(0), StdRng::seed_from_u64(0));
 		let state = state.unwrap().run_simulation().unwrap();
 
 		let agent_states = observer::get_current_agent_states(&state.agents);

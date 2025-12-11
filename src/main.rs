@@ -41,7 +41,7 @@ extern crate pprof;
 pub const MAX_AGE: f64 = 100.0;
 pub const MAKE_CONTACT_MATRIX: bool = false;
 
-fn run_model(model_spec: &String, model_spec_path: &String, draw_index: &Option<u64>, output_dir: &String) {
+fn run_model(model_spec: &String, model_spec_path: &String, index: &Option<u64>, param_draw: &Option<u64>, sim_draw: &Option<u64>, output_dir: &String) {
 	println!("Start");
 	let init_start = Instant::now();
 
@@ -49,11 +49,11 @@ fn run_model(model_spec: &String, model_spec_path: &String, draw_index: &Option<
 		Ok(exe_path) => println!("Path of this executable is: {}", exe_path.display()),
 		Err(e) => println!("failed to get current exe path: {e}"),
 	};
-	println!("Running {} draw index {:?}, output {:?}", model_spec, draw_index, output_dir);
+	println!("Running {}, index {:?}, param draw {:?}, sim draw {:?}, output {:?}", model_spec, index, param_draw, sim_draw, output_dir);
 
-	let (config, master_rng) =
-		input::read_model_spec(&model_spec, &model_spec_path, &draw_index, &output_dir).expect("Error reading model spec");
-	let state = simulation::Simulation::init_simulation(config, master_rng);
+	let (config, param_rng, sim_rng) =
+		input::read_model_spec(&model_spec, &model_spec_path, &index, &param_draw, &sim_draw, &output_dir).expect("Error reading model spec");
+	let state = simulation::Simulation::init_simulation(config, param_rng, sim_rng);
 	let init_elapsed = init_start.elapsed();
 
 	let sim_start = Instant::now();
@@ -84,9 +84,9 @@ fn main() {
 	let model_spec = if args.len() > 1 {
 		String::from(&args[1])
 	} else {
-		String::from("default_conf")
+		String::from("tiny_x")
 	};
-	let draw_index: Option<u64> = if args.len() > 2 { args[2].trim().parse::<u64>().ok() } else { None };
+	let model_index: Option<u64> = if args.len() > 2 { args[2].trim().parse::<u64>().ok() } else { None };
 	let output_dir = if args.len() > 3 {
 		String::from(&args[3])
 	} else {
@@ -97,6 +97,16 @@ fn main() {
 	} else {
 		String::from("model_specs")
 	};
+	let init_draw = if args.len() > 5 {
+		args[5].trim().parse::<u64>().ok()
+	} else {
+		model_index.clone()
+	};
+	let sim_draw = if args.len() > 6 {
+		args[6].trim().parse::<u64>().ok()
+	} else {
+		init_draw.clone()
+	};
 
 	#[cfg(feature = "_profile_broken")]
 	{
@@ -104,7 +114,7 @@ fn main() {
 		use chrono::Local;
 		use pprof::ProfilerGuard;
 		let guard = ProfilerGuard::new(50_000).unwrap();
-		run_model(&model_spec, &model_spec_path, &draw_index, &output_dir);
+		run_model(&model_spec, &model_spec_path, &model_index, &output_dir);
 		match guard.report().build() {
 			Ok(report) => {
 				println!("Building flamegraph");
@@ -124,6 +134,6 @@ fn main() {
 	}
 	#[cfg(not(feature = "_profile_broken"))]
 	{
-		run_model(&model_spec, &model_spec_path, &draw_index, &output_dir);
+		run_model(&model_spec, &model_spec_path, &model_index, &init_draw, &sim_draw,  &output_dir);
 	}
 }

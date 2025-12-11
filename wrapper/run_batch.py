@@ -1,14 +1,15 @@
 import tqdm
 import itertools
 import sys
+import math
 
 import source.include.utilities as util
 import source.abm as abm
 import source.indexFilter as indexFilter
 
-modelName = sys.argv[1] if len(sys.argv) > 1 else 'small_stages'
+modelName = sys.argv[1] if len(sys.argv) > 1 else 'small_batch'
 scratchDir = sys.argv[2] if len(sys.argv) > 2 else 'C:/Dev/Repos/ABM/scratch'
-baseIndex = int(sys.argv[3]) if len(sys.argv) > 3 else 7
+baseIndex = int(sys.argv[3]) if len(sys.argv) > 3 else 20
 
 modelData = util.LoadJson('{}/{}/batch_config'.format(scratchDir, modelName))
 specPath = modelData['specs']['specPath']
@@ -20,7 +21,8 @@ util.WriteToFile("", '{}/filtered_runs/{}'.format(outPath, index))
 
 if util.Opt(modelData, ['specs', 'batch']):
 	for spec in modelData['specs']['batch']:
+		simDraw = math.floor(baseIndex / util.Opt(modelData, 'param_batch_size', 1))
 		modelOutput = abm.RunModelRaw(
 			modelName, specPath, spec,
-			'{}/main/{}'.format(outPath, spec), scratchDir, index)
+			'{}/main/{}'.format(outPath, spec), scratchDir, index, index, baseIndex + 5000)
 		

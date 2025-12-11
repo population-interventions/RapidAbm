@@ -325,9 +325,11 @@ fn value_to_u32_option(value: serde_json::Value) -> Option<u32> {
 pub fn read_model_spec(
 	model_name: &String,
 	model_spec_path: &String,
-	draw_index: &Option<u64>,
+	index: &Option<u64>,
+	param_draw: &Option<u64>,
+	sim_draw: &Option<u64>,
 	output_dir: &String,
-) -> Result<(simulation::SimConfig, StdRng), Box<dyn Error>> {
+) -> Result<(simulation::SimConfig, StdRng, StdRng), Box<dyn Error>> {
 	// This function is extremely silly. I had unsolveable lifetime and ownership problems with
 	// using a strongly typed json reader. Also, reading the config may end up having complicated
 	// optional branches.
@@ -338,14 +340,23 @@ pub fn read_model_spec(
 	let reader = std::io::BufReader::new(file);
 	let raw_config: serde_json::Value = serde_json::from_reader(reader)?;
 
-	let draw_index = draw_index.unwrap_or_else(|| serde_json::from_value(raw_config["draw_index"].clone()).unwrap());
-	let mut master_rng = if serde_json::from_value(raw_config["fixed_draws"].clone()).unwrap() {
-		StdRng::seed_from_u64(draw_index)
+	let index = index.unwrap_or_else(|| 0);
+	let param_draw = param_draw.unwrap_or_else(|| serde_json::from_value(raw_config["param_draw"].clone()).unwrap());
+	let param_rng = if serde_json::from_value(raw_config["fixed_param_draw"].clone()).unwrap() {
+		StdRng::seed_from_u64(param_draw)
+	} else {
+		StdRng::from_entropy()
+	};
+	let sim_draw = sim_draw.unwrap_or_else(|| serde_json::from_value(raw_config["sim_draw"].clone()).unwrap());
+	let sim_rng = if serde_json::from_value(raw_config["fixed_sim_draw"].clone()).unwrap() {
+		StdRng::seed_from_u64(sim_draw)
 	} else {
 		StdRng::from_entropy()
 	};
 
 	let config = simulation::SimConfig {
+		param_draw: param_draw,
+		sim_draw: sim_draw,
 		sim_days: serde_json::from_value(raw_config["sim_days"].clone()).unwrap(),
 		global: serde_json::from_value::<GlobalConfig>(raw_config["global_params"].clone()).unwrap(),
 		track: serde_json::from_value::<TrackConfig>(raw_config["contact_tracing"].clone()).unwrap(),
@@ -357,7 +368,7 @@ pub fn read_model_spec(
 		policy: serde_json::from_value::<PolicyConfig>(raw_config["policy_params"].clone()).unwrap(),
 		calibrate: serde_json::from_value::<Option<CalibrationConfig>>(raw_config["calibration"].clone()).unwrap(),
 		output: serde_json::from_value::<OutputConfig>(raw_config["output"].clone()).unwrap(),
-		out_path: Box::new(PathBuf::from(format!("{}/{}/", output_dir, draw_index))),
+		out_path: Box::new(PathBuf::from(format!("{}/{}/", output_dir, index))),
 	};
 
 	if let Some(out_age_days) = &config.output.age_output_days {
@@ -376,7 +387,7 @@ pub fn read_model_spec(
 	}
 
 	//print!("{:?}\n", &config);
-	Ok((config, master_rng))
+	Ok((config, param_rng, sim_rng))
 }
 
 pub fn get_population_structure(file: &Path) -> Result<Vec<Cohort>, Box<dyn Error>> {
