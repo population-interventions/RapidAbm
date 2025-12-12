@@ -21,8 +21,7 @@ util.WriteToFile("", '{}/filtered_runs/{}'.format(outPath, index))
 
 if util.Opt(modelData, ['specs', 'batch']):
 	for spec in modelData['specs']['batch']:
-		simDraw = math.floor(baseIndex / util.Opt(modelData, 'param_batch_size', 1))
+		simDraw = math.floor(baseIndex / util.Opt(modelData, 'param_batch_size', 1)) + 5000
 		modelOutput = abm.RunModelRaw(
 			modelName, specPath, spec,
-			'{}/main/{}'.format(outPath, spec), scratchDir, index, index, baseIndex + 5000)
-		
+			'{}/main/{}'.format(outPath, spec), scratchDir, index, paramDraw=index, simDraw=simDraw)
