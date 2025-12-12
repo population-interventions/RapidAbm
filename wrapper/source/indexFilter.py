@@ -3,7 +3,6 @@ import source.include.utilities as util
 import source.abm as abm
 import source.process as process
 
-
 def RunR0(baseIndex, paramDraw, modelName, modelData, scratchDir, specPath, outPath):
 	lower_r0 = util.Opt(modelData, 'minimum_r0')
 	upper_r0 = util.Opt(modelData, 'maximum_r0')
@@ -26,7 +25,7 @@ def RunUnmit(baseIndex, paramDraw, modelName, modelData, scratchDir, specPath, o
 	while deathRate is False or not util.InsideOptionalBound(deathRate, lower_pdr, upper_pdr):
 		if deathRate is not False:
 			paramDraw = paramDraw + util.Opt(modelData, 'r0_search_offset', 10000)
-		paramDraw = RunR0(paramDraw, modelName, modelData, scratchDir, specPath, outPath)
+		paramDraw = RunR0(baseIndex, paramDraw, modelName, modelData, scratchDir, specPath, outPath)
 		modelOutput = abm.RunModelRaw(
 			modelName, specPath, modelData['specs']['unmit'],
 			'{}/unmit'.format(outPath), scratchDir, baseIndex, paramDraw=paramDraw)
