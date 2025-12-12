@@ -549,7 +549,7 @@ impl<'a> Observer {
 			"global",
 			0,
 			"sim_draw",
-			state.config.param_draw as f64,
+			state.config.sim_draw as f64,
 		));
 		output.push(OutEntry::new(
 			"global",
