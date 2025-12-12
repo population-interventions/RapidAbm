@@ -17,7 +17,7 @@ outPath = modelData['specs']['runOutPath']
 paramDraw = math.floor(baseIndex / util.Opt(modelData, 'param_batch_size', 1)) + 5000
 
 paramDraw = indexFilter.GetSatisfactoryDrawIndex(
-	modelName, modelData, paramDraw, scratchDir, specPath, outPath)
+	modelName, modelData, baseIndex, paramDraw, scratchDir, specPath, outPath)
 util.WriteToFile("", '{}/filtered_runs/{}'.format(outPath, baseIndex))
 
 if util.Opt(modelData, ['specs', 'batch']):
