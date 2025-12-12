@@ -3,7 +3,7 @@
 	"hpc_time_post" : "1:00:00",
 	"hpc_memory" : "24000",
 	"base_model" : "big_x",
-	"param_batch_size" : 20,
+	"param_batch_size" : 3,
 	"minimum_r0" : 1.2,
 	"maximum_r0" : 10,
 	"minimum_pdr" : 0.003,
