@@ -24,4 +24,4 @@ if util.Opt(modelData, ['specs', 'batch']):
 	for spec in modelData['specs']['batch']:
 		modelOutput = abm.RunModelRaw(
 			modelName, specPath, spec,
-			'{}/main/{}'.format(outPath, spec), scratchDir, paramDraw, paramDraw=paramDraw, simDraw=baseIndex)
+			'{}/main/{}'.format(outPath, spec), scratchDir, baseIndex, paramDraw=paramDraw, simDraw=baseIndex)
