@@ -10,18 +10,18 @@ import source.indexFilter as indexFilter
 modelName = sys.argv[1] if len(sys.argv) > 1 else 'small_batch'
 scratchDir = sys.argv[2] if len(sys.argv) > 2 else 'C:/Dev/Repos/ABM/scratch'
 baseIndex = int(sys.argv[3]) if len(sys.argv) > 3 else 20
+simDraw = math.floor(baseIndex / util.Opt(modelData, 'param_batch_size', 1)) + 5000
 
 modelData = util.LoadJson('{}/{}/batch_config'.format(scratchDir, modelName))
 specPath = modelData['specs']['specPath']
 outPath = modelData['specs']['runOutPath']
 
-index = indexFilter.GetSatisfactoryDrawIndex(
+paramIndex = indexFilter.GetSatisfactoryDrawIndex(
 	modelName, modelData, baseIndex, scratchDir, specPath, outPath)
 util.WriteToFile("", '{}/filtered_runs/{}'.format(outPath, index))
 
 if util.Opt(modelData, ['specs', 'batch']):
 	for spec in modelData['specs']['batch']:
-		simDraw = math.floor(baseIndex / util.Opt(modelData, 'param_batch_size', 1)) + 5000
 		modelOutput = abm.RunModelRaw(
 			modelName, specPath, spec,
-			'{}/main/{}'.format(outPath, spec), scratchDir, index, paramDraw=index, simDraw=simDraw)
+			'{}/main/{}'.format(outPath, spec), scratchDir, paramDraw, paramDraw=paramDraw, simDraw=simDraw)
