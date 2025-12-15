@@ -12,7 +12,7 @@ def RunR0(baseIndex, paramDraw, modelName, modelData, scratchDir, specPath, outP
 			paramDraw = paramDraw + util.Opt(modelData, 'r0_search_offset', 10000)
 		modelOutput = abm.RunModelRaw(
 			modelName, specPath, modelData['specs']['r0'],
-			'{}/r0'.format(outPath), scratchDir, baseIndex, paramDraw=paramDraw)
+			'{}/r0'.format(outPath), scratchDir, baseIndex, paramDraw=paramDraw, simDraw=paramDraw)
 		r0 = process.GetR0(modelOutput)
 		print(paramDraw, 'r0', r0, flush=True)
 	return paramDraw
@@ -28,7 +28,7 @@ def RunUnmit(baseIndex, paramDraw, modelName, modelData, scratchDir, specPath, o
 		paramDraw = RunR0(baseIndex, paramDraw, modelName, modelData, scratchDir, specPath, outPath)
 		modelOutput = abm.RunModelRaw(
 			modelName, specPath, modelData['specs']['unmit'],
-			'{}/unmit'.format(outPath), scratchDir, baseIndex, paramDraw=paramDraw)
+			'{}/unmit'.format(outPath), scratchDir, baseIndex, paramDraw=paramDraw, simDraw=paramDraw)
 		deathRate = process.GetPopulationDeathRate(modelOutput)
 		print(paramDraw, 'deathRate', deathRate, flush=True)
 	return paramDraw
