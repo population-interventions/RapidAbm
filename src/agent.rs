@@ -1,6 +1,6 @@
 use rand::{rngs::StdRng, seq::SliceRandom};
 use serde::Deserialize;
-use std::collections::HashMap;
+use std::collections::BTreeMap;
 use std::{cell::RefCell, error::Error, hash::Hash, hash::Hasher, rc::Rc};
 
 use crate::contact_trace::ContactTrace;
@@ -34,7 +34,7 @@ pub enum HomeType {
 	AgedCare,
 }
 
-#[derive(PartialEq, Deserialize, Debug, std::cmp::Eq, Hash, Clone)]
+#[derive(PartialEq, Deserialize, Debug, std::cmp::Eq, Hash, Clone, Ord, PartialOrd)]
 pub enum WorkType {
 	Essential,
 	Student,
@@ -105,7 +105,7 @@ impl Agent {
 		person_type: &family::Person,
 		age_cohort: &input::Cohort,
 		worker_type_options: &Vec<dist::RandomItem<WorkType>>,
-		workplace_options: &HashMap<WorkType, Vec<dist::RandomItem<WorkType>>>,
+		workplace_options: &BTreeMap<WorkType, Vec<dist::RandomItem<WorkType>>>,
 		infection_selector: &mut InfectionSelector,
 		fake_observer: &mut Observer,
 		agent_id: u32,
@@ -201,9 +201,9 @@ impl Agent {
 	}
 
 	fn generate_workerplace_options(
-		workplace_matrix: &HashMap<WorkType, input::WorkerDistribution>,
-	) -> HashMap<WorkType, Vec<dist::RandomItem<WorkType>>> {
-		let mut options: HashMap<WorkType, Vec<dist::RandomItem<WorkType>>> = HashMap::new();
+		workplace_matrix: &BTreeMap<WorkType, input::WorkerDistribution>,
+	) -> BTreeMap<WorkType, Vec<dist::RandomItem<WorkType>>> {
+		let mut options: BTreeMap<WorkType, Vec<dist::RandomItem<WorkType>>> = BTreeMap::new();
 		for (worker_type, workplace) in workplace_matrix.iter() {
 			options.insert(
 				worker_type.clone(),

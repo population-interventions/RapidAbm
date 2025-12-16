@@ -2,7 +2,7 @@ use nalgebra::{Cholesky, DMatrix};
 use ndarray::{Array1, Array2};
 use rand::{Rng, SeedableRng, rngs::StdRng};
 use statrs::distribution::ContinuousCDF;
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap};
 use std::path::PathBuf;
 use std::{error::Error, fmt};
 
@@ -13,13 +13,13 @@ use crate::serde::{Deserialize, Serialize};
 use crate::dist;
 
 pub struct CovMatrixSet {
-	result_cache: HashMap<PathBuf, Vec<f64>>,
+	result_cache: BTreeMap<PathBuf, Vec<f64>>,
 }
 
 impl CovMatrixSet {
 	pub fn new() -> CovMatrixSet {
 		CovMatrixSet {
-			result_cache: HashMap::new(),
+			result_cache: BTreeMap::new(),
 		}
 	}
 

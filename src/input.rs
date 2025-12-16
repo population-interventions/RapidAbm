@@ -1,5 +1,5 @@
 use rand::{RngCore, SeedableRng, rngs::StdRng, seq::SliceRandom};
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, BTreeSet};
 use std::{self, convert::TryInto, error::Error, path::Path, path::PathBuf};
 
 use csv;
@@ -386,10 +386,10 @@ pub fn get_population_structure(file: &Path) -> Result<Vec<Cohort>, Box<dyn Erro
 	Ok(rows)
 }
 
-pub fn get_workplace_matrix(file: &Path) -> Result<HashMap<agent::WorkType, WorkerDistribution>, Box<dyn Error>> {
+pub fn get_workplace_matrix(file: &Path) -> Result<BTreeMap<agent::WorkType, WorkerDistribution>, Box<dyn Error>> {
 	println!("Reading workplace matrix file: {:?}", file);
 	let rdr = csv::Reader::from_path(file);
-	let mut map: HashMap<agent::WorkType, WorkerDistribution> = HashMap::new();
+	let mut map: BTreeMap<agent::WorkType, WorkerDistribution> = BTreeMap::new();
 	for result in rdr?.deserialize() {
 		let record: WorkerDistribution = result?;
 		let work_type = record.work_type.clone();

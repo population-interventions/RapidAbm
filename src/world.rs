@@ -1,5 +1,4 @@
-use ahash::{AHasher, RandomState};
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet};
 use std::{cell::RefCell, error::Error, rc::Rc};
 
 use crate::agent::{Agent, WorkType};
@@ -10,7 +9,7 @@ use rand::{Rng, rngs::StdRng};
 
 use crate::MAKE_CONTACT_MATRIX;
 
-#[derive(Debug, PartialEq, std::cmp::Eq, Hash, Clone)]
+#[derive(Debug, PartialEq, std::cmp::Eq, Hash, Clone, Ord, PartialOrd)]
 pub struct Patch {
 	pub x: u32,
 	pub y: u32,
@@ -19,7 +18,7 @@ pub struct Patch {
 pub struct UsageTracker {
 	width: u32,
 	height: u32,
-	used_patches: HashSet<Patch, RandomState>,
+	used_patches: BTreeSet<Patch>,
 	location_grids: Vec<LocationGrid>,
 }
 
@@ -28,7 +27,7 @@ impl UsageTracker {
 		UsageTracker {
 			width: width,
 			height: height,
-			used_patches: HashSet::default(),
+			used_patches: BTreeSet::default(),
 			location_grids: Vec::new(),
 		}
 	}
@@ -161,10 +160,10 @@ pub struct World {
 	pub width: u32,
 	pub height: u32,
 	pub rng: StdRng,
-	infected_cache: HashMap<Patch, HashSet<u32, RandomState>, RandomState>,
-	infected_house_cache: HashMap<u32, HashSet<u32, RandomState>, RandomState>,
-	pub agent_cache: Option<HashMap<Patch, HashSet<u32, RandomState>, RandomState>>,
-	pub agent_house_cache: Option<HashMap<u32, HashSet<u32, RandomState>, RandomState>>,
+	infected_cache: BTreeMap<Patch, BTreeSet<u32>>,
+	infected_house_cache: BTreeMap<u32, BTreeSet<u32>>,
+	pub agent_cache: Option<BTreeMap<Patch, BTreeSet<u32>>>,
+	pub agent_house_cache: Option<BTreeMap<u32, BTreeSet<u32>>>,
 	pub agents_ordered: Vec<Rc<RefCell<Agent>>>,
 	gather_locations: LocationGrid,
 	workplaces: LocationGrid,
@@ -208,10 +207,10 @@ impl World {
 			width: config.world.world_width,
 			height: config.world.world_height,
 			rng: rng,
-			infected_cache: HashMap::default(),
-			infected_house_cache: HashMap::default(),
-			agent_cache: if MAKE_CONTACT_MATRIX { Some(HashMap::default()) } else { None },
-			agent_house_cache: if MAKE_CONTACT_MATRIX { Some(HashMap::default()) } else { None },
+			infected_cache: BTreeMap::default(),
+			infected_house_cache: BTreeMap::default(),
+			agent_cache: if MAKE_CONTACT_MATRIX { Some(BTreeMap::default()) } else { None },
+			agent_house_cache: if MAKE_CONTACT_MATRIX { Some(BTreeMap::default()) } else { None },
 			agents_ordered: Vec::new(),
 			gather_locations: gather_locations,
 			workplaces: workplaces,
@@ -283,8 +282,8 @@ impl World {
 		}
 
 		if add_infection || remove_infection {
-			let agents_at_loc = self.infected_cache.entry(agent.patch.clone()).or_insert(HashSet::default());
-			let agents_in_house = self.infected_house_cache.entry(agent.home_id).or_insert(HashSet::default());
+			let agents_at_loc = self.infected_cache.entry(agent.patch.clone()).or_insert(BTreeSet::default());
+			let agents_in_house = self.infected_house_cache.entry(agent.home_id).or_insert(BTreeSet::default());
 
 			if add_infection {
 				agents_at_loc.insert(agent.agent_id);
@@ -314,14 +313,14 @@ impl World {
 			.as_mut()
 			.unwrap()
 			.entry(agent.patch.clone())
-			.or_insert(HashSet::default());
+			.or_insert(BTreeSet::default());
 		agents_at_loc.insert(agent.agent_id);
 		let agents_in_house = self
 			.agent_house_cache
 			.as_mut()
 			.unwrap()
 			.entry(agent.home_id)
-			.or_insert(HashSet::default());
+			.or_insert(BTreeSet::default());
 		agents_in_house.insert(agent.agent_id);
 	}
 
@@ -339,7 +338,7 @@ impl World {
 				.as_mut()
 				.unwrap()
 				.entry(agent.patch.clone())
-				.or_insert(HashSet::default());
+				.or_insert(BTreeSet::default());
 			agents_at_loc.remove(&agent.agent_id);
 			if agents_at_loc.is_empty() {
 				self.infected_cache.remove(&agent.patch);
@@ -349,16 +348,16 @@ impl World {
 				.as_mut()
 				.unwrap()
 				.entry(new_patch.clone())
-				.or_insert(HashSet::default());
+				.or_insert(BTreeSet::default());
 			agents_at_loc.insert(agent.agent_id);
 		}
 		if agent.in_infect_cache {
-			let agents_at_loc = self.infected_cache.entry(agent.patch.clone()).or_insert(HashSet::default());
+			let agents_at_loc = self.infected_cache.entry(agent.patch.clone()).or_insert(BTreeSet::default());
 			agents_at_loc.remove(&agent.agent_id);
 			if agents_at_loc.is_empty() {
 				self.infected_cache.remove(&agent.patch);
 			}
-			let agents_at_loc = self.infected_cache.entry(new_patch.clone()).or_insert(HashSet::default());
+			let agents_at_loc = self.infected_cache.entry(new_patch.clone()).or_insert(BTreeSet::default());
 			agents_at_loc.insert(agent.agent_id);
 		}
 		agent.patch = new_patch;

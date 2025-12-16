@@ -11,7 +11,7 @@ import warnings
 import source.include.utilities as util
 import source.process as process
 
-modelName = sys.argv[1] if len(sys.argv) > 1 else 'small_batch_limit_short'
+modelName = sys.argv[1] if len(sys.argv) > 1 else 'tiny_batch'
 scratchDir = sys.argv[2] if len(sys.argv) > 2 else 'C:/Dev/Repos/ABM/scratch'
 ignoreBroken = sys.argv[3] if len(sys.argv) > 3 else 'false'
 resultsPath = '../../results/{}'.format(modelName)

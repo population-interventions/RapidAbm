@@ -7,10 +7,10 @@ wane_delay,10,0,0,0,Fixed,,
 symptomatic,0,0,0.931035145,0.996661202,LogOddsUniform,,
 hosp,0,0,0.952943204,0.99777151,LogOddsUniform,,
 fatality,0,0,0.968126876,0.998513287,LogOddsUniform,,
-infectivity_wane,0,0,0.002877,0.013863,Uniform,data/flu/covariance/protection_075.csv,5
-disease_wane,0,0,0.002877,0.013863,Uniform,data/flu/covariance/protection_075.csv,5
-symptomatic_wane,0,0,0.002877,0.013863,Uniform,data/flu/covariance/protection_075.csv,5
-hosp_wane,0,0,0.002877,0.013863,Uniform,data/flu/covariance/protection_075.csv,5
-fatality_wane,0,0,0.002877,0.013863,Uniform,data/flu/covariance/protection_075.csv,5
+infectivity_wane,0,0,0.002877,0.013863,Uniform,data/disease_x/covariance/protection_075.csv,5
+disease_wane,0,0,0.002877,0.013863,Uniform,data/disease_x/covariance/protection_075.csv,5
+symptomatic_wane,0,0,0.002877,0.013863,Uniform,data/disease_x/covariance/protection_075.csv,5
+hosp_wane,0,0,0.002877,0.013863,Uniform,data/disease_x/covariance/protection_075.csv,5
+fatality_wane,0,0,0.002877,0.013863,Uniform,data/disease_x/covariance/protection_075.csv,5
 escape_factor,1,0,0,0,Fixed,,
 base_protection,-1,0,0,0,Fixed,,
