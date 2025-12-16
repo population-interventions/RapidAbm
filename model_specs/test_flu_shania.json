@@ -1,8 +1,6 @@
 {
 	"param_draw" : 32,
 	"sim_draw" : 32,
-	"fixed_param_draw" : true,
-	"fixed_sim_draw" : true,
 	"sim_days" : 30,
 	"global_params" : {
 		"parameter_file" : "data/disease_x/sim_parameters.csv"

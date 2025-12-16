@@ -342,17 +342,9 @@ pub fn read_model_spec(
 
 	let index = index.unwrap_or_else(|| 0);
 	let param_draw = param_draw.unwrap_or_else(|| serde_json::from_value(raw_config["param_draw"].clone()).unwrap());
-	let param_rng = if serde_json::from_value(raw_config["fixed_param_draw"].clone()).unwrap() {
-		StdRng::seed_from_u64(param_draw)
-	} else {
-		StdRng::from_entropy()
-	};
+	let param_rng = StdRng::seed_from_u64(param_draw);
 	let sim_draw = sim_draw.unwrap_or_else(|| serde_json::from_value(raw_config["sim_draw"].clone()).unwrap());
-	let sim_rng = if serde_json::from_value(raw_config["fixed_sim_draw"].clone()).unwrap() {
-		StdRng::seed_from_u64(sim_draw)
-	} else {
-		StdRng::from_entropy()
-	};
+	let sim_rng = StdRng::seed_from_u64(sim_draw);
 
 	let config = simulation::SimConfig {
 		param_draw: param_draw,
