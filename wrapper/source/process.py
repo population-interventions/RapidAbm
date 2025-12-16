@@ -246,42 +246,30 @@ def MakeCompareOutput(batchData, conf, name, batchMap, fullMetricCompare):
 	return out
 
 
-def GetAcceptProp(draw, dataPath, searchOffset, maxValue, minValue, ValueFunc):
-	accepted = 0
-	rejected = 0
-	while draw >= 0:
-		if CheckRunOutput('{}/{}'.format(dataPath, draw)):
-			value = ValueFunc('{}/{}'.format(dataPath, draw))
-			if util.InsideOptionalBound(value, minValue, maxValue):
-				accepted = accepted + 1
-			else:
-				rejected = rejected + 1
-		draw = draw - searchOffset
+def GetAcceptProp(draw, metric, filterPath):
+	df = pd.read_csv('{}/{}/daily_output.csv'.format(filterPath, draw), index_col=[0])
+	df = df[df['filter'] == metric]
+	accepted = df['success'].sum()
+	rejected = df['success'].count() - df['success'].sum()
 	return accepted / (rejected + accepted), rejected
 
 
-def GetDrawStats(draw, modelData, r0Path, unmitPath, batchPath, batchMap, compareOut):
+def GetDrawStats(draw, modelData, r0Path, unmitPath, filterPath, batchPath, batchMap, compareOut):
 	if r0Path is not False:
+		r0AcceptProp, r0Rejected = GetAcceptProp(draw, 'r0', filterPath)
 		r0Data = pd.Series({'r0' : GetR0('{}/{}'.format(r0Path, draw))})
-		searchOffset = util.Opt(modelData, 'r0_search_offset', 10000)
-		maxValue = util.Opt(modelData, 'maximum_r0')
-		minValue = util.Opt(modelData, 'minimum_r0')
-		r0AcceptProp, r0Rejected = GetAcceptProp(draw, r0Path, searchOffset, maxValue, minValue, GetR0)
 	else:
-		r0Data = pd.Series()
 		r0AcceptProp = 0
 		r0Rejected = 0
+		r0Data = pd.Series()
 	
 	if unmitPath is not False:
+		unmitAcceptProp, unmitRejected = GetAcceptProp(draw, 'deathRate', filterPath)
 		unmitData = GetFinalStats(modelData, '{}/{}'.format(unmitPath, draw))
-		searchOffset = util.Opt(modelData, 'r0_search_offset', 10000)
-		maxValue = util.Opt(modelData, 'maximum_pdr')
-		minValue = util.Opt(modelData, 'minimum_pdr')
-		unmitAcceptProp, unmitRejected = GetAcceptProp(draw, unmitPath, searchOffset, maxValue, minValue, GetPopulationDeathRate)
 	else:
-		unmitData = pd.Series()
 		unmitAcceptProp = 0
 		unmitRejected = 0
+		unmitData = pd.Series()
 	
 	acceptData = pd.Series({
 		'accepted_prop_r0' : r0AcceptProp,
@@ -335,6 +323,7 @@ def GetRunSummary(modelName, scratchDir, ignoreBroken):
 	r0Path = '{}/r0'.format(outPath) if hasR0 else False
 	unmitPath = '{}/unmit'.format(outPath) if hasUnmit else False
 	batchPath = '{}/main'.format(outPath) if batchMap else False
+	filterPath = '{}/filter'.format(outPath)
 	
 	print("Checking output files")
 	print("batchMap", list(batchMap.keys()))
@@ -354,7 +343,7 @@ def GetRunSummary(modelName, scratchDir, ignoreBroken):
 	drawData = []
 	batchData = []
 	for i in tqdm.tqdm(runList):
-		drawOut, batchOut = GetDrawStats(i, modelData, r0Path, unmitPath, batchPath, batchMap, compareOut)
+		drawOut, batchOut = GetDrawStats(i, modelData, r0Path, unmitPath, filterPath, batchPath, batchMap, compareOut)
 		drawData.append(drawOut)
 		if batchPath is not False:
 			batchData.append(batchOut)
