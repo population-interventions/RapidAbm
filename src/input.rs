@@ -342,9 +342,10 @@ pub fn read_model_spec(
 
 	let index = index.unwrap_or_else(|| 0);
 	let param_draw = param_draw.unwrap_or_else(|| serde_json::from_value(raw_config["param_draw"].clone()).unwrap());
-	let param_rng = StdRng::seed_from_u64(param_draw);
+	let mut param_rng = StdRng::seed_from_u64(param_draw);
 	let sim_draw = sim_draw.unwrap_or_else(|| serde_json::from_value(raw_config["sim_draw"].clone()).unwrap());
-	let sim_rng = StdRng::seed_from_u64(sim_draw);
+	let mut sim_rng = StdRng::seed_from_u64(sim_draw + 1);
+	println!("Param RNG check {:?}, Sim RNG check {:?}", param_rng.next_u64(), sim_rng.next_u64());
 
 	let config = simulation::SimConfig {
 		param_draw: param_draw,
