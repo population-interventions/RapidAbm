@@ -6,7 +6,7 @@ use crate::agent::{Agent, WorkType};
 use crate::error;
 use crate::simulation::SimConfig;
 
-use rand::{rngs::StdRng, Rng};
+use rand::{Rng, rngs::StdRng};
 
 use crate::MAKE_CONTACT_MATRIX;
 

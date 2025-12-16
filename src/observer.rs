@@ -3,7 +3,6 @@ use serde::Serialize;
 use std::error::Error;
 use std::{cell::RefCell, fs, path, rc::Rc};
 
-use crate::{input, MAKE_CONTACT_MATRIX, MAX_AGE};
 use crate::agent::Agent;
 use crate::draw_reader::DrawParams;
 use crate::infection::InfectStatus;
@@ -12,6 +11,7 @@ use crate::policy::Policy;
 use crate::simulation::Simulation;
 use crate::util;
 use crate::world::World;
+use crate::{MAKE_CONTACT_MATRIX, MAX_AGE, input};
 
 use crate::simulation::SimConfig;
 
@@ -539,18 +539,8 @@ impl<'a> Observer {
 
 	fn write_global_init_state(state: &Simulation) -> Vec<OutEntry> {
 		let mut output = Vec::<OutEntry>::new();
-		output.push(OutEntry::new(
-			"global",
-			0,
-			"param_draw",
-			state.config.param_draw as f64,
-		));
-		output.push(OutEntry::new(
-			"global",
-			0,
-			"sim_draw",
-			state.config.sim_draw as f64,
-		));
+		output.push(OutEntry::new("global", 0, "param_draw", state.config.param_draw as f64));
+		output.push(OutEntry::new("global", 0, "sim_draw", state.config.sim_draw as f64));
 		output.push(OutEntry::new(
 			"global",
 			0,

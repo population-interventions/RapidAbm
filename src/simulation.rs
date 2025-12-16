@@ -1,4 +1,4 @@
-use rand::{rngs::StdRng, seq::SliceRandom, RngCore, SeedableRng};
+use rand::{RngCore, SeedableRng, rngs::StdRng, seq::SliceRandom};
 use serde::{Deserialize, Serialize};
 use std::{cell::RefCell, default::Default, error::Error, path::PathBuf, rc::Rc, time::Instant};
 use structmap::FromMap;
@@ -276,8 +276,8 @@ impl Simulation {
 #[cfg(test)]
 mod tests {
 	use super::*;
-	use more_asserts;
 	use crate::observer;
+	use more_asserts;
 	use std::env;
 
 	#[test]

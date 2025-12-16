@@ -1,6 +1,6 @@
 use nalgebra::{Cholesky, DMatrix};
 use ndarray::{Array1, Array2};
-use rand::{rngs::StdRng, Rng, SeedableRng};
+use rand::{Rng, SeedableRng, rngs::StdRng};
 use statrs::distribution::ContinuousCDF;
 use std::collections::{BTreeMap, HashMap};
 use std::path::PathBuf;

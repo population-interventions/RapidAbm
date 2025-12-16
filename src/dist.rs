@@ -1,7 +1,7 @@
 use nalgebra::{Cholesky, DMatrix};
 use ndarray::{Array1, Array2};
-use rand::{rngs::StdRng, Rng, SeedableRng};
-use rand_distr::{Beta, Distribution, Normal, Gamma};
+use rand::{Rng, SeedableRng, rngs::StdRng};
+use rand_distr::{Beta, Distribution, Gamma, Normal};
 use serde::{Deserialize, Serialize};
 use statrs::distribution::ContinuousCDF;
 use std::{error::Error, fmt};
@@ -135,7 +135,13 @@ impl DistType {
 		Ok(dist.inverse_cdf(percentile))
 	}
 
-	fn get_gamma_percentile(shape: f64, scale: f64, lower: Option<f64>, upper: Option<f64>, percentile: f64) -> Result<f64, Box<dyn Error>> {
+	fn get_gamma_percentile(
+		shape: f64,
+		scale: f64,
+		lower: Option<f64>,
+		upper: Option<f64>,
+		percentile: f64,
+	) -> Result<f64, Box<dyn Error>> {
 		let dist = statrs::distribution::Gamma::new(shape, scale)?;
 		let lower_percentile = if let Some(lower) = lower { dist.cdf(lower) } else { 0.0 };
 		let upper_percentile = if let Some(upper) = upper { dist.cdf(upper) } else { 1.0 };

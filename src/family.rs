@@ -1,8 +1,8 @@
 use rand::rngs::StdRng;
 use std::error::Error;
 
-use crate::dist::{self, RandomItem};
 use crate::MAX_AGE;
+use crate::dist::{self, RandomItem};
 
 use crate::agent;
 
@@ -416,9 +416,9 @@ impl Family {
 #[cfg(test)]
 mod tests {
 	use super::*;
-	use more_asserts;
 	use crate::observer;
-	use rand::{rngs::StdRng, SeedableRng};
+	use more_asserts;
+	use rand::{SeedableRng, rngs::StdRng};
 	use std::env;
 
 	pub fn generate_family_distribution(

@@ -1,7 +1,7 @@
 use rand::{rngs::StdRng, seq::SliceRandom};
 use serde::Deserialize;
 use std::collections::HashMap;
-use std::{cell::RefCell, error::Error, rc::Rc, hash::Hash, hash::Hasher};
+use std::{cell::RefCell, error::Error, hash::Hash, hash::Hasher, rc::Rc};
 
 use crate::contact_trace::ContactTrace;
 use crate::draw_reader::DrawParams;
@@ -21,8 +21,8 @@ use crate::input;
 use crate::util;
 use crate::vaccine::VaccineRollout;
 
-use crate::MAX_AGE;
 use crate::MAKE_CONTACT_MATRIX;
+use crate::MAX_AGE;
 
 #[derive(PartialEq, Debug, Clone)]
 pub enum HomeType {

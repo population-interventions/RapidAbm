@@ -1,4 +1,4 @@
-use rand::{rngs::StdRng, RngCore, SeedableRng};
+use rand::{RngCore, SeedableRng, rngs::StdRng};
 use std::collections::BTreeMap;
 use std::{convert::TryInto, error::Error, path::PathBuf};
 

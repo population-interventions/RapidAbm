@@ -41,7 +41,14 @@ extern crate pprof;
 pub const MAX_AGE: f64 = 100.0;
 pub const MAKE_CONTACT_MATRIX: bool = false;
 
-fn run_model(model_spec: &String, model_spec_path: &String, index: &Option<u64>, param_draw: &Option<u64>, sim_draw: &Option<u64>, output_dir: &String) {
+fn run_model(
+	model_spec: &String,
+	model_spec_path: &String,
+	index: &Option<u64>,
+	param_draw: &Option<u64>,
+	sim_draw: &Option<u64>,
+	output_dir: &String,
+) {
 	println!("Start");
 	let init_start = Instant::now();
 
@@ -49,10 +56,13 @@ fn run_model(model_spec: &String, model_spec_path: &String, index: &Option<u64>,
 		Ok(exe_path) => println!("Path of this executable is: {}", exe_path.display()),
 		Err(e) => println!("failed to get current exe path: {e}"),
 	};
-	println!("Running {}, index {:?}, param draw {:?}, sim draw {:?}, output {:?}", model_spec, index, param_draw, sim_draw, output_dir);
+	println!(
+		"Running {}, index {:?}, param draw {:?}, sim draw {:?}, output {:?}",
+		model_spec, index, param_draw, sim_draw, output_dir
+	);
 
-	let (config, param_rng, sim_rng) =
-		input::read_model_spec(&model_spec, &model_spec_path, &index, &param_draw, &sim_draw, &output_dir).expect("Error reading model spec");
+	let (config, param_rng, sim_rng) = input::read_model_spec(&model_spec, &model_spec_path, &index, &param_draw, &sim_draw, &output_dir)
+		.expect("Error reading model spec");
 	let state = simulation::Simulation::init_simulation(config, param_rng, sim_rng);
 	let init_elapsed = init_start.elapsed();
 
@@ -134,6 +144,6 @@ fn main() {
 	}
 	#[cfg(not(feature = "_profile_broken"))]
 	{
-		run_model(&model_spec, &model_spec_path, &model_index, &init_draw, &sim_draw,  &output_dir);
+		run_model(&model_spec, &model_spec_path, &model_index, &init_draw, &sim_draw, &output_dir);
 	}
 }

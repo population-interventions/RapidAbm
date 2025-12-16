@@ -20,11 +20,7 @@ pub fn odds_to_pr(value: f64) -> f64 {
 }
 
 pub fn apply_odds_to_pr(pr: f64, odds: f64) -> f64 {
-	if odds == 1.0 {
-		pr
-	} else {
-		odds_to_pr(pr_to_odds(pr) * odds)
-	}
+	if odds == 1.0 { pr } else { odds_to_pr(pr_to_odds(pr) * odds) }
 }
 
 pub fn checked_pr_to_ln_odds(value: f64) -> Result<f64, Box<dyn Error>> {

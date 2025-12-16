@@ -1,4 +1,4 @@
-use rand::{rngs::StdRng, seq::SliceRandom, RngCore, SeedableRng};
+use rand::{RngCore, SeedableRng, rngs::StdRng, seq::SliceRandom};
 use std::collections::{BTreeMap, HashMap};
 use std::{self, convert::TryInto, error::Error, path::Path, path::PathBuf};
 
@@ -297,20 +297,12 @@ fn value_to_path(value: serde_json::Value) -> Result<Box<PathBuf>, Box<dyn Error
 
 fn value_to_path_option(value: serde_json::Value) -> Option<Box<PathBuf>> {
 	let path = value_to_path(value);
-	if let Ok(path_ok) = path {
-		Some(path_ok)
-	} else {
-		None
-	}
+	if let Ok(path_ok) = path { Some(path_ok) } else { None }
 }
 
 fn value_to_number_option(value: serde_json::Value) -> Option<f64> {
 	let out = serde_json::from_value(value);
-	if let Ok(out_ok) = out {
-		Some(out_ok)
-	} else {
-		None
-	}
+	if let Ok(out_ok) = out { Some(out_ok) } else { None }
 }
 
 fn value_to_u32_option(value: serde_json::Value) -> Option<u32> {
