@@ -247,7 +247,7 @@ def MakeCompareOutput(batchData, conf, name, batchMap, fullMetricCompare):
 
 
 def GetAcceptProp(draw, metric, filterPath):
-	df = pd.read_csv('{}/{}/daily_output.csv'.format(filterPath, draw), index_col=[0])
+	df = pd.read_csv('{}/{}/filter_log_{}.csv'.format(filterPath, draw, draw), index_col=[0])
 	df = df[df['filter'] == metric]
 	accepted = df['success'].sum()
 	rejected = df['success'].count() - df['success'].sum()
