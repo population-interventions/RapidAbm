@@ -232,7 +232,7 @@ The \path{parameter_file} is a drawable parameter file with rows as follows, as 
 	\path{good_mask_or} & $\textbf{number}$ & The odds ratio, as above, but for the good type of mask. \\ \hline
 	\path{infectivity_draw} & $\textbf{number}$ & A global multiplier on peak infectivity. \\ \hline
 	\path{max_house_spread} & $\textbf{number}$ & A parameter that reflects reduce spreading in larger houses. Infectivity in all family-to-family transmission is scaled down for houses larger than this parameter. Eg if \path{max_house_spread} is $10$ then family members in a house of size $25$ would only be $40\%$ infectious towards each other. \\ \hline
-	\path{incursion_probability} & $\textbf{frac}$ & Base daily probability of incursion through border quarantine. Can be modified by lockdown stage. \\ \hline
+	\path{incursion_probability} & $\textbf{frac}$ & Base daily probability of incursion through border quarantine. Can be modified by lockdown stage. Multiplied by \path{incursion_mult} as defined in the global parameters and in the policy file. \\ \hline
 	\path{start_week_day} & $\textbf{number}$ & Initial day of the week. Zero is Monday. \\ \hline
 \end{xltabular}
 
@@ -580,6 +580,7 @@ The \path{progression_days} defines public health measures for each stage of res
 	\path{track_isolate} & $\textbf{frac}$ & The proportion of people who isolated when they are a tracked case. \\ \hline
 	\path{isolate_effect_mult} & $\textbf{frac}$ & The infectivity reduction of isolation. \\ \hline
 	\path{iso_chance} & $\textbf{frac}$ & The probability that someone who is `isolating' actually applies their isolation on any given day. \\ \hline
+	\path{incursion_mult} & $\textbf{number}$ & Multiplier on the daily incursion probability. \\ \hline
 	
 	\path{mask_20} & $\textbf{frac}$ & The proportions of 20 year-olds wearing masks. \\ \hline
 	\path{mask_100} & $\textbf{frac}$ & The proportions of 100 year-olds wearing masks. Mask wearing for ages between 20 and 100 are log odds linearly interpolated. \\ \hline
