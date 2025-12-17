@@ -34,6 +34,7 @@ pub struct PolicyParameters {
 	pub(crate) track_isolate: f64,
 	pub(crate) iso_chance: f64,
 	pub(crate) isolate_effect_mult: f64,
+	pub(crate) incursion_mult: f64,
 	pub(crate) mask_zero_at: u32,
 	pub(crate) mask_20: f64,
 	pub(crate) mask_100: f64,

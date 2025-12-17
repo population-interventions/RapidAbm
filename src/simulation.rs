@@ -188,7 +188,7 @@ impl Simulation {
 			profiler.add_record(0, "agent_updates");
 		}
 
-		let mut have_incursion = dist::with_probability(self.policy.get_incursion_probability(), &mut self.rng);
+		let mut incursion_count = self.policy.get_incursion_count();
 		for agent in &mut self.agents {
 			let mut agent = agent.borrow_mut();
 			agent.recieve_infections(
@@ -199,7 +199,7 @@ impl Simulation {
 				day as i32,
 				&mut self.rng,
 			)?;
-			if have_incursion
+			if incursion_count > 0
 				&& agent.give_incursion_infection(
 					&mut world,
 					&self.policy.current_stage,
@@ -208,7 +208,7 @@ impl Simulation {
 					self.config.disease.default_disease_id.unwrap_or(0),
 					day,
 				)? {
-				have_incursion = false;
+				incursion_count = incursion_count - 1;
 			}
 		}
 		#[cfg(feature = "profile")]

@@ -562,14 +562,14 @@ impl<'a> Observer {
 		output.push(OutEntry::new(
 			"global",
 			0,
-			"incursion_probability",
-			state.draw_params.global.incursion_probability,
+			"incursion_rate",
+			state.draw_params.global.incursion_rate,
 		));
 		output.push(OutEntry::new(
 			"global",
 			0,
 			"incursion_post",
-			state.draw_params.global.incursion_probability * state.config.global.incursion_mult,
+			state.draw_params.global.incursion_rate * state.config.global.incursion_mult,
 		));
 		output
 	}

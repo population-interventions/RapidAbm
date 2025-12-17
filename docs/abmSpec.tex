@@ -221,7 +221,7 @@ The table \path{global_params} has the following keys.
 \begin{xltabular}{\linewidth}{| l | l | X |} \hline
 	Name & Type &Description \\ \hline
 	\path{parameter_file} & $\textbf{path[csv]}$ & A file for drawing global parameters. \\ \hline
-	\path{incursion_mult*} & $\textbf{frac}$ & A multiplier on the incursion probability, used to disable incursions by model generators for $R_0$ estimation. Defaults to $1$. \\ \hline
+	\path{incursion_mult*} & $\textbf{frac}$ & A multiplier on the incursion rate, used to disable incursions by model generators for $R_0$ estimation. Defaults to $1$. \\ \hline
 	\path{param_percentile*} & $\textbf{frac}$ & Percentile to use for global parameter draws. \\ \hline
 \end{xltabular}
 The \path{parameter_file} is a drawable parameter file with rows as follows, as per Section \ref{sec:inputFile}.
@@ -232,7 +232,9 @@ The \path{parameter_file} is a drawable parameter file with rows as follows, as 
 	\path{good_mask_or} & $\textbf{number}$ & The odds ratio, as above, but for the good type of mask. \\ \hline
 	\path{infectivity_draw} & $\textbf{number}$ & A global multiplier on peak infectivity. \\ \hline
 	\path{max_house_spread} & $\textbf{number}$ & A parameter that reflects reduce spreading in larger houses. Infectivity in all family-to-family transmission is scaled down for houses larger than this parameter. Eg if \path{max_house_spread} is $10$ then family members in a house of size $25$ would only be $40\%$ infectious towards each other. \\ \hline
-	\path{incursion_probability} & $\textbf{frac}$ & Base daily probability of incursion through border quarantine. Can be modified by lockdown stage. Multiplied by \path{incursion_mult} as defined in the global parameters and in the policy file. \\ \hline
+	\path{incursion_rate} & $\textbf{number}$ & Base daily probability of incursion through border quarantine. The value can exceed $1$, in which case $\lfloor \text{\path{incursion_rate}} \rfloor$ incursions are seeded per day, with the fractional part of \path{incursion_rate} being the probability of an additional incursion.
+	
+	The final incursion rate is \path{incursion_rate} multiplied by per-policy-stage \path{incursion_mult} (see Section \ref{conf:policy_params}) and by \path{incursion_mult} in the global parameters (see above). \\ \hline
 	\path{start_week_day} & $\textbf{number}$ & Initial day of the week. Zero is Monday. \\ \hline
 \end{xltabular}
 
@@ -580,7 +582,7 @@ The \path{progression_days} defines public health measures for each stage of res
 	\path{track_isolate} & $\textbf{frac}$ & The proportion of people who isolated when they are a tracked case. \\ \hline
 	\path{isolate_effect_mult} & $\textbf{frac}$ & The infectivity reduction of isolation. \\ \hline
 	\path{iso_chance} & $\textbf{frac}$ & The probability that someone who is `isolating' actually applies their isolation on any given day. \\ \hline
-	\path{incursion_mult} & $\textbf{number}$ & Multiplier on the daily incursion probability. \\ \hline
+	\path{incursion_mult} & $\textbf{number}$ & Multiplier on the daily incursion rate. See Section \ref{conf:parameter_file} for implementation. \\ \hline
 	
 	\path{mask_20} & $\textbf{frac}$ & The proportions of 20 year-olds wearing masks. \\ \hline
 	\path{mask_100} & $\textbf{frac}$ & The proportions of 100 year-olds wearing masks. Mask wearing for ages between 20 and 100 are log odds linearly interpolated. \\ \hline

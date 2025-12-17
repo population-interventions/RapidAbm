@@ -20,7 +20,7 @@ pub struct GlobalParameters {
 	pub(crate) good_mask_effect_or: f64,
 	pub(crate) infectivity_draw: f64,
 	pub(crate) max_house_spread: f64,
-	pub(crate) incursion_probability: f64,
+	pub(crate) incursion_rate: f64,
 	pub(crate) start_week_day: f64,
 }
 
@@ -32,7 +32,7 @@ impl Default for GlobalParameters {
 			good_mask_effect_or: -100.0,
 			infectivity_draw: -100.0,
 			max_house_spread: -100.0,
-			incursion_probability: -100.0,
+			incursion_rate: -100.0,
 			start_week_day: -100.0,
 		}
 	}
@@ -45,7 +45,7 @@ impl GlobalParameters {
 			|| self.good_mask_effect_or == -100.0
 			|| self.infectivity_draw == -100.0
 			|| self.max_house_spread == -100.0
-			|| self.incursion_probability == -100.0
+			|| self.incursion_rate == -100.0
 			|| self.start_week_day == -100.0
 	}
 

@@ -2,7 +2,7 @@ use nalgebra::{Cholesky, DMatrix};
 use ndarray::{Array1, Array2};
 use rand::{Rng, SeedableRng, rngs::StdRng};
 use statrs::distribution::ContinuousCDF;
-use std::collections::{BTreeMap};
+use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::{error::Error, fmt};
 

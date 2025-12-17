@@ -1,4 +1,4 @@
-use rand::rngs::StdRng;
+use rand::{RngCore, SeedableRng, rngs::StdRng, seq::SliceRandom};
 use std::error::Error;
 
 use crate::agent::{Agent, WorkType};
@@ -52,7 +52,7 @@ pub struct PolicyStage {
 	pub(crate) worker_prop: f64,
 	pub(crate) essential_prop: f64,
 	pub(crate) student_prop: f64,
-	pub(crate) incursion_probability: f64,
+	pub(crate) incursion_rate: f64,
 }
 
 pub struct Policy {
@@ -65,6 +65,7 @@ pub struct Policy {
 	stage_progression: Vec<(u32, Vec<PolicyStage>)>,
 	work_schedule: WorkSchedule,
 	rng: StdRng,
+	incursion_rng: StdRng,
 }
 
 impl PolicyStage {
@@ -129,13 +130,13 @@ impl PolicyStage {
 			worker_prop: raw.worker_prop,
 			essential_prop: raw.essential_prop,
 			student_prop: raw.student_prop,
-			incursion_probability: draw_params.global.incursion_probability * config.global.incursion_mult,
+			incursion_rate: raw.incursion_mult * draw_params.global.incursion_rate * config.global.incursion_mult,
 		}
 	}
 }
 
 impl Policy {
-	pub fn new(config: &SimConfig, draw_params: &DrawParams, rng: StdRng) -> Result<Self, Box<dyn Error>> {
+	pub fn new(config: &SimConfig, draw_params: &DrawParams, mut rng: StdRng) -> Result<Self, Box<dyn Error>> {
 		let mut progression = Vec::new();
 		for raw in draw_params.policy_progression.iter() {
 			let mut stage_parameters = Vec::new();
@@ -153,6 +154,7 @@ impl Policy {
 		}
 		let current_stage_index = util::optional_bounds(config.init.stage, min_stage, max_stage);
 		let stage_parameters = progression.pop().unwrap().1;
+		let incursion_rng = StdRng::seed_from_u64(rng.next_u64());
 		let policy = Policy {
 			current_stage_index: current_stage_index,
 			current_stage: stage_parameters.get(current_stage_index as usize).unwrap().clone(),
@@ -163,6 +165,7 @@ impl Policy {
 			stage_progression: progression,
 			work_schedule: draw_params.work_schedule.clone(),
 			rng: rng,
+			incursion_rng: incursion_rng,
 		};
 		Ok(policy)
 	}
@@ -293,7 +296,12 @@ impl Policy {
 		})
 	}
 
-	pub fn get_incursion_probability(self: &Self) -> f64 {
-		self.current_stage.incursion_probability
+	pub fn get_incursion_count(self: &mut Self) -> usize {
+		self.current_stage.incursion_rate.floor() as usize
+			+ if dist::with_probability(self.current_stage.incursion_rate.fract(), &mut self.incursion_rng) {
+				1
+			} else {
+				0
+			}
 	}
 }
