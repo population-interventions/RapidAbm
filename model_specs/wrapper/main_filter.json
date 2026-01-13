@@ -8,8 +8,6 @@
 	"maximum_r0" : 10,
 	"minimum_pdr" : 0.003,
 	"maximum_pdr" : 0.072,
-	"dimensions" : {
-	},
 	"output" : {
 		"results_processing" : true,
 		"post_processing" : {
