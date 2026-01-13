@@ -1,0 +1,46 @@
+#!/bin/bash
+#SBATCH --partition sapphire,cascade
+#SBATCH -A punim1497
+#SBATCH --time 4:00:00
+#SBATCH --cpus-per-task=4
+#SBATCH --job-name="ToMF"
+#SBATCH --array=0
+
+# --- Config ---
+SRC="/data/scratch/projects/punim1497/abm/"$1"/"  # local path to upload
+CID="/projects/proj-5000_pandemic_abm-1128.4.1438/"$1"_"$now"/"  # MediaFlux dest
+MF_CFG="$HOME/.Arcitecta/mflux.cfg" # MediaFlux CLI config
+NB_WORKERS=4
+
+# --- Pre-checks ---
+if ! command -v module >/dev/null 2>&1; then
+  echo "Error: 'module' command not found (Lmod/Environment Modules not loaded?)." >&2
+  exit 1
+fi
+
+module load unimelb-mf-clients
+
+if ! command -v unimelb-mf-upload >/dev/null 2>&1; then
+  echo "Error: 'unimelb-mf-upload' not available after loading module." >&2
+  exit 1
+fi
+
+if [[ ! -d "$SRC" ]]; then
+  echo "Error: source path does not exist or is not a directory: $SRC" >&2
+  exit 1
+fi
+
+if [[ ! -f "$MF_CFG" ]]; then
+  echo "Error: MediaFlux config not found: $MF_CFG" >&2
+  exit 1
+fi
+
+echo Uploading $SRC
+echo Destination $CID
+
+# --- Build upload command ---
+# NOTE: Most MF upload CLIs take: [options] <source> <destCID>.
+# If your client instead uses explicit flags like --source/--dest, adjust below.
+unimelb-mf-upload --mf.config $MF_CFG --create-parents --nb-workers $NB_WORKERS --dest $CID $SRC 
+
+echo "Upload complete!"
