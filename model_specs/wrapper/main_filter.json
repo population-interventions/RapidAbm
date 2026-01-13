@@ -8,6 +8,7 @@
 	"maximum_r0" : 10,
 	"minimum_pdr" : 0.003,
 	"maximum_pdr" : 0.072,
+	"dimensions" : {
 		"placeholder" : {
 			"run" : {"sim_days" : 10}
 		}
