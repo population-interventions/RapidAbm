@@ -6,9 +6,11 @@
 #SBATCH --job-name="ToMF"
 #SBATCH --array=0
 
+date '+%A %W %Y %X'
+
 # --- Config ---
-SRC="/data/scratch/projects/punim1497/abm/"$1"/"  # local path to upload
-CID="/projects/proj-5000_pandemic_abm-1128.4.1438/"$1"_"$now"/"  # MediaFlux dest
+SRC="/data/scratch/projects/punim1497/abm/"$name"/"  # local path to upload
+CID="/projects/proj-5000_pandemic_abm-1128.4.1438/"$name"_"$now"/"  # MediaFlux dest
 MF_CFG="$HOME/.Arcitecta/mflux.cfg" # MediaFlux CLI config
 NB_WORKERS=4
 
@@ -44,3 +46,4 @@ echo Destination $CID
 unimelb-mf-upload --mf.config $MF_CFG --create-parents --nb-workers $NB_WORKERS --dest $CID $SRC 
 
 echo "Upload complete!"
+date '+%A %W %Y %X'
