@@ -9,8 +9,11 @@
 date '+%A %W %Y %X'
 
 # --- Config ---
-SRC="/data/scratch/projects/punim1497/abm/"$name"/"  # local path to upload
-CID="/projects/proj-5000_pandemic_abm-1128.4.1438/"$name"_"$now"/"  # MediaFlux dest
+SRC_raw="/data/scratch/projects/punim1497/abm/"$name"/"
+CID_raw="/projects/proj-5000_pandemic_abm-1128.4.1438/"$name"_"$now"/raw/"
+SRC_process="/data/gpfs/projects/punim1497/abm/results/"$name"/"
+CID_process="/projects/proj-5000_pandemic_abm-1128.4.1438/"$name"_"$now"/process/"
+
 MF_CFG="$HOME/.Arcitecta/mflux.cfg" # MediaFlux CLI config
 NB_WORKERS=4
 
@@ -27,8 +30,12 @@ if ! command -v unimelb-mf-upload >/dev/null 2>&1; then
   exit 1
 fi
 
-if [[ ! -d "$SRC" ]]; then
-  echo "Error: source path does not exist or is not a directory: $SRC" >&2
+if [[ ! -d "$SRC_raw" ]]; then
+  echo "Error: source path does not exist or is not a directory: $SRC_raw" >&2
+  exit 1
+fi
+if [[ ! -d "$SRC_process" ]]; then
+  echo "Error: source path does not exist or is not a directory: $SRC_process" >&2
   exit 1
 fi
 
@@ -37,13 +44,13 @@ if [[ ! -f "$MF_CFG" ]]; then
   exit 1
 fi
 
-echo Uploading $SRC
-echo Destination $CID
+echo Uploading $SRC_process
+echo Destination $CID_process
+unimelb-mf-upload --mf.config $MF_CFG --create-parents --nb-workers $NB_WORKERS --dest $CID_process $SRC_process
 
-# --- Build upload command ---
-# NOTE: Most MF upload CLIs take: [options] <source> <destCID>.
-# If your client instead uses explicit flags like --source/--dest, adjust below.
-unimelb-mf-upload --mf.config $MF_CFG --create-parents --nb-workers $NB_WORKERS --dest $CID $SRC 
+echo Uploading $SRC_raw
+echo Destination $CID_raw
+unimelb-mf-upload --mf.config $MF_CFG --create-parents --nb-workers $NB_WORKERS --dest $CID_raw $SRC_raw
 
 echo "Upload complete!"
 date '+%A %W %Y %X'
