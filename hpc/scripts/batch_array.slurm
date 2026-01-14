@@ -1,6 +1,5 @@
 #!/bin/bash
 #SBATCH --partition sapphire,cascade
-#SBATCH -A punim1497
 #SBATCH --time 0:02:00 
 #SBATCH --cpus-per-task=1
 #SBATCH --job-name="Filter"
@@ -13,7 +12,7 @@ module load Anaconda3/2022.10
 
 eval "$(conda shell.bash hook)"
 conda activate /data/gpfs/projects/punim1497/env/defaultEnv
-cd /data/gpfs/projects/punim1497/abm/rapidAbm/wrapper
+cd /data/gpfs/projects/$SLURM_JOB_ACCOUNT/abm/rapidAbm/wrapper
 
 python run_batch.py $name $scratch ${SLURM_ARRAY_TASK_ID}
 

@@ -1,6 +1,5 @@
 #!/bin/bash
 #SBATCH --partition sapphire,cascade
-#SBATCH -A punim1497
 #SBATCH --time 4:00:00
 #SBATCH --cpus-per-task=4
 #SBATCH --job-name="ToMF"
@@ -9,9 +8,9 @@
 date '+%A %W %Y %X'
 
 # --- Config ---
-SRC_raw="/data/scratch/projects/punim1497/abm/"$name"/"
+SRC_raw="/data/scratch/projects/$SLURM_JOB_ACCOUNT/abm/"$name"/"
 CID_raw="/projects/proj-5000_pandemic_abm-1128.4.1438/"$name"_"$now"/raw/"
-SRC_process="/data/gpfs/projects/punim1497/abm/results/"$name"/"
+SRC_process="/data/gpfs/projects/$SLURM_JOB_ACCOUNT/abm/results/"$name"/"
 CID_process="/projects/proj-5000_pandemic_abm-1128.4.1438/"$name"_"$now"/process/"
 
 MF_CFG="$HOME/.Arcitecta/mflux.cfg" # MediaFlux CLI config

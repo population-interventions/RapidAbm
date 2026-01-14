@@ -1,6 +1,5 @@
 #!/bin/bash
 #SBATCH --partition sapphire,cascade
-#SBATCH -A punim1497
 #SBATCH --time 3:00:00 
 #SBATCH --cpus-per-task=1
 #SBATCH --job-name="DeleteDir"
