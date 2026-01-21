@@ -32,7 +32,7 @@
 			},
 			"never_elim" : {
 				"vaccine_params" : {"disable_component" : true},
-				"policy_params" : {"policy_progression" : [[0, "data/disease_x/elimination.csv"]]}
+				"policy_params" : {"policy_progression" : [[0, "data/disease_x/elimination.csv"], [300, "data/disease_x/mitigation.csv"]]}
 			},
 			
 			"early_high_supress" : {
@@ -53,7 +53,7 @@
 			},
 			"never_supress" : {
 				"vaccine_params" : {"disable_component" : true},
-				"policy_params" : {"policy_progression" : [[0, "data/disease_x/suppression.csv"]]}
+				"policy_params" : {"policy_progression" : [[0, "data/disease_x/suppression.csv"], [300, "data/disease_x/mitigation.csv"]]}
 			},
 			
 			"early_high_mitigate" : {
