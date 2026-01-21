@@ -4,7 +4,7 @@ symptomatic_time_het_std,1.4,0.2,1.1,2.0,Gamma,,
 infectious_start_prop,0.2,0.05,0.1,0.5,Beta,,
 infectious_post_sympt,6.6,1.6,2,14,LogNormal,,
 infectious_peak_prop,0.3,0.05,0.15,0.45,Beta,,
-peak_infectivity,0,0,0.2,0.5,LogUniform,,
+peak_infectivity,0,0,0.2,0.6,LogUniform,,
 infectivity_het_std,0.1,0.05,0.001,2,Normal,,
 asymptomatic_prop,1,0,0,0,Fixed,,
 asymptomatic_at_10,0.15,0.08,0.02,0.5,Beta,data/flu/covariance/disease_outcome.csv,0
