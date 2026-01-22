@@ -30,9 +30,16 @@
 				"metric" : "dead",
 				"post_add" : "haly_acute"
 			},
-			"halys_death_discounted" : {
+			"death_halys_3_discount" : {
 				"file" : "data/disease_x/post/death_costs.csv",
-				"column" : "death_halys_discount",
+				"column" : "death_halys_3_discount",
+				"start_days" : [0],
+				"metric" : "dead",
+				"post_add" : "haly_acute"
+			},
+			"death_halys_5_discount" : {
+				"file" : "data/disease_x/post/death_costs.csv",
+				"column" : "death_halys_5_discount",
 				"start_days" : [0],
 				"metric" : "dead",
 				"post_add" : "haly_acute"
@@ -43,9 +50,15 @@
 				"start_days" : [0],
 				"metric" : "dead"
 			},
-			"expend_death_discounted" : {
+			"hexp_3_discount" : {
 				"file" : "data/disease_x/post/death_costs.csv",
-				"column" : "hexp_discounted",
+				"column" : "hexp_3_discount",
+				"start_days" : [0],
+				"metric" : "dead"
+			},
+			"hexp_5_discount" : {
+				"file" : "data/disease_x/post/death_costs.csv",
+				"column" : "hexp_5_discount",
 				"start_days" : [0],
 				"metric" : "dead"
 			}

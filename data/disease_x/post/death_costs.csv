@@ -1,4 +1,4 @@
-age,death_halys_raw,death_halys_0.03_discount,death_halys_0.05_discount,hexp_raw,hexp_0.03_discount,hexp_0.05_discount
+age,death_halys_raw,death_halys_3_discount,death_halys_5_discount,hexp_raw,hexp_3_discount,hexp_5_discount
 0,18.74546405,13.6607703,11.21201378,76906.5932,54584.40155,44132.89274
 1,18.69943867,13.630118,11.1883225,78172.43271,55065.79295,44275.66975
 2,18.55732107,13.53019451,11.10860951,79308.8867,55552.99301,44473.5822
