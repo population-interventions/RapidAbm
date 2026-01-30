@@ -13,6 +13,8 @@ scriptDir=/data/gpfs/projects/$PROJECT/abm/slurm_out/$name
 mkdir -p $scriptDir/
 mkdir -p $scratch/$name/
 
+echo scratch $scratch
+echo scriptDir $scriptDir
 echo $name
 echo $runs
 
