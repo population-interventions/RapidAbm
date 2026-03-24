@@ -1,12 +1,12 @@
 parameter,mean,std,min,max,distribution,cov_matrix,cov_row
-infectivity,0,0,0.2,0.8,LogOddsUniform,,
-disease,0,0,0.2286,0.967,LogOddsUniform,,
+infectivity,0.50,0.15,0.2,0.8,Beta,,
+disease,0.75,0.13,0.23,0.97,Beta,,
 disease_prot_chance,1,0,0,0,Fixed,,
 post_immunity_days,0,0,0,0,Fixed,,
 wane_delay,0,0,0,0,Fixed,,
-symptomatic,0,0,0.1515,0.4385,LogOddsUniform,data/disease_x/covariance/bespoke_vac.csv,0
-hosp,0,0,0.2808,0.6906,LogOddsUniform,data/disease_x/covariance/bespoke_vac.csv,1
-fatality,0,0,0.3902,0.8309,LogOddsUniform,data/disease_x/covariance/bespoke_vac.csv,2
+symptomatic,0.27,0.04,0.10,0.33,Beta,data/disease_x/covariance/bespoke_vac.csv,0
+hosp,0.48,0.05,0.22,0.55,Beta,data/disease_x/covariance/bespoke_vac.csv,1
+fatality,0.64,0.06,0.35,0.70,Beta,data/disease_x/covariance/bespoke_vac.csv,2
 immunity_ramp_days,14,0,0,0,Fixed,,
 infectivity_wane,0,0,0.000512933,0.013862944,Uniform,data/disease_x/covariance/bespoke_vac.csv,3
 disease_wane,0,0,0.000512933,0.013862944,Uniform,data/disease_x/covariance/bespoke_vac.csv,3
