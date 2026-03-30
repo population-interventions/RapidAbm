@@ -122,8 +122,8 @@ impl DistType {
 			dist: Gamma::new(shape, scale)?,
 			shape: shape,
 			scale: scale,
-			upper: upper.ln(),
-			lower: if lower > 0.0 { Some(lower.ln()) } else { None },
+			upper: upper,
+			lower: if lower > 0.0 { Some(lower) } else { None },
 		})
 	}
 
@@ -485,11 +485,53 @@ pub fn pick_random_option_ref<'a, T>(item_list: &'a Vec<RandomItem<T>>, rng: &mu
 	}));
 }
 
+pub fn get_mean_std(value_list: &Vec<f64>) -> (f64, f64) {
+	let mean= value_list.iter().sum::<f64>() / value_list.len() as f64;
+	let variance = value_list.iter().map(|x| (x - mean).powi(2)).sum::<f64>() / value_list.len() as f64;
+	let std = variance.sqrt();
+	(mean, std)
+}
+
 #[cfg(test)]
 mod tests {
 	use super::*;
 	use more_asserts;
+	
+	fn assert_within_tolerance(result: f64, target: f64, tolerance: f64) {
+		more_asserts::assert_gt!(result, target - tolerance);
+		more_asserts::assert_lt!(result, target + tolerance);
+	}
 
+	#[test]
+	fn test_gamma() {
+		let mut rng = StdRng::seed_from_u64(12);
+		let dist = DistType::get_distribution(InputDistType::Gamma, 1.4, 0.2, 0.1, 8.0).unwrap();
+
+		let mut results: Vec<f64> = Vec::new();
+		for _ in 0..100000 {
+			results.push(dist.draw(&mut rng));
+		}
+		let (mean, std) = get_mean_std(&results);
+		println!("{:?}, {:?}", &mean, &std);
+		assert_within_tolerance(mean, 1.4, 0.01);
+		assert_within_tolerance(std, 0.2, 0.01);
+	}
+	
+	#[test]
+	fn test_log_normal() {
+		let mut rng = StdRng::seed_from_u64(12);
+		let dist = DistType::get_distribution(InputDistType::LogNormal, 8.94, 4.65, 0.001, 400.0).unwrap();
+
+		let mut results: Vec<f64> = Vec::new();
+		for _ in 0..1000000 {
+			results.push(dist.draw(&mut rng));
+		}
+		let (mean, std) = get_mean_std(&results);
+		println!("{:?}, {:?}", &mean, &std);
+		assert_within_tolerance(mean, 8.94, 0.01);
+		assert_within_tolerance(std, 4.65, 0.01);
+	}
+	
 	#[test]
 	fn draw_from_list() {
 		let mut rng = StdRng::seed_from_u64(12);
