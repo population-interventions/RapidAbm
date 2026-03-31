@@ -486,7 +486,7 @@ pub fn pick_random_option_ref<'a, T>(item_list: &'a Vec<RandomItem<T>>, rng: &mu
 }
 
 pub fn get_mean_std(value_list: &Vec<f64>) -> (f64, f64) {
-	let mean= value_list.iter().sum::<f64>() / value_list.len() as f64;
+	let mean = value_list.iter().sum::<f64>() / value_list.len() as f64;
 	let variance = value_list.iter().map(|x| (x - mean).powi(2)).sum::<f64>() / value_list.len() as f64;
 	let std = variance.sqrt();
 	(mean, std)
@@ -530,6 +530,22 @@ mod tests {
 		println!("{:?}, {:?}", &mean, &std);
 		assert_within_tolerance(mean, 8.94, 0.01);
 		assert_within_tolerance(std, 4.65, 0.01);
+	}
+	
+	#[test]
+	fn test_log_odds_uniform() {
+		let mut rng = StdRng::seed_from_u64(12);
+		let dist = DistType::get_distribution(InputDistType::LogOddsUniform, 0.0, 0.0, 1e-6, 0.02).unwrap();
+
+		let mut results: Vec<f64> = Vec::new();
+		for _ in 0..1000000 {
+			results.push(dist.draw(&mut rng));
+		}
+		let min = results.iter().min_by(|a, b| a.partial_cmp(b).unwrap()).unwrap();
+		let max = results.iter().max_by(|a, b| a.partial_cmp(b).unwrap()).unwrap();
+		println!("{:?}, {:?}", &min, &max);
+		assert_within_tolerance(*min, 1e-6, 0.01);
+		assert_within_tolerance(*max, 0.02, 0.01);
 	}
 	
 	#[test]
