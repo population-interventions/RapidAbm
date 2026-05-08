@@ -16,19 +16,19 @@
 		"vac_time" : {
 			"early_high_elim" : {
 				"vaccine_params" : {"vaccine_schedule" : "data/disease_x/vaccine_schedule_early_high.csv"},
-				"policy_params" : {"policy_progression" : [[0, "data/disease_x/elimination.csv"], [145, "data/disease_x/suppression.csv"], [345, "data/disease_x/mitigation.csv"]]}
+				"policy_params" : {"policy_progression" : [[0, "data/disease_x/elimination.csv"], [145, "data/disease_x/suppression.csv"], [235, "data/disease_x/mitigation.csv"]]}
 			},
 			"early_low_elim" : {
 				"vaccine_params" : {"vaccine_schedule" : "data/disease_x/vaccine_schedule_early_low.csv"},
-				"policy_params" : {"policy_progression" : [[0, "data/disease_x/elimination.csv"], [145, "data/disease_x/suppression.csv"], [345, "data/disease_x/mitigation.csv"]]}
+				"policy_params" : {"policy_progression" : [[0, "data/disease_x/elimination.csv"], [145, "data/disease_x/suppression.csv"], [235, "data/disease_x/mitigation.csv"]]}
 			},
 			"late_high_elim" : {
 				"vaccine_params" : {"vaccine_schedule" : "data/disease_x/vaccine_schedule_late_high.csv"},
-				"policy_params" : {"policy_progression" : [[0, "data/disease_x/elimination.csv"], [234, "data/disease_x/suppression.csv"], [435, "data/disease_x/mitigation.csv"]]}
+				"policy_params" : {"policy_progression" : [[0, "data/disease_x/elimination.csv"], [345, "data/disease_x/suppression.csv"], [435, "data/disease_x/mitigation.csv"]]}
 			},
 			"late_low_elim" : {
 				"vaccine_params" : {"vaccine_schedule" : "data/disease_x/vaccine_schedule_late_low.csv"},
-				"policy_params" : {"policy_progression" : [[0, "data/disease_x/elimination.csv"], [234, "data/disease_x/suppression.csv"], [435, "data/disease_x/mitigation.csv"]]}
+				"policy_params" : {"policy_progression" : [[0, "data/disease_x/elimination.csv"], [345, "data/disease_x/suppression.csv"], [435, "data/disease_x/mitigation.csv"]]}
 			},
 			"never_elim" : {
 				"vaccine_params" : {"disable_component" : true},
@@ -37,11 +37,11 @@
 			
 			"early_high_supress" : {
 				"vaccine_params" : {"vaccine_schedule" : "data/disease_x/vaccine_schedule_early_high.csv"},
-				"policy_params" : {"policy_progression" : [[0, "data/disease_x/suppression.csv"], [345, "data/disease_x/mitigation.csv"]]}
+				"policy_params" : {"policy_progression" : [[0, "data/disease_x/suppression.csv"], [235, "data/disease_x/mitigation.csv"]]}
 			},
 			"early_low_supress" : {
 				"vaccine_params" : {"vaccine_schedule" : "data/disease_x/vaccine_schedule_early_low.csv"},
-				"policy_params" : {"policy_progression" : [[0, "data/disease_x/suppression.csv"], [345, "data/disease_x/mitigation.csv"]]}
+				"policy_params" : {"policy_progression" : [[0, "data/disease_x/suppression.csv"], [235, "data/disease_x/mitigation.csv"]]}
 			},
 			"late_high_supress" : {
 				"vaccine_params" : {"vaccine_schedule" : "data/disease_x/vaccine_schedule_late_high.csv"},
