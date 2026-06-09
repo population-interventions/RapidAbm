@@ -438,7 +438,6 @@ mod tests {
 
 	#[rustfmt::skip]
 	#[test]
-	#[ignore]
 	fn population_breakdown() {
 		let mut rng = StdRng::seed_from_u64(12);
 		let population = generate_family_distribution(3_000_000, &Family::generate_basic_family, &mut rng).unwrap();

@@ -14,6 +14,28 @@ modelName = sys.argv[1] if len(sys.argv) > 1 else 'main_r0_cal'
 scratchDir = sys.argv[2] if len(sys.argv) > 2 else '../../scratch'
 outputDir = '../../results'
 
+# This file implements the following algorithm to calculate R0:
+# Initialise an empty data set of (R0, GTP) pairs
+# Calculate R0s (see below) for guesses {0.2, 0.4, 0.6, 0.8, 1} and add them to the data set
+# repeat 600 times
+#    Generate new guess (see below)
+#    Multiply the guess by a uniform draw from [0.995, 1.005]
+#    If the guess is < 0.05 then replace it with a uniform draw from [0.1, 1.1]
+#    Calculate the R0 (see below) of the guess and add it to our data set
+# Generate new guess (see below) without variation as our final GTP
+# 
+# To generate a new guess
+#    Weight each point of our (R0, GTP) data set by 1 / (1 + 1.8 * log(R0 / target_R0)^2)
+#    Run a weighted general linear regression on the weighted table of (R0, GTP) pairs
+#    Use the GTP that gives target_0 as the desired guess
+# 
+# To calculate the R0 from a guess
+#    Generate a model spec with the GTP set to the guess
+#    Set 1% of the population to be infected
+#    Set secondary infections to be unable to infect anyone else
+#    Run the model until the initial infections are complete
+#    Count the number of new infections, divide it by the initial infections. This is the R0
+
 def GetR0(outPath):
 	df = pd.read_csv('{}/daily_output.csv'.format(outPath), index_col=[0])
 	initCases = df['cur_infected'].iloc[0]
