@@ -482,8 +482,8 @@ The disease parameter is then multiplied by $(1 - m)$, and this is repeated for 
 The case noticing and tracking parameters are set in the \path{contact_tracing} table of the model specification. Many of these could be put in a parameter file so that they can be drawn with uncertainty.
 \begin{xltabular}{\linewidth}{| l | l | X |} \hline
 	Parameter & Type & Description \\ \hline 
-	\path{track_file}  & $\textbf{path[csv]}$ & The number of days it takes of being noticed to turn into a tracked case. Set this ti zero to remove the delay. \\ \hline
-	\path{track_from_notice_delay}  & $\textbf{integer}$ & A file for drawing contact tracking and tracing parameters. \\ \hline
+	\path{track_file}  & $\textbf{path[csv]}$ & A file for drawing contact tracking and tracing parameters. \\ \hline
+	\path{track_from_notice_delay}  & $\textbf{integer}$ & The number of days it takes of being noticed to turn into a tracked case. Set this to zero to remove the delay. \\ \hline
 	\path{param_percentile*} & $\textbf{frac}$ & Percentile to use for tracking and tracing parameter draws. \\ \hline
 	\path{track_attempts} & $\textbf{integer}$ & The number of tracking attempts that can be made on a case before the case is lost. This is essentially the number of days since becoming traceable that the case remains traceable. \\ \hline
 	\path{hit_adjust_average_days} & $\textbf{integer}$ & The number of previous days that are averaged over to determine the average number of contacts that result in infection. \\ \hline
@@ -517,9 +517,9 @@ The states are hierarchical in the sense that agents can only move down the tabl
 
 Agents become \path{Noticed} on \path{disease.symptomatic_time} with probability \path{notice_chance}, which is further scaled by \path{asymptomatic_notice_mult} if they are asymptomatic.
 
-Agents can become \path{Tracked} in one of two ways. The first way is for a \path{Noticed} case to convert to \path{Tracked} on day \path{disease.symptomatic_time} plus \path{track_from_notice_delay}, with probability \path{track_from_notice_chance}. The second way involves contact tracing.
+Agents can become \path{Tracked} in one of three ways. The first way is for a \path{Noticed} case to convert to \path{Tracked} on day \path{disease.symptomatic_time} plus \path{track_from_notice_delay}, with probability \path{track_from_notice_chance}. The second way of becoming \path{Tracked} is via widespread testing, in which infected agents become tracked with probability \path{pervasive_track_chance}, which is tested each day.
 
-Each day, the model determines a number of un-tracked cases that may become tracked via contact tracing, as follows.
+The third way of becoming \path{Tracked} is via contact tracing. Each day, the model determines a number of un-tracked cases that may become tracked via contact tracing, as follows.
 \begin{enumerate}
 	\item Draw a number of simulated contact trace attempts from a normal distribution with mean \path{daily_trace_limit} and standard deviation \path{daily_trace_limit_std}.
 	\item Determine the proportion of contacts that result in infection by averaging over the counts from the last \path{hit_adjust_average_days} days.
@@ -543,9 +543,9 @@ Each agent has an \path{agent_state} and starts with zero \path{track_attempts}.
 	\EndIf
 \end{algorithmic}
 
-Notably, having a tracked infector uses up personal track attempts, even if the system is overwhelmed and never attempts to track the agent. 
+Notably, having a tracked infector uses up personal track attempts, even if the system is overwhelmed and never reaches the part where it checks against the probability $p$. 
 
-Agents become \path{Hospitalised} or \path{Icu} when determined by their disease progression.
+Agents become \path{Hospitalised} or \path{Icu} when determined by their disease progression, which also causes them to be treated as \path{Tracked} agents for the purpose of case notification and contact tracing.
 
 \subsection{Policy}\label{conf:policy_params}
 
