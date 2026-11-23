@@ -15,6 +15,16 @@ onlyMissing = sys.argv[4] if len(sys.argv) > 4 else '0'
 
 onlyMissing = (onlyMissing == '1' or onlyMissing == 1)
 print("Check Missing", onlyMissing)
+if onlyMissing:
+	needToRun = False
+	for spec in modelData['specs']['batch']:
+		path = '{}/main/{}'.format(outPath, spec)
+		if not process.CheckRunOutput('{}/{}'.format(path, baseIndex)):
+			print("Rerunning model", path, baseIndex)
+			needToRun = True
+	if not needToRun:
+		print("No missing models")
+		sys.exit(0)
 
 modelData = util.LoadJson('{}/{}/batch_config'.format(scratchDir, modelName))
 specPath = modelData['specs']['specPath']
