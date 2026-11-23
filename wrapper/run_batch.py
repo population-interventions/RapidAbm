@@ -14,31 +14,30 @@ baseIndex = int(sys.argv[3]) if len(sys.argv) > 3 else 20
 onlyMissing = sys.argv[4] if len(sys.argv) > 4 else '0'
 
 onlyMissing = (onlyMissing == '1' or onlyMissing == 1)
+print("Check Missing", onlyMissing)
 
 modelData = util.LoadJson('{}/{}/batch_config'.format(scratchDir, modelName))
 specPath = modelData['specs']['specPath']
 outPath = modelData['specs']['runOutPath']
-#paramDraw = math.floor(baseIndex / util.Opt(modelData, 'param_batch_size', 1)) + 5000
+paramDraw = math.floor(baseIndex / util.Opt(modelData, 'param_batch_size', 1)) + 5000
 
-#paramDraw = indexFilter.GetSatisfactoryDrawIndex(
-#	modelName, modelData, baseIndex, paramDraw, scratchDir, specPath, outPath)
-#util.WriteToFile("", '{}/filtered_runs/{}'.format(outPath, baseIndex))
+paramDraw = indexFilter.GetSatisfactoryDrawIndex(
+	modelName, modelData, baseIndex, paramDraw, scratchDir, specPath, outPath)
+util.WriteToFile("", '{}/filtered_runs/{}'.format(outPath, baseIndex))
 
 if util.Opt(modelData, ['specs', 'batch']):
 	if onlyMissing:
-		print("CHECK MISSING")
-		for i in range(2500):
+		for i in range(3):
 			for spec in modelData['specs']['batch']:
 				path = '{}/main/{}'.format(outPath, spec)
-				if not process.CheckRunOutput('{}/{}'.format(path, i)):
-					print("missing", path, i)
-					#modelOutput = abm.RunModelRaw(
-					#	modelName, specPath, spec,
-					#	path, scratchDir, baseIndex, paramDraw=paramDraw, simDraw=baseIndex)
+				if not process.CheckRunOutput('{}/{}'.format(path, baseIndex)):
+					print("Running Missing", path)
+					modelOutput = abm.RunModelRaw(
+						modelName, specPath, spec,
+						path, scratchDir, baseIndex, paramDraw=paramDraw, simDraw=baseIndex)
 	else:
 		for spec in modelData['specs']['batch']:
 			path = '{}/main/{}'.format(outPath, spec)
-			print("main run")
-			#modelOutput = abm.RunModelRaw(
-			#	modelName, specPath, spec,
-			#	path, scratchDir, baseIndex, paramDraw=paramDraw, simDraw=baseIndex)
+			modelOutput = abm.RunModelRaw(
+				modelName, specPath, spec,
+				path, scratchDir, baseIndex, paramDraw=paramDraw, simDraw=baseIndex)
