@@ -30,7 +30,7 @@ if util.Opt(modelData, ['specs', 'batch']):
 		for i in range(3):
 			for spec in modelData['specs']['batch']:
 				path = '{}/main/{}'.format(outPath, spec)
-				if not process.CheckRunOutput(path):
+				if not process.CheckRunOutput('{}/{}'.format(path, baseIndex)):
 					print("missing", path)
 					#modelOutput = abm.RunModelRaw(
 					#	modelName, specPath, spec,
