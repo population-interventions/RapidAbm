@@ -19,11 +19,11 @@ onlyMissing = (onlyMissing == '1' or onlyMissing == 1)
 modelData = util.LoadJson('{}/{}/batch_config'.format(scratchDir, modelName))
 specPath = modelData['specs']['specPath']
 outPath = modelData['specs']['runOutPath']
-paramDraw = math.floor(baseIndex / util.Opt(modelData, 'param_batch_size', 1)) + 5000
+#paramDraw = math.floor(baseIndex / util.Opt(modelData, 'param_batch_size', 1)) + 5000
 
-paramDraw = indexFilter.GetSatisfactoryDrawIndex(
-	modelName, modelData, baseIndex, paramDraw, scratchDir, specPath, outPath)
-util.WriteToFile("", '{}/filtered_runs/{}'.format(outPath, baseIndex))
+#paramDraw = indexFilter.GetSatisfactoryDrawIndex(
+#	modelName, modelData, baseIndex, paramDraw, scratchDir, specPath, outPath)
+#util.WriteToFile("", '{}/filtered_runs/{}'.format(outPath, baseIndex))
 
 if util.Opt(modelData, ['specs', 'batch']):
 	if onlyMissing:
