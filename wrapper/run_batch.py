@@ -13,7 +13,6 @@ scratchDir = sys.argv[2] if len(sys.argv) > 2 else 'C:/Dev/Repos/ABM/scratch'
 baseIndex = int(sys.argv[3]) if len(sys.argv) > 3 else 20
 onlyMissing = sys.argv[4] if len(sys.argv) > 4 else '0'
 
-print("onlyMissing", onlyMissing)
 onlyMissing = (onlyMissing == '1' or onlyMissing == 1)
 
 modelData = util.LoadJson('{}/{}/batch_config'.format(scratchDir, modelName))
@@ -27,10 +26,11 @@ outPath = modelData['specs']['runOutPath']
 
 if util.Opt(modelData, ['specs', 'batch']):
 	if onlyMissing:
-		for i in range(3):
+		print("CHECK MISSING")
+		for i in range(2500):
 			for spec in modelData['specs']['batch']:
 				path = '{}/main/{}'.format(outPath, spec)
-				if not process.CheckRunOutput('{}/{}'.format(path, baseIndex)):
+				if not process.CheckRunOutput('{}/{}'.format(path, i)):
 					print("missing", path)
 					#modelOutput = abm.RunModelRaw(
 					#	modelName, specPath, spec,
