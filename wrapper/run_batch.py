@@ -15,6 +15,11 @@ onlyMissing = sys.argv[4] if len(sys.argv) > 4 else '0'
 
 onlyMissing = (onlyMissing == '1' or onlyMissing == 1)
 print("Check Missing", onlyMissing)
+modelData = util.LoadJson('{}/{}/batch_config'.format(scratchDir, modelName))
+specPath = modelData['specs']['specPath']
+outPath = modelData['specs']['runOutPath']
+paramDraw = math.floor(baseIndex / util.Opt(modelData, 'param_batch_size', 1)) + 5000
+
 if onlyMissing:
 	needToRun = False
 	for spec in modelData['specs']['batch']:
@@ -25,11 +30,6 @@ if onlyMissing:
 	if not needToRun:
 		print("No missing models")
 		sys.exit(0)
-
-modelData = util.LoadJson('{}/{}/batch_config'.format(scratchDir, modelName))
-specPath = modelData['specs']['specPath']
-outPath = modelData['specs']['runOutPath']
-paramDraw = math.floor(baseIndex / util.Opt(modelData, 'param_batch_size', 1)) + 5000
 
 paramDraw = indexFilter.GetSatisfactoryDrawIndex(
 	modelName, modelData, baseIndex, paramDraw, scratchDir, specPath, outPath)
