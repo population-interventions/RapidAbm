@@ -31,7 +31,7 @@ if util.Opt(modelData, ['specs', 'batch']):
 			for spec in modelData['specs']['batch']:
 				path = '{}/main/{}'.format(outPath, spec)
 				if not process.CheckRunOutput('{}/{}'.format(path, i)):
-					print("missing", path)
+					print("missing", path, i)
 					#modelOutput = abm.RunModelRaw(
 					#	modelName, specPath, spec,
 					#	path, scratchDir, baseIndex, paramDraw=paramDraw, simDraw=baseIndex)
