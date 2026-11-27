@@ -1,6 +1,6 @@
 #!/bin/bash
 #SBATCH --partition sapphire,cascade
-#SBATCH --time 12:00:00
+#SBATCH --time 50:00:00
 #SBATCH --cpus-per-task=4
 #SBATCH --job-name="ToMF"
 #SBATCH --array=0
